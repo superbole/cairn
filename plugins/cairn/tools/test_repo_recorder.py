@@ -222,11 +222,13 @@ payload = {"hook_event_name": "PostToolUse", "tool_name": "Edit", "session_id": 
 # PostToolUse hook. Since B72, `project_root()` ALSO stamps this session's own root under
 # CLAUDE_CODE_SESSION_ID whenever it resolves one FROM CLAUDE_PROJECT_DIR -- so this one
 # call does double duty: it records the sibling write (as before B72) AND leaves the
-# "b72-session" stamp that 12b below reads back.
+# "b72-session" stamp that 12b below reads back. CLAUDE_PLUGIN_ROOT is what marks it as a
+# hook: since B98 only a hook stamps, never the agent's shell.
 subprocess.run((sys.executable, str(HOOKS / "repo_recorder.py")),
               input=json.dumps(payload), cwd=str(eighth),
               env={**os.environ, "CLAUDE_PROJECT_DIR": str(eighth),
                    "CLAUDE_CODE_SESSION_ID": "b72-session",
+                   "CLAUDE_PLUGIN_ROOT": str(HOOKS.parent),
                    "CLAUDE_CONFIG_DIR": str(cfg2)},
               capture_output=True, text=True, **NW)
 

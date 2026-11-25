@@ -150,10 +150,11 @@ def _stamp_session_root(session: str, root: Path) -> None:
     code path from session B's lookup to session A's file, because the two never look
     in the same place.
 
-    Called from `project_root()` every time it resolves a root FROM `CLAUDE_PROJECT_DIR`
-    (i.e. every hook invocation, which -- per `dirty_tree_warning.py`'s `Stop` firing
+    Called from `project_root()` every time a HOOK resolves a root FROM `CLAUDE_PROJECT_DIR`
+    (never the agent's shell, whose `CLAUDE_PROJECT_DIR` is an override for one call: B98).
+    That is every hook invocation, which -- per `dirty_tree_warning.py`'s `Stop` firing
     once per turn and `repo_recorder.py`'s `PostToolUse` firing on every write -- happens
-    many times before a session ever reaches a wrap). By the time `wrap/SKILL.md` step 1a
+    many times before a session ever reaches a wrap. By the time `wrap/SKILL.md` step 1a
     runs `check_repos.py` as a plain `Bash` step with neither cwd nor env pinned, this
     session has almost always already stamped its own root at least once.
 
@@ -208,7 +209,11 @@ def _resolve_project_root() -> tuple[Path, str]:
     if env:
         root = Path(env)
         session = _session_id()
-        if session:
+        # Only a HOOK stamps (B98). Claude Code exports CLAUDE_PLUGIN_ROOT to plugin hooks and
+        # not to the agent's shell (measured 2026-09-25), so a `CLAUDE_PROJECT_DIR=<repo> tool.py`
+        # typed in the shell resolves THIS call and leaves the session's stamp alone. It used
+        # to re-stamp, and every later cairn tool in the session answered for that repo.
+        if session and os.environ.get("CLAUDE_PLUGIN_ROOT"):
             _stamp_session_root(session, root)
         return root, "env"
     session = _session_id()
