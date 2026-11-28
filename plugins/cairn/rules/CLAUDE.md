@@ -335,7 +335,9 @@ because nothing surfaced it sooner. Read both when the moment calls for them; do
 - **`MISTAKES.md`** — an append-only log across every project: what went wrong (the user's side, the
   agent's, or the cairn system's own), so a recurring pattern can eventually be designed against
   instead of re-corrected each session. `/cairn:wrap` appends to it, but log an entry the moment
-  you catch a real mistake — don't hold it for the wrap.
+  you catch a real mistake — don't hold it for the wrap. **Log with
+  `sh "<root>/hooks/run.sh" tools/log_mistake.py --repo <project> --who agent|user|process --what "…" --lesson "…"`**,
+  one call; no agent reads the file to learn its format or find the top.
 - **`CREDENTIALS.md`** — which secret (a PAT, an SSH key) lives on which machine, stored how, and
   when it expires. Names and locations only, never a value. Update it whenever a credential is
   created, moved, or revoked. **Read it before assuming a shared secret is safe to reuse across
