@@ -86,29 +86,6 @@ So the read block had been the only guard on shell writes into sibling repos, an
 
 **Why it matters:** with the read block gone, only the auto-mode classifier stands between an agent in one repo and a shell write into a sibling repo. He works in several repos at once and cannot hold which agent touched what; the write block closes only the Write/Edit tools. **Related:** B137 (per-call hook cost), B139 (the MISTAKES tool). **Not verified:** nothing was built; every claim about the test is from the 2026-11-27 session's report, not re-run here.
 
-## B137. Cairn's per-call hooks add about 4s to every Bash call on Windows
-`Opus` · effort `high` · `AFK/Auto` · added `2026-11-21` · issue `#182` · closed `2026-11-28`
-Found 2026-11-20 by `/doctor` on DeepThought (`workspace` W15 baseline). Timings come from hook attachment entries in the 50 most recent transcripts across all projects (2026-05-24 to 2026-11-20). Successful runs with empty output are not persisted, so the sample sizes are small. The per-call cost applies to every call, though, not only the logged ones.
-
-| Hook (event, matcher) | Script | Logged runs | Median | Worst |
-|---|---|---|---|---|
-| PreToolUse `Bash` | `staged_review_guard.py` | 12 (+2 PowerShell) | 1.9s | 2.8s |
-| PostToolUse `Edit\|Write\|NotebookEdit\|Bash\|PowerShell` | `repo_recorder.py` | 10 (+2 PowerShell) | 2.3s | 3.9s |
-| SessionStart `startup\|resume` | `session_orientation.py` | 181 | 4.5s | 209s |
-| Stop | `dirty_tree_warning.py` | 119 | 0.6s | 1.6s |
-
-There were no timeouts, so none of these is hanging. Stop is fast, so the cost is not simply `sh run.sh` plus a Python start (Stop goes through the same launcher). That points at work inside the two per-call scripts, such as git subprocesses and imports. This is a hypothesis; nothing was profiled. Separately, SessionStart `compact` has hit 233s, but cairn's SessionStart matcher is `startup|resume`, so that run is probably another plugin's (ponytail is the other one installed). Not checked.
-
-Why it matters: about 4s on every Bash call is minutes per session, and an AFK run makes hundreds of calls.
-
-**Do:** profile both per-call scripts on Windows (`python -X importtime`, and time each git subprocess). Then pick fixes:
-- `repo_recorder`: make it `async: true` if nothing reads its output synchronously. Check `test_repo_recorder.py` and the wrap receipt first.
-- `staged_review_guard`: return before any git call unless the command contains `git commit`. A cheap string check in the launcher, or at the top of the script before its imports, would do it.
-- **Corrected 2026-11-28 (B137 profiling):** the 209 s worst case is not cairn's. Every SessionStart run over 100 s in the transcripts was another project's own hook, ai-coach's `scripts/wiring_check.py --brief` (now ai-coach B367). The original note follows.
-- `session_orientation`: find what took 209s in the worst case. A network fetch in the sibling sweep is the likely suspect; it should be time-boxed.
-
-Re-measure with the same transcript scan and record before and after in the CHANGELOG. This is a local change: commit, then stop before the push.
-
 ## B131. Old `afk/` branches pile up on origin after their PRs are merged or closed
 `Sonnet 5` · effort `medium` · `HITL/Auto` · added `2026-11-09` · issue `#168`
 Seen 2026-11-07: 22 `origin/afk/*` branches while only 6 PRs were open, the oldest from 2026-09-27 (`afk/2026-09-27-99-handover`, `afk/fix-red-tests`, `afk/ubuntu-ci-counts` and the September/October numbered ones). By 2026-11-09 every afk/ PR was merged, so all of them are leftovers. PRs are squash-merged, so `git branch -r --merged` cannot be trusted to say which landed. **Do:** for each branch, look up its PR with `gh pr list --head <branch> --state all`; list merged / closed-unmerged / no PR. Delete the merged ones on his yes (deleting a remote branch is destructive; a closed-unmerged one may hold unlanded work, so name those separately). Then decide whether the firing or the merge should delete the branch itself (GitHub's "automatically delete head branches" setting is one option, his to switch on).
@@ -1332,12 +1309,6 @@ One link per section instead of one per item, and it works without a per-watch b
 whether a `#watching` anchor opens at the heading in the desktop app's file pane. If it doesn't, the
 hook can print `NEXT.md:<line of the heading>`, computed at print time.
 **Ruled out:** asking agents to write links by hand. That is the rule that failed here.
-
-## B98. `sync_backlog.py` run from a sibling repo silently syncs the SESSION's project
-`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-30` · issue `#109` · closed `2026-11-28`
-**Triaged from INBOX.md at the 2026-10-01 wrap.** Captured verbatim:
-
-(2026-09-30, moved from workspace B71 / workspace issue #69, where it was wrongly parked) **`sync_backlog.py` run from a sibling repo silently syncs the SESSION's project.** From a workspace session, `cd ~/Projects/inflow && sh <root>/hooks/run.sh tools/sync_backlog.py --dry-run` printed `DRY RUN against SBole/workspace`: `main()` uses `reentry_state.project_root()`, which prefers `CLAUDE_PROJECT_DIR`, then the session stamp (B72), and only then the cwd. A real run would have synced workspace's 70-item backlog while the agent believed it was syncing inflow's; the one output line naming the target is easy to skim past. **Worse:** the workaround `CLAUDE_PROJECT_DIR=<repo>` RE-STAMPS the session root (`_resolve_project_root` calls `_stamp_session_root`), so every later cairn tool in the session (`check_repos.py`, `wrap_receipt.py`) resolves to the sibling unless the var is passed again. **Same family:** `staged_review_guard.py` did not count `git -C <repo> diff --cached` as reading the staged diff; only `cd <repo> && git diff --cached` cleared it. Not a glab/GitLab issue: with the var set, the sync targeted and filed correctly. Fix direction: repo-acting tools take the git toplevel of the cwd when it differs from the stamped root (or refuse and name both); an env override must not overwrite the stamp.
 
 ## B99. Rule gap: nothing says where a finding for ANOTHER repo goes
 `Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-30` · issue `#110`
