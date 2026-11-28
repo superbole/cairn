@@ -1729,7 +1729,7 @@ Found on the 2026-11-28 dry run of the tool from #188. Of 12 hits, about 9 are n
 `AGENTS.md` says to run a changed skill's evals with skill-creator, but `plugins/cairn/skills/wrap/` holds only `SKILL.md` and `references/`; no eval suite exists anywhere in the repo (searched 2026-11-28 for `eval` paths). #197 changed the wrap skill's wording with nothing to run. **Ask:** decide what a wrap eval would check (the receipt token is quoted, steps run in order, the no-baseline note wording) and whether `claude plugin eval` or skill-creator runs it; plan first, do not build blind.
 
 ## B156. `archive_guard.py` spawns git without `CREATE_NO_WINDOW`
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#200`
 `plugins/cairn/hooks/archive_guard.py` `_toplevel()` (around line 75) calls
 `subprocess.run(["git", "rev-parse", "--show-toplevel"], ...)` with no `creationflags`. Every
 other subprocess call in the plugin passes `reentry_state.NO_WINDOW`, and without it a
