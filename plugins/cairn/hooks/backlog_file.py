@@ -140,6 +140,38 @@ def _lines(root: Path) -> list[str]:
 
 
 _BARE_FLAG_RE = re.compile(r"(?<![\w-])(queued|inbound)(?![\w-])", re.I)
+_KNOWN_FIELD_RES = (_ADDED_RE, _CLOSED_RE, _ISSUE_RE, _EFFORT_RE, _MODEL_RE, _ATTEND_RE,
+                    _BARE_FLAG_RE)
+
+# B12: a spaced hyphen, en dash or em dash used as the field separator instead of ` · `.
+_DASH_SEP_RE = re.compile(r"\s+[-–—]\s+")
+
+
+def normalise_separators(fields: str) -> str:
+    """FIELDS with ` - `, ` – ` and ` — ` read as ` · ` (B12), outside backtick spans only.
+
+    Only a line with NO middot at all is touched: a line that already uses ` · ` is in the
+    canonical shape, so a dash inside it is content (`**run on A - not B**`), never a separator.
+    Backtick spans are skipped so a value such as a date range inside backticks stays whole.
+    """
+    if "·" in fields:
+        return fields
+    parts = fields.split("`")
+    for i in range(0, len(parts), 2):          # even indexes are outside backticks
+        parts[i] = _DASH_SEP_RE.sub(" · ", parts[i])
+    return "`".join(parts)
+
+
+def _looks_like_fields(line: str) -> bool:
+    """Is LINE the item's fields line? The middot or an `added` date, as before, and (B12) a
+    dash-separated line whose every segment is a known field. That last rule is strict on
+    purpose: a prose line with a spaced dash in it must stay body text."""
+    if "·" in line or _ADDED_RE.search(line):
+        return True
+    norm = normalise_separators(line)
+    segs = [s.strip() for s in norm.split("·")]
+    return (len(segs) >= 2 and all(segs)
+            and all(any(rx.search(s) for rx in _KNOWN_FIELD_RES) for s in segs))
 
 
 def _extra_segments(fields: str) -> list[str]:
@@ -147,15 +179,76 @@ def _extra_segments(fields: str) -> list[str]:
 
     `fields_line()` re-renders the line from the parse, so a segment the parser has no field
     for (`**run on <machine>**`) was silently dropped on the next write, including the write that
-    only adds ` · issue `#n``. A segment counts as known when any field regex matches it, so
-    a legacy line that uses another separator is one known segment and is left as it was.
+    only adds ` · issue `#n``. A segment counts as known when any field regex matches it.
+
+    B12: a known segment can still carry text no field accounts for (`effort `high` **run on
+    <machine>**`). The known fields are cut out of it and whatever readable text is left is kept
+    as its own segment, so `fields_line()` writes it back instead of dropping it. Leftovers with
+    no letter or digit (stray `**`, a comma) are not kept. Callers pass the line through
+    `normalise_separators()` first, so a dash-separated legacy line splits into its fields here.
     """
-    known = (_ADDED_RE, _CLOSED_RE, _ISSUE_RE, _EFFORT_RE, _MODEL_RE, _ATTEND_RE, _BARE_FLAG_RE)
     out = []
     for seg in fields.split("·"):
         seg = seg.strip()
-        if seg and not any(rx.search(seg) for rx in known):
+        if not seg:
+            continue
+        rest, matched = seg, False
+        for rx in _KNOWN_FIELD_RES:
+            if rx.search(rest):
+                matched = True
+                rest = rx.sub(" ", rest)
+        if not matched:
             out.append(seg)
+            continue
+        rest = " ".join(rest.split())
+        if re.search(r"\w", rest):
+            out.append(rest)
+    return out
+
+
+def _tokens(text: str) -> set[str]:
+    return {t.lower() for t in re.findall(r"\w+", text or "")}
+
+
+def field_loss(it: dict) -> list[str]:
+    """Words in the item's fields line as written that `fields_line()` would not write back.
+
+    B12, "refuse on loss": `write()` regenerates every fields line from the parse, so anything
+    the parser reads as a field but cannot write back disappears on the next write. The case
+    left after `normalise_separators()` and the leftover rule in `_extra_segments()` is a
+    REPEATED field: `added `2026-09-09` · added `2026-09-10`` keeps only the first, so the `10`
+    is lost. Compared as lower-cased words, so case, backticks, separators and field order do
+    not count as loss. Empty list means the round trip keeps every word.
+    """
+    raw = it.get("fields") or ""
+    if not raw:
+        return []
+    kept = _tokens(fields_line(it))
+    seen, out = set(), []
+    for tok in re.findall(r"\w+", raw):
+        low = tok.lower()
+        if low not in kept and low not in seen:
+            seen.add(low)
+            out.append(tok)
+    return out
+
+
+def lossy_fields(root: Path) -> list[str]:
+    """One line per item whose fields line a rewrite would damage (B12). Empty means safe.
+
+    The fields-line twin of `unparsed_headings()`: a caller about to regenerate the file asks
+    this first, and a sync refuses before any host call when it is non-empty.
+    """
+    if not exists(root):
+        return []
+    out = []
+    for it in parse(root):
+        lost = field_loss(it)
+        if lost:
+            out.append(f"B{it['n']}: the fields line would lose "
+                       + ", ".join(f"`{t}`" for t in lost[:6])
+                       + (" …" if len(lost) > 6 else "")
+                       + f" ({it['fields'][:70]})")
     return out
 
 
@@ -189,13 +282,15 @@ def parse(root: Path) -> list[dict]:
             # discarded everything after it, up to the next real item heading.
             cur = None
             continue
-        if not cur["fields"] and sln.strip() and ("·" in sln or _ADDED_RE.search(sln)):
+        if not cur["fields"] and sln.strip() and _looks_like_fields(sln):
             cur["fields"] = sln.strip()
             continue
         cur["body"].append(ln)
 
     for it in items:
-        f = it["fields"]
+        # B12: every field is read from the separator-normalised line; `it["fields"]` keeps
+        # the line exactly as written, which is what `field_loss()` compares against.
+        f = normalise_separators(it["fields"])
         def _g(rx, cast=str):
             m = rx.search(f)
             return cast(m.group(1)) if m else None
@@ -673,12 +768,18 @@ class Unreadable(Exception):
     """The file holds item headings `parse()` cannot read — regenerating it would delete them."""
 
 
+class FieldLoss(Unreadable):
+    """A fields line holds words a rewrite would drop (B12). A subclass of `Unreadable`, so a
+    caller that already refuses on `Unreadable` refuses on this too."""
+
+
 def write(root: Path, items: list[dict], project: str = "", force: bool = False) -> None:
     """Regenerate the file. RAISES `Unreadable` rather than dropping what it cannot parse.
 
     The only `raise` in this module, and it is deliberate: everything else here degrades to
     silence because it runs in the session-start path, but this function DESTROYS the file it
-    is given. Silence is the wrong failure for that. See `unparsed_headings()`.
+    is given. Silence is the wrong failure for that. See `unparsed_headings()`, and (B12)
+    `lossy_fields()`, which raises `FieldLoss` for a fields line the rewrite would damage.
     """
     if not force:
         stranded = unparsed_headings(root)
@@ -687,6 +788,11 @@ def write(root: Path, items: list[dict], project: str = "", force: bool = False)
                 f"{len(stranded)} item heading(s) in BACKLOG.md cannot be parsed, so "
                 f"rewriting the file would delete them: " + "; ".join(stranded[:3])
                 + (" …" if len(stranded) > 3 else ""))
+        lossy = lossy_fields(root)
+        if lossy:
+            raise FieldLoss(
+                f"{len(lossy)} fields line(s) in BACKLOG.md hold words a rewrite would drop: "
+                + "; ".join(lossy[:3]) + (" …" if len(lossy) > 3 else ""))
     # B75: read the OLD marker before it is overwritten, and never hand `render()` a floor
     # lower than it. This is what lets the floor survive a closed item being dropped from
     # `items` between one write and the next — `items` alone can only ever tell you the
