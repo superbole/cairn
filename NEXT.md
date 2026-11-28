@@ -13,23 +13,19 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 
 ## Queue
 
-1. **Guard hook for shell writes outside the working folder** — Opus · high · AFK/Auto
-   Brief: `BACKLOG.md` B138
-   Land before Tue 2026-12-01, when NB1 swaps the read block for the write block. Runs unattended: commit locally and stop, the push waits for him.
-
-2. **Stop the false "did not finish cleanly" warning** — Opus · high · HITL/Plan
+1. **Stop the false "did not finish cleanly" warning** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B122 (B3 merged in), with B140 and B6
    One package, one plan: commits pulled from another machine (B122), a `NOT DUE` wrap read as unfinished (B140), and `/clear` leaving no baseline (B6). His profile names this as the warning that frightens him. Stops at the plan.
 
-3. **The open `afk/` PRs in front of him, and the bookkeeping after they merge** — Opus · high · HITL/Plan
+2. **The open `afk/` PRs in front of him, and the bookkeeping after they merge** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B112 and B157 (B131 merged in)
    One design: a Queue line and a review page per batch (B112), then the post-merge sweep that runs without being asked (B157). Once built, W6 goes away. Stops at the plan.
 
-4. **Team install for colleagues who use Claude Code only** — Opus · high · HITL/Plan
+3. **Team install for colleagues who use Claude Code only** — Opus · high · HITL/Plan
    Brief: [briefs/claude-team-install.md](briefs/claude-team-install.md)
    Backlog B86. The item that serves the aim. Stops at the plan.
 
-5. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
+4. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B87
    Do B103 in the same plan: when origin was rewritten, the banner must say reset, not pull. An item that exists only on origin is declined until he pulls (D46).
 
@@ -38,6 +34,8 @@ The full ranking behind this order, and what comes next, is [docs/backlog-triage
 ## Decisions
 
 **D66. Answer the open questions in the 10 groomed briefs (B11, B31, B32, B33, B34, B36, B38, B40, B45, B52)** — answer: `here` · added `2026-11-29` · → `docs/backlog-triage.md` (P3), each brief at `docs/briefs/Bn-afk-ready.md`
+
+**D68. On an unattended run, should the shell-write guard (v1.74.0) still `ask`, or `deny` instead?** — answer: `here` · added `2026-11-29` · → `BACKLOG.md` B138
 
 ## Watching
 
@@ -73,6 +71,9 @@ held the task for 20h, with no runs at all until 2026-10-04 13:41. One stalled r
 
 **W13. No new commit carries the work email (B105's prevent half)** — `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · check after `2026-12-03`
 He switched on GitHub's "Block command line pushes that expose my email" on 2026-11-29, after 8 of the last 30 commits on `main` (2026-11-27 and 2026-11-28) carried the work address. Check: `git fetch`, then list the author and committer emails of every commit on `origin/main` and `origin/afk/*` since 2026-11-29, printing only the domain. All noreply means the prevent half of B105 is done: say so in B105 and leave the history-rewrite half there (HITL, force-push, his call). Any work address means a push got through the block. Name the commit and the machine it came from (the subject usually says), and tell him which machine still needs `git config --global user.email` set to the noreply address.
+
+**W14. The shell-write guard asks for real in a fresh session** — `Sonnet` · effort `medium` · `HITL/Auto` · added `2026-11-29` · check after `the push of v1.74.0 has landed and the plugin has updated to it`
+B138's last step, not runnable when it was built: v1.74.0 was not installed, and the guard is silent without the write block. Check: put `{"blockWritesOutsideWorkingDirectories": true}` in this repo's `.claude/settings.local.json` (a machine that has it in `~/.claude/settings.json` already needs nothing), then in a fresh session here `echo hi > ~/Projects/octopod/x.txt` must bring up a permission prompt naming `>` and the target (decline it), and `head ~/Projects/octopod/x.txt` must run with no prompt. If the prompt does not appear, confirm `hooks.json` in the installed copy names `shell_write_guard.py`, and feed the payload to the hook by hand, as the 2026-11-29 CHANGELOG entry did. Delete `x.txt` if anything created it, and the local settings file if you added it.
 
 ---
 

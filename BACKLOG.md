@@ -1,5 +1,5 @@
 # BACKLOG — cairn
-<!-- next-id: 157 -->
+<!-- next-id: 158 -->
 
 Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —
 the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.
@@ -7,6 +7,10 @@ the ordering that matters lives in the Queue, which is capped at 5 and refilled 
 Items marked `queued` are on the Queue right now and stay listed here until the work lands.
 Where the repo has GitHub Issues, `tools/sync_backlog.py` mirrors this file to them; the
 file is the writer and Issues is the copy that survives a lost machine.
+
+## B158. `staged_review_guard.py` never fires on the PowerShell tool
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29`
+Found while building B138. The hooks docs (code.claude.com/docs/en/hooks, read 2026-11-29) say a hook that matches only `Bash` never fires where the PowerShell tool is the primary shell, and `hooks/hooks.json` registers `staged_review_guard.py` with `"matcher": "Bash"`, and the hook itself returns early unless `tool_name == "Bash"`. So on a Windows session that commits through PowerShell, `git add x; git commit` in one call and a commit with an unread staged diff both go through unguarded. B138's guard is registered on `Bash|PowerShell` and is the pattern to copy. **Do:** widen the matcher, accept `PowerShell` in the `tool_name` check, add PowerShell separators (`;` is already there; check `-and`/newlines and the `&` call operator) to `_AT_CMD`, and add PowerShell cases to `test_staged_review_guard_shapes.py`. **Not checked:** how often PowerShell commits actually happen: the 2026-11-29 measurement counted 1,008 PowerShell calls against 25,067 Bash calls across all local transcripts, but did not count commits among them.
 
 ## B140. `wrap_receipt.py` `orientation_line()` reports a legitimate `NOT DUE` wrap as unfinished
 `Opus` · effort `high` · `HITL/Plan` · added `2026-11-28` · issue `#189` · queued
@@ -51,7 +55,8 @@ Raised 2026-11-27 by the session that swapped Sheldon's read block for a write b
 **Verified vs not:** the file's top entries and wrap step 6a were read 2026-11-27. Nothing was built or run. Not checked: whether any other plugin or skill also writes the file.
 
 ## B138. A guard hook for shell writes outside the working directory, now that the read block is gone
-`Opus` · effort `high` · `AFK/Auto` · added `2026-11-27` · issue `#193` · queued
+`Opus` · effort `high` · `AFK/Auto` · added `2026-11-27` · issue `#193` · closed `2026-11-29`
+**Built 2026-11-29 as v1.74.0** (`hooks/shell_write_guard.py`, D67; see the CHANGELOG). Left open as `NEXT.md` D68: an `ask` in an unattended run waits for a person, and the payload cannot tell an attended Auto session from a scheduled one. On DeepThought this cannot bite yet, because the guard is off without the write block and the workspace orchestrator's targets are all in its `additionalDirectories`. On NB5 any scheduled run that writes outside its folders would stall. Options for him: keep `ask` (a stall shows in `permission-prompts.jsonl`), or `deny` when unattended (the agent reads the reason and routes around it, but needs a signal for "unattended" that does not exist yet). The fresh-session check is `NEXT.md` W14.
 Raised 2026-11-27 by the session that swapped Claude Code's read block for a write block. Measured on NB5, Claude Code 2.1.330. Sheldon changed `~/.claude/settings.json` from `"blockReadsOutsideWorkingDirectories": true` to `"blockWritesOutsideWorkingDirectories": true`, because 15 of 15 permission prompts in his start-day routine came from the read block, and at least 10 of those were compound commands that never left the folder (pipes through `sed`/`awk`/`sort`, a python heredoc, a `.ps1` script, `$env:` paths). A fresh-session test in auto mode then showed:
 - reads outside the folder run unasked (intended);
 - the Write tool into a sibling repo is refused (`outsideWritesBlocked`);

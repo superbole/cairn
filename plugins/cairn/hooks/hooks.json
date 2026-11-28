@@ -23,6 +23,16 @@
         ]
       },
       {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" shell_write_guard.py",
+            "timeout": 20
+          }
+        ]
+      },
+      {
         "matcher": "mcp__ccd_session_mgmt__archive_session",
         "hooks": [
           {

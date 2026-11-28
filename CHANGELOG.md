@@ -3,6 +3,16 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-29 — v1.74.0: a guard on shell writes outside the session's folders (B138)
+
+- New `hooks/shell_write_guard.py`, `PreToolUse` on `Bash|PowerShell`, also wired to Cursor's `beforeShellExecution`. It answers `ask` (never `deny`) when an outside path literally sits as a write target: redirects, `tee`, `dd of=`, `cp`/`mv`/`rm`/`mkdir`/`touch`/`ln`/`install`/`chmod`/`truncate`, `sed -i`/`perl -i`, `rsync`/`robocopy` destinations, git write verbs via `-C`/`--git-dir`/`--work-tree`/`cd`, the PowerShell file cmdlets and aliases, `[IO.File]::Write*`, Python/Node write calls on a path literal, and one level inside `wsl`, `sh -c` and `powershell -Command`. Hidden targets (`$dest`, `$(...)`, `xargs`) stay silent. Rules and rejected options are in D67.
+- **Off unless `blockWritesOutsideWorkingDirectories: true` is in a settings layer**, decided on his behalf: the guard completes that block for the shell, and an install without the block gains no prompts. DeepThought has no block, so nothing changes here until he sets it.
+- Exempt: `~/.claude/MISTAKES.md*`, `CREDENTIALS.md*` (the `.tmp` prepend-and-move needs the sibling until B139's tool lands; its command text needs no exemption, which is tested), and Claude Code's `<config>/projects/*/memory/`. The payload carries `cwd` and `scratchpad_dir` but no added directories, so those are read from user, project and local settings; `--add-dir` folders are invisible to it.
+- **Measured over every Bash/PowerShell call in DeepThought's local transcripts:** 26,075 calls (373 transcripts, all projects). First pass: 1,286 asks, almost all two bugs (the plain `git commit` in its own folder, and `/dev/null` after a hidden `cd`), plus 26 auto-memory writes. Final: **187 asks (0.7%), every one a real outside write**, read group by group. Mostly a worktree session writing into the main checkout or a sibling repo. Two real catches: `cp .env` into another worktree, and `rm -rf ~/.claude/skills/...`.
+- Cost (`measure_hooks.py`, new cases): 89 ms median on the cheap exit, 118 ms when it parses, against 80 to 190 ms for `staged_review_guard`. A `//host/...` target never hits `realpath` (24 s cold, B137).
+- `test_shell_write_guard.py`: 214 checks, all pass. Full suite 44/45; the one failure is `test_issue_host.py` (no `glab` on DeepThought), as on main. The brief's octopod check was run by feeding the hook through `run.sh` (write asks, `head` silent); the fresh-session check is W14, since v1.74.0 is not installed yet.
+- Open for him: D68 (an `ask` stalls an unattended run). Found on the way: B158 (`staged_review_guard` never fires on PowerShell).
+
 ## 2026-11-29 — Backlog triage: every item tiered, the Queue re-ranked, 7 items merged or closed
 
 - All 106 items now carry model · effort · attendance. 17 had none. B12, B20 and B35 stage 1 moved to `AFK/Auto` (fix specified, or questions already answered by D59 to D62). GitHub issues match the file 1:1.
