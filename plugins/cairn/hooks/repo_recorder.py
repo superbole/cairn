@@ -56,6 +56,11 @@ PRINTS NOTHING, EVER, AND NEVER FAILS A TOOL CALL. Exit 0 on every path -- a mis
 an unwritable state dir, a malformed payload, anything. A recorder that breaks `Edit` (or
 `Bash`) is worse than no recorder, and there is nothing it could usefully say at this point
 anyway: the record is read at the next wrap and nowhere else.
+
+ASYNC (B137). Because it prints nothing and blocks nothing, `hooks.json` runs it with
+`"async": true`, so no tool call waits for it. The cost is a race no wrap is close to: a record
+lands a fraction of a second after the call that caused it, and `check_repos.py` reads the log
+several calls later. If this hook ever needs to print or block, drop `async` first.
 """
 from __future__ import annotations
 
@@ -110,8 +115,13 @@ _CD_RE = re.compile(
 # a real absolute target later in the same command was reached. `~/x` is its own shape
 # now (`record()` expands it); it used to be matched as `/x`, a different path.
 # A one-letter flag glued to the path (`-I/abs`, `-o/abs`, `-C/abs`) still starts one.
+#
+# B137: and not right after a colon. In `https://github.com/o/r` the old shape matched
+# `//github.com/o/r`, which Windows reads as a UNC share: `is_dir()` on it asked the network
+# for a host called github.com and took about 22 s cold (measured 2026-11-26). A POSIX path glued to
+# a colon is a URL, a `host:/path` remote or a `PATH=` list entry, never a local write.
 _PATH_RE = re.compile(r'(?:(?<![\w])[A-Za-z]:[\\/][^\s"\'<>|&;]+)'
-                      r'|(?:(?<![\w.~$%}\-/])/[^\s"\'<>|&;]+)'
+                      r'|(?:(?<![\w.~$%}\-/:])/[^\s"\'<>|&;]+)'
                       r'|(?:(?<=-[A-Za-z])/[^\s"\'<>|&;]+)'
                       r'|(?:(?<![\w.])~[\\/][^\s"\'<>|&;]+)')
 

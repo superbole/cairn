@@ -32,11 +32,26 @@ work because it could not read its own state is worse than the defect it prevent
 """
 from __future__ import annotations
 
+import sys
+
+# B137: this runs before EVERY Bash call, and only `git add`, `git diff` and `git commit` matter
+# to it. Answer everything else before the imports below, which are most of this hook's own
+# cost. Safe on raw bytes: JSON never escapes ASCII letters, so a command the RE_* patterns
+# match always contains `git` and one of the three verbs, and a stray match (a path with
+# "github" in it) only falls through to the full check.
+_RAW = b""
+if __name__ == "__main__":
+    try:
+        _RAW = sys.stdin.buffer.read()
+    except Exception:
+        sys.exit(0)
+    if b"git" not in _RAW or not (b"add" in _RAW or b"diff" in _RAW or b"commit" in _RAW):
+        sys.exit(0)
+
 import json
 import os
 import re
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -58,7 +73,8 @@ _CURSOR = False
 def _run(args, cwd):
     try:
         p = subprocess.run(args, cwd=cwd, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=15)
+                           encoding="utf-8", errors="replace", timeout=15,
+                           creationflags=0x08000000 if os.name == "nt" else 0)  # NO_WINDOW
         return p.stdout if p.returncode == 0 else ""
     except Exception:
         return ""
@@ -135,7 +151,8 @@ def main() -> int:
     try:
         # Cursor wires this to `beforeShellExecution`, whose payload has a bare `command` and
         # no `tool_name`; `harness.normalise` reshapes it into the Bash call read below (B57).
-        payload = harness.read_event()
+        # stdin was already read at the top of the file; this is `harness.read_event()` on it.
+        payload = harness.normalise(json.loads(_RAW.decode("utf-8-sig") or "{}"))
     except Exception:
         return ALLOW
     global _CURSOR
@@ -145,6 +162,10 @@ def main() -> int:
         return ALLOW
     command = (payload.get("tool_input") or {}).get("command") or ""
     if "git" not in command:
+        return ALLOW
+    # Only add, diff and commit read or write this guard's state. `git status`, `git log` and
+    # the rest answer here, before the `git rev-parse` spawn below (B137).
+    if not (RE_ADD.search(command) or RE_DIFF.search(command) or RE_COMMIT.search(command)):
         return ALLOW
 
     hook_cwd = payload.get("cwd") or os.getcwd()

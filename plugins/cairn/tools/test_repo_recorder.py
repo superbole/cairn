@@ -470,5 +470,13 @@ check("`-Path:C:\\abs` stays an absolute shape, not a relative one",
       repo_recorder.bash_candidate_paths(r"Set-Content -Path:C:\abs\f hi", cwd="/p/proj"),
       ["C:\\abs\\f"])
 
+print("\n16. B137 -- a URL is not a path (`//host/x` is a UNC share on Windows: a network lookup)")
+check("`https://host/x` gives no candidate",
+      repo_recorder.bash_candidate_paths("gh pr view https://github.com/o/r/pull/1"), [])
+check("nor does a `host:/path` remote",
+      repo_recorder.bash_candidate_paths("git clone git@host:/srv/r.git"), [])
+check("a real absolute path after a space still counts",
+      repo_recorder.bash_candidate_paths("curl https://h/x -o /tmp/y"), ["/tmp/y"])
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)
