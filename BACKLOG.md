@@ -1710,7 +1710,7 @@ B137 AFK run (held commit `9c41cb0`, dossier `cairn-B137-dossier.md` on DeepThou
 alone. Fix: pass `creationflags=NO_WINDOW` like the other hooks. One line.
 
 ## B157. Post-merge bookkeeping and housekeeping run on their own, never on request
-`Opus` · effort `high` · `HITL/Plan` · added `2026-11-28` · queued
+`Opus` · effort `high` · `HITL/Plan` · added `2026-11-28` · issue `#204` · queued
 **His words, 2026-11-28, after merging seven AFK PRs:** "I shouldn't need to ask you to do bookkeeping and housekeeping, this should be built into Cairn and The Work System where appropriate." Today nothing notices that an `afk/` PR was merged. The work happens only when he asks for it, so it gets forgotten. **Evidence:** route-browser B1 was merged 2026-11-24 (#4) and stayed `queued` in its `BACKLOG.md` and `NEXT.md` until 2026-11-28. 13 merged `afk/` branches and 5 worktrees were still on DeepThought. Extends B112 (step 4 says "bookkeeping follows in the same session" but nothing triggers it) and folds in B131 (stale remote branches).
 
 **What the sweep does, per `afk/` PR merged since the last sweep** (all done by hand on 2026-11-28 in `workspace`, see its W16 handover):
