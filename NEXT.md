@@ -29,6 +29,10 @@ record is the one thing in a repo that cannot be re-derived from the repo.
    Brief: `BACKLOG.md` B83
    The agent shell has `CURSOR_CONVERSATION_ID` (measured 2026-11-02). Stops at the plan for how the receipt adopts it. Two chats in one project must not share a baseline.
 
+5. **Post-merge bookkeeping and housekeeping run on their own** — Opus · high · HITL/Plan
+   Brief: `BACKLOG.md` B157
+   His ask 2026-11-28: he should not have to ask for the close-out after merging AFK PRs. Design it with item 3 (B112), which shows the open PRs; this does the work after they merge. Stops at the plan.
+
 ## Watching
 
 **W2. The empty-Queue backlog offer (v1.18.0) fires in a genuinely NEW session** — `Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-08-28` · check after `the next new session in a project whose Queue is empty`

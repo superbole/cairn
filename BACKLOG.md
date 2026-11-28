@@ -1,5 +1,5 @@
 # BACKLOG — cairn
-<!-- next-id: 156 -->
+<!-- next-id: 157 -->
 
 Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —
 the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.
@@ -1708,3 +1708,18 @@ other subprocess call in the plugin passes `reentry_state.NO_WINDOW`, and withou
 console window can flash on Windows. It fires once per archive, not per tool call, so the
 B137 AFK run (held commit `9c41cb0`, dossier `cairn-B137-dossier.md` on DeepThought) left it
 alone. Fix: pass `creationflags=NO_WINDOW` like the other hooks. One line.
+
+## B157. Post-merge bookkeeping and housekeeping run on their own, never on request
+`Opus` · effort `high` · `HITL/Plan` · added `2026-11-28` · queued
+**His words, 2026-11-28, after merging seven AFK PRs:** "I shouldn't need to ask you to do bookkeeping and housekeeping, this should be built into Cairn and The Work System where appropriate." Today nothing notices that an `afk/` PR was merged. The work happens only when he asks for it, so it gets forgotten. **Evidence:** route-browser B1 was merged 2026-11-24 (#4) and stayed `queued` in its `BACKLOG.md` and `NEXT.md` until 2026-11-28. 13 merged `afk/` branches and 5 worktrees were still on DeepThought. Extends B112 (step 4 says "bookkeeping follows in the same session" but nothing triggers it) and folds in B131 (stale remote branches).
+
+**What the sweep does, per `afk/` PR merged since the last sweep** (all done by hand on 2026-11-28 in `workspace`, see its W16 handover):
+- *Bookkeeping, in the repo the PR merged into:* mark the item `closed` in `BACKLOG.md`. Drop it from `NEXT.md`, renumber, and update anything `blocked by` / "after #N" it. Write a CHANGELOG entry from the PR body's what/verification sections, dated on or after the close date, because `sync_backlog` defers a close with no later CHANGELOG entry naming it (B45). Add the decision rows the PR body or dossier proposes, renumbered against the file. In cairn, also bump both `plugin.json` files and rebuild `cairn.mdc` (`test_cursor_build.py` fails otherwise). Then `sync_backlog.py`, and commit its write-back separately.
+- *Housekeeping:* for each local `afk/` branch whose PR is merged and whose tip equals the PR's `headRefOid` (PRs are squash-merged, so `--merged` is useless): `git worktree remove`, `git branch -D`, delete the remote branch if it is still there, then `worktree prune`. Move the dossiers to `.afk-worktrees/archive/`. Branches of CLOSED-unmerged PRs are listed for his yes, never deleted (cairn's `afk/2026-09-27-99-handover` #90 and `afk/2026-09-30-03-B17-watch-trigger-kind` #104 are both still on origin).
+- *Conflicts made by a merge:* when merging one PR makes another conflicting, rebase it, re-run the tests and force-push with lease. On 2026-11-28 #201 merged first, #202 then had an add/add conflict on a test file, and it was resolved this way.
+
+**Shape to decide (stop at the plan):**
+1. Trigger. The session-start orientation prints "0. Bookkeeping due: N afk/ PRs merged since the last sweep" in the `RELAY FIRST` tier, beside B112's "review N open". It should read from the issue-host cache, with no extra network call at start. `/cairn:wrap` gets a step that runs the sweep, so a wrap after merging cannot finish without it (a receipt step?).
+2. The mechanical half as a tool (`tools/afk_sweep.py`, dry run unless `--apply`, like `archive_reviews.py`): branches, worktrees, dossiers, the `closed` marks, the sync. The prose half (CHANGELOG, decision rows) stays with the agent, from the PR body.
+3. The work-system half lives in `workspace` `docs/afk-weekly-prompt.md`: each firing could do the local housekeeping for PRs merged since the last firing at its start. That is local only, so the AFK no-push rule is not touched. Bookkeeping commits that need a push stay attended.
+**Constraints:** the merge stays his (D39; on 2026-11-28 `gh pr merge` was denied twice). Never delete a branch whose tip is not the merged head. **Prior decisions:** D39, D65, B45's close rule.
