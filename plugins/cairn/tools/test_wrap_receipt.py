@@ -29,6 +29,7 @@ Runs entirely against throwaway git repos under `tempfile.mkdtemp()`, with
 — never the real repo, the real `~/.claude/`, or this session's own id. Needs `git` on PATH,
 same as `test_item_open.py` and `test_archive_offer.py`.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -648,6 +649,14 @@ check("the long reason is not repeated under the table",
 check("nor the attribution line, which is the same fact again",
       "attribution       UNAVAILABLE" not in out12)
 check("the note names the resume cause, not only 'started elsewhere'", "--resume" in out12)
+# B141: SessionStart runs on `resume` (hooks.json), so the note must not say it never ran.
+check("B141: the note does not say SessionStart never ran", "never ran" not in out12)
+check("B141: it names a stamp under a different session id",
+      "different session id" in out12)
+_hooks = json.loads((Path(wrap_receipt.__file__).parent / "hooks.json").read_text(encoding="utf-8"))
+check("B141: hooks.json still runs SessionStart on resume (the note's premise)",
+      any("resume" in (e.get("matcher") or "").split("|")
+          for e in _hooks["hooks"]["SessionStart"]))
 check("and the marker gap is still printed as a reason", "! marker:" in out12)
 body12 = wrap_receipt.last_receipt(r12)
 check("the receipt records that there was no baseline", body12.get("baseline"), False)
