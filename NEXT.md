@@ -21,15 +21,11 @@ record is the one thing in a repo that cannot be re-derived from the repo.
    Brief: `BACKLOG.md` B87
    Found 2026-09-28: 50 behind, and the orientation printed a stale queue under the warning. Agreed in chat. An item that exists only on origin is declined until he pulls (D46). Do B103 in the same plan: when origin was rewritten, the banner must say reset, not pull.
 
-3. **Repo-acting tools must act on the repo they are run in, not the session's stamped project** — Opus 5 · high · AFK/Auto
-   Brief: [briefs/sync-backlog-target-repo.md](briefs/sync-backlog-target-repo.md)
-   Pulled at the 2026-10-01 wrap to refill the Queue: run from a sibling repo, `sync_backlog.py` silently syncs the wrong backlog. Commits locally and stops before the push. Backlog B98.
-
-4. **Put the open `afk/` PRs in front of him: a Queue line at session start and one review page per batch** — Opus 5 · high · HITL/Plan
+3. **Put the open `afk/` PRs in front of him: a Queue line at session start and one review page per batch** — Opus 5 · high · HITL/Plan
    Brief: `BACKLOG.md` B112
    Raised 2026-10-26: merging three PRs by command skips the review, and the review should be presented to him. Agreed direction in the entry; stops at the plan. Once built, W6 shrinks to the bookkeeping.
 
-5. **Key the wrap baseline on Cursor's conversation id** — Opus 5 · high · HITL/Plan
+4. **Key the wrap baseline on Cursor's conversation id** — Opus 5 · high · HITL/Plan
    Brief: `BACKLOG.md` B83
    The agent shell has `CURSOR_CONVERSATION_ID` (measured 2026-11-02). Stops at the plan for how the receipt adopts it. Two chats in one project must not share a baseline.
 

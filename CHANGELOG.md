@@ -3,6 +3,13 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-28 — v1.73.0: #201 (B98) and #202 (B137) merged
+
+- Merged #201 (B98): repo-acting tools (`sync_backlog`, `label_backlog`) act on the repo the shell is in, and only a hook stamps the session's root. Run from a sibling repo, `label_backlog` refuses and names `--root`. Decision D65.
+- Merged #202 (B137): the Bash hooks cost less per call on Windows. `staged_review_guard.py` exits before its imports unless the command has `git` plus `add`/`diff`/`commit`, and its git calls pass `CREATE_NO_WINDOW`. `repo_recorder.py` runs async, and its path regex no longer reads `https://host/...` as a UNC share (about 22 s cold). New `tools/measure_hooks.py` (README row).
+- Both were built by the private AFK firings and reviewed in `workspace` W16. #202 was rebased after #201: two different test files shared a name, so B137's is now `test_staged_review_guard_shapes.py`. `run_tests.py` 43/44; the one failure is `test_issue_host.py` (no `glab` on DeepThought), as on main.
+- Closed B98 and B137. B137's entry is corrected: the 209 s SessionStart was ai-coach's hook (ai-coach B367), not cairn's. Follow-up B156 (`archive_guard.py` lacks `CREATE_NO_WINDOW`) is open.
+
 ## 2026-11-28 — v1.72.0: #187, #188, #197 merged, follow-up docs
 
 - Merged: #187 (B7, `issue_host.py` sends the issue body to `gh` on stdin, so a Windows `gh.exe` under WSL works), #188 (B51, `tools/archive_reviews.py` moves accepted review dossiers and repoints every reference; dry run unless `--apply`) and #197 (B141, wrap no-baseline note wording only, no behaviour change).

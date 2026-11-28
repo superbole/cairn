@@ -87,7 +87,7 @@ So the read block had been the only guard on shell writes into sibling repos, an
 **Why it matters:** with the read block gone, only the auto-mode classifier stands between an agent in one repo and a shell write into a sibling repo. He works in several repos at once and cannot hold which agent touched what; the write block closes only the Write/Edit tools. **Related:** B137 (per-call hook cost), B139 (the MISTAKES tool). **Not verified:** nothing was built; every claim about the test is from the 2026-11-27 session's report, not re-run here.
 
 ## B137. Cairn's per-call hooks add about 4s to every Bash call on Windows
-`Opus` · effort `high` · `AFK/Auto` · added `2026-11-21` · issue `#182`
+`Opus` · effort `high` · `AFK/Auto` · added `2026-11-21` · issue `#182` · closed `2026-11-28`
 Found 2026-11-20 by `/doctor` on DeepThought (`workspace` W15 baseline). Timings come from hook attachment entries in the 50 most recent transcripts across all projects (2026-05-24 to 2026-11-20). Successful runs with empty output are not persisted, so the sample sizes are small. The per-call cost applies to every call, though, not only the logged ones.
 
 | Hook (event, matcher) | Script | Logged runs | Median | Worst |
@@ -104,6 +104,7 @@ Why it matters: about 4s on every Bash call is minutes per session, and an AFK r
 **Do:** profile both per-call scripts on Windows (`python -X importtime`, and time each git subprocess). Then pick fixes:
 - `repo_recorder`: make it `async: true` if nothing reads its output synchronously. Check `test_repo_recorder.py` and the wrap receipt first.
 - `staged_review_guard`: return before any git call unless the command contains `git commit`. A cheap string check in the launcher, or at the top of the script before its imports, would do it.
+- **Corrected 2026-11-28 (B137 profiling):** the 209 s worst case is not cairn's. Every SessionStart run over 100 s in the transcripts was another project's own hook, ai-coach's `scripts/wiring_check.py --brief` (now ai-coach B367). The original note follows.
 - `session_orientation`: find what took 209s in the worst case. A network fetch in the sibling sweep is the likely suspect; it should be time-boxed.
 
 Re-measure with the same transcript scan and record before and after in the CHANGELOG. This is a local change: commit, then stop before the push.
@@ -1333,7 +1334,7 @@ hook can print `NEXT.md:<line of the heading>`, computed at print time.
 **Ruled out:** asking agents to write links by hand. That is the rule that failed here.
 
 ## B98. `sync_backlog.py` run from a sibling repo silently syncs the SESSION's project
-`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-30` · issue `#109` · queued
+`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-30` · issue `#109` · closed `2026-11-28`
 **Triaged from INBOX.md at the 2026-10-01 wrap.** Captured verbatim:
 
 (2026-09-30, moved from workspace B71 / workspace issue #69, where it was wrongly parked) **`sync_backlog.py` run from a sibling repo silently syncs the SESSION's project.** From a workspace session, `cd ~/Projects/inflow && sh <root>/hooks/run.sh tools/sync_backlog.py --dry-run` printed `DRY RUN against SBole/workspace`: `main()` uses `reentry_state.project_root()`, which prefers `CLAUDE_PROJECT_DIR`, then the session stamp (B72), and only then the cwd. A real run would have synced workspace's 70-item backlog while the agent believed it was syncing inflow's; the one output line naming the target is easy to skim past. **Worse:** the workaround `CLAUDE_PROJECT_DIR=<repo>` RE-STAMPS the session root (`_resolve_project_root` calls `_stamp_session_root`), so every later cairn tool in the session (`check_repos.py`, `wrap_receipt.py`) resolves to the sibling unless the var is passed again. **Same family:** `staged_review_guard.py` did not count `git -C <repo> diff --cached` as reading the staged diff; only `cd <repo> && git diff --cached` cleared it. Not a glab/GitLab issue: with the var set, the sync targeted and filed correctly. Fix direction: repo-acting tools take the git toplevel of the cwd when it differs from the stamped root (or refuse and name both); an env override must not overwrite the stamp.
