@@ -321,8 +321,8 @@ is the actual test for whether something belongs there.
 
    **`UNKNOWN` is the one that is easy to misread.** `OPEN` means a step was measured not to have
    run. `UNKNOWN` means nothing could be measured — you started the session in a directory that is
-   not the project you then worked in, or a `--resume`/crash-restart whose SessionStart never
-   stamped, so there was no session-start snapshot to compare against.
+   not the project you then worked in, or a `--resume`/crash-restart whose SessionStart stamped
+   under a different session id, so there was no session-start snapshot to compare against.
    The wrap may have been perfect; the tool is saying it cannot tell. Keeping that separate from
    `OPEN` is the whole point: a warning that fires when nothing is wrong trains you to ignore the
    one that fires when something is. Starting the session inside the project is what avoids it,
@@ -430,6 +430,7 @@ repoint the queue, the backlog, the changelog and the docs in the same commit.
 `plugins/cairn/tools/archive_reviews.py` does that. It is a dry run until you pass `--apply`, takes
 only accepted dossiers (HEAD 0 commits ahead of `origin/main`, or the commits you name with
 `--accepted`), reports whatever points at nothing so you can fix it, and leaves the commit to you.
+Read the dry-run list first: 0 ahead of origin alone accepts every committed dossier.
 
 ## Syncing the backlog to an issue tracker (optional)
 

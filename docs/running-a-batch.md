@@ -320,6 +320,7 @@ read."*
 commit as the move. `plugins/cairn/tools/archive_reviews.py` does both: it is a dry run until you
 pass `--apply`, it takes only accepted dossiers (HEAD 0 ahead of `origin/main`, or the shas named
 with `--accepted`), and it lists what points at nothing, to fix by hand. It does not commit.
+Read the dry-run list first: 0 ahead of origin alone accepts every committed dossier.
 
 **Not everything in there is a dossier.** `docs/review/user-guide.md` is a standing reference that
 a Queue item cites; it stays. The test is whether the file describes *one run* — if it does, it

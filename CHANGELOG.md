@@ -3,6 +3,12 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-28 — v1.72.0: #187, #188, #197 merged, follow-up docs
+
+- Merged: #187 (B7, `issue_host.py` sends the issue body to `gh` on stdin, so a Windows `gh.exe` under WSL works), #188 (B51, `tools/archive_reviews.py` moves accepted review dossiers and repoints every reference; dry run unless `--apply`) and #197 (B141, wrap no-baseline note wording only, no behaviour change).
+- Caution for #188: when HEAD is 0 ahead of `origin/main` the tool treats every committed dossier as accepted, so read the dry-run list first. Said so in `docs/guide.md` and `docs/running-a-batch.md`.
+- Follow-up: `docs/guide.md` now says SessionStart "stamped under a different session id" (matches #197). Closed B7, B51, B141; filed B154 (noisy dangling-pointer report) and B155 (wrap skill has no evals, so none were run for #197).
+
 ## 2026-11-28 — backlog notes filed from workspace watches W73 and W58
 
 - Filed B150 (archive guard should ignore a child that edited nothing here), B151 (what the wrap re-reads), B152 (the close's `Next:` for another repo or machine). Amended B48 with the `/verify`-at-commit note. Added the skill-evals line to a new `AGENTS.md`. No version change.

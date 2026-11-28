@@ -1,5 +1,5 @@
 # BACKLOG — cairn
-<!-- next-id: 153 -->
+<!-- next-id: 155 -->
 
 Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —
 the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.
@@ -13,7 +13,7 @@ file is the writer and Issues is the copy that survives a lost machine.
 Found by the B38 brief (docs/briefs/B38-afk-ready.md), confirmed by reading the code, NOT tested. In `plugins/cairn/hooks/wrap_receipt.py` `orientation_line()` (around line 1142), `if state != "SET":` returns "the previous session did not record a completed wrap" for a last verdict of `NOT DUE`. A session that correctly had nothing to wrap therefore looks unfinished at the next session start, which is the false alarm the user cannot hold an explanation for. Next step: reproduce with a recorded `NOT DUE` receipt, then decide whether `NOT DUE` is treated like `SET` there.
 
 ## B141. The no-baseline note says SessionStart "never ran" on a resume, but it does run on resume
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#190`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#190` · closed `2026-11-28`
 Found by the B11 brief. `plugins/cairn/hooks/wrap_receipt.py` (around line 1193, the no-baseline note) says "SessionStart never ran for it here (a --resume or a crash-restart)", but `plugins/cairn/hooks/hooks.json` runs SessionStart on `startup|resume`, so a resume is not a case where it never ran. The wording sends the reader to the wrong cause. Fix the wording (a crash-restart, or a baseline stamped for a different directory), and check the matching text in the skills and docs.
 
 ## B142. Old `agent-reentry` ids are still cited for different items; the user category has two names
@@ -726,7 +726,7 @@ leaving it as prose (written the same day it failed); a recurring nightly cron (
 safe work); the skill setting the mode.
 
 ## B51. Archiving a review dossier is a multi-file repointing job done by hand
-`Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-06` · issue `#49`
+`Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-06` · issue `#49` · closed `2026-11-28`
 Was `agent-reentry` B90 (migrated 2026-09-23). `docs/running-a-batch.md` makes `docs/review/` an inbox:
 once a batch is pushed, dossiers move to `docs/review/archive/`. Done by hand once for twenty-five
 files, and every pointer in `NEXT.md`, `BACKLOG.md`, `CHANGELOG.md`, `docs/decisions.md` and both
@@ -871,7 +871,7 @@ behind master, and warning on every one would be wallpaper. The ancestor test is
 specific to the merged-and-forgotten case.
 
 ## B7. On WSL with the Windows `gh.exe`, every GitHub issue re-body fails ("cannot find the file")
-`Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-23` · issue `#7`
+`Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-23` · issue `#7` · closed `2026-11-28`
 **Seen 2026-09-23 on NB5 (WSL):** `sync_backlog.py` in `cairn` printed `! B5 — could not update #5:
 open /tmp/tmpXXXX.md: The system cannot find the file specified.` On NB5, `~/.local/bin/gh` is a
 **symlink to `/mnt/c/Program Files/GitHub CLI/gh.exe`**. `hooks/issue_host.py` `_body_file()`
@@ -1757,3 +1757,11 @@ Session-report on NB5, 24 Oct to 7 Nov 2026: 657M tokens, 96.7% of them cache re
 ## B152. The close's `Next:` line for another repo or machine must say where to run it
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-11-28` · issue `#196`
 His point at the 2026-11-09 wrap: the close named an item for another repo and machine ("bsr-tools ... on NB1") without saying where to run it, so he could not act on it. **Ask:** when the next item belongs to another repo, the handle and the Queue line name the folder (Windows or WSL path) and the machine, and say "open a session there". **Second half:** the close should give **today's** next when the Queue's top item is for a later day. **Related:** B114 and B116 (the handle only ever names a Queue item, even when DUE watches are the better next thing). Do together with them so the handle is designed once.
+
+## B154. `archive_reviews.py`'s "pointing at nothing" report is mostly noise
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28`
+Found on the 2026-11-28 dry run of the tool from #188. Of 12 hits, about 9 are not missing dossiers: `docs/review/orientation.md`, `recorder.md`, `isolation.md`, `timesheet.md` and `orchestrator-notes.md` are names in code comments that never existed as files; `docs/review/user-guide.md` is a standing reference that stays; `CHANGELOG.md:380` is a `lane-{a,b,c}` glob. One looks real and pre-existing: `plugins/cairn/skills/next/references/incidents.md:545` points at `docs/review/archive/2026-09-05-orientation.md`, which does not exist (fix that pointer by hand). **Ask:** filter names that appear only in code comments and glob patterns, or mark them as such in the report, so the real dangling pointers stand out.
+
+## B155. The wrap skill has no evals
+`Opus` · effort `high` · `HITL/Plan` · added `2026-11-28`
+`AGENTS.md` says to run a changed skill's evals with skill-creator, but `plugins/cairn/skills/wrap/` holds only `SKILL.md` and `references/`; no eval suite exists anywhere in the repo (searched 2026-11-28 for `eval` paths). #197 changed the wrap skill's wording with nothing to run. **Ask:** decide what a wrap eval would check (the receipt token is quoted, steps run in order, the no-baseline note wording) and whether `claude plugin eval` or skill-creator runs it; plan first, do not build blind.
