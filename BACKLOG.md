@@ -12,10 +12,6 @@ file is the writer and Issues is the copy that survives a lost machine.
 `Opus` · effort `high` · `HITL/Plan` · added `2026-11-28` · issue `#189`
 Found by the B38 brief (docs/briefs/B38-afk-ready.md), confirmed by reading the code, NOT tested. In `plugins/cairn/hooks/wrap_receipt.py` `orientation_line()` (around line 1142), `if state != "SET":` returns "the previous session did not record a completed wrap" for a last verdict of `NOT DUE`. A session that correctly had nothing to wrap therefore looks unfinished at the next session start, which is the false alarm the user cannot hold an explanation for. Next step: reproduce with a recorded `NOT DUE` receipt, then decide whether `NOT DUE` is treated like `SET` there.
 
-## B141. The no-baseline note says SessionStart "never ran" on a resume, but it does run on resume
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#190` · closed `2026-11-28`
-Found by the B11 brief. `plugins/cairn/hooks/wrap_receipt.py` (around line 1193, the no-baseline note) says "SessionStart never ran for it here (a --resume or a crash-restart)", but `plugins/cairn/hooks/hooks.json` runs SessionStart on `startup|resume`, so a resume is not a case where it never ran. The wording sends the reader to the wrong cause. Fix the wording (a crash-restart, or a baseline stamped for a different directory), and check the matching text in the skills and docs.
-
 ## B142. Old `agent-reentry` ids are still cited for different items; the user category has two names
 `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#191`
 Ids from the old `agent-reentry` numbering still sit in this repo and now name other items. "B38" in `plugins/cairn/hooks/issue_host.py` (lines 206, 244, 260) and `plugins/cairn/tools/check_install.py` (line 207) means the old gh-not-on-PATH fix, not this repo's B38 (evening wrap driver). "B62" in `plugins/cairn/hooks/wrap_receipt.py` (lines 35-36) and `plugins/cairn/skills/wrap/references/incidents.md`, and "B63" in `docs/decisions.md` D33 (also `check_install.py` lines 78, 371, 374), likewise. Fix: qualify each as `agent-reentry Bn` or repoint it. Also: the user category is called `yours` in `docs/file-formats.md` (line 191) but `user` everywhere else; pick one. Found by the 2026-11-28 batch review.
@@ -725,19 +721,6 @@ the task; (5) name the handover file and dossier prefix from the scheduled start
 leaving it as prose (written the same day it failed); a recurring nightly cron (fires with or without
 safe work); the skill setting the mode.
 
-## B51. Archiving a review dossier is a multi-file repointing job done by hand
-`Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-06` · issue `#49` · closed `2026-11-28`
-Was `agent-reentry` B90 (migrated 2026-09-23). `docs/running-a-batch.md` makes `docs/review/` an inbox:
-once a batch is pushed, dossiers move to `docs/review/archive/`. Done by hand once for twenty-five
-files, and every pointer in `NEXT.md`, `BACKLOG.md`, `CHANGELOG.md`, `docs/decisions.md` and both
-`incidents.md` had to be rewritten in the same commit — a moved file with a stale pointer is a
-dangling pointer made by hand. **Build `tools/archive_reviews.py`:** move non-reference dossiers,
-preserving or deriving the `YYYY-MM-DD-HHMM-` prefix; rewrite every `docs/review/<name>` pointer;
-report anything left pointing at nothing; `--dry-run` by default. **Only archive what is accepted** —
-gate on `0` ahead of origin or explicit shas, never mtimes. **Rejected:** leaving them flat (sorting
-says when, not whether anyone owes a read); deleting accepted dossiers (the only record of what an
-unattended lane decided).
-
 ## B52. `timesheet.py` on a Cursor laptop reports the wrong machine's work, confidently
 `Sonnet 5` · effort `medium` · `HITL/Auto` · added `2026-09-04` · issue `#50`
 Groomed 2026-11-28: brief merged; stage 2 waits for his answers to the brief's questions.
@@ -869,27 +852,6 @@ say *"this branch is merged; <default> is N ahead — switch?"*. Offer, never sw
 **Ruled out:** comparing to the default branch always — an unmerged feature branch is legitimately
 behind master, and warning on every one would be wallpaper. The ancestor test is what makes it
 specific to the merged-and-forgotten case.
-
-## B7. On WSL with the Windows `gh.exe`, every GitHub issue re-body fails ("cannot find the file")
-`Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-23` · issue `#7` · closed `2026-11-28`
-**Seen 2026-09-23 on NB5 (WSL):** `sync_backlog.py` in `cairn` printed `! B5 — could not update #5:
-open /tmp/tmpXXXX.md: The system cannot find the file specified.` On NB5, `~/.local/bin/gh` is a
-**symlink to `/mnt/c/Program Files/GitHub CLI/gh.exe`**. `hooks/issue_host.py` `_body_file()`
-writes the body with `tempfile.mkstemp()` into WSL's `/tmp` and passes that Linux path to a
-Windows exe, which can't open it.
-
-**What is and isn't affected:** `create` passes the body in argv (see the comment near line 632),
-so **filing** new issues works (B6 was filed as #6 in the same session). Only `update` (line 477,
-re-bodying an existing issue) fails, and it fails every time. The sync reports "file is still
-right", so nothing is lost locally, but GitHub issue bodies stop updating on this machine without
-anyone noticing. `glab` on NB5 is a native Linux ELF, so GitLab projects (`bsr-tools`) aren't
-affected.
-
-**Likely fix:** when the resolved CLI is a `.exe` running under WSL (`/proc/version` contains
-`microsoft`), put the temp file somewhere Windows can see (e.g. under `/mnt/c/Users/<u>/AppData/
-Local/Temp`) and pass the path converted with `wslpath -w`. Or pass the body in argv, as `create`
-already does. The alternative is a native Linux `gh` on NB5, which is machine state for
-`workspace`, not a plugin fix.
 
 ## B6. `/clear` starts a new session with no baseline, so its wrap reads `CAIRN UNKNOWN`
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-23` · issue `#6`
@@ -1759,9 +1721,9 @@ Session-report on NB5, 24 Oct to 7 Nov 2026: 657M tokens, 96.7% of them cache re
 His point at the 2026-11-09 wrap: the close named an item for another repo and machine ("bsr-tools ... on NB1") without saying where to run it, so he could not act on it. **Ask:** when the next item belongs to another repo, the handle and the Queue line name the folder (Windows or WSL path) and the machine, and say "open a session there". **Second half:** the close should give **today's** next when the Queue's top item is for a later day. **Related:** B114 and B116 (the handle only ever names a Queue item, even when DUE watches are the better next thing). Do together with them so the handle is designed once.
 
 ## B154. `archive_reviews.py`'s "pointing at nothing" report is mostly noise
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#198`
 Found on the 2026-11-28 dry run of the tool from #188. Of 12 hits, about 9 are not missing dossiers: `docs/review/orientation.md`, `recorder.md`, `isolation.md`, `timesheet.md` and `orchestrator-notes.md` are names in code comments that never existed as files; `docs/review/user-guide.md` is a standing reference that stays; `CHANGELOG.md:380` is a `lane-{a,b,c}` glob. One looks real and pre-existing: `plugins/cairn/skills/next/references/incidents.md:545` points at `docs/review/archive/2026-09-05-orientation.md`, which does not exist (fix that pointer by hand). **Ask:** filter names that appear only in code comments and glob patterns, or mark them as such in the report, so the real dangling pointers stand out.
 
 ## B155. The wrap skill has no evals
-`Opus` · effort `high` · `HITL/Plan` · added `2026-11-28`
+`Opus` · effort `high` · `HITL/Plan` · added `2026-11-28` · issue `#199`
 `AGENTS.md` says to run a changed skill's evals with skill-creator, but `plugins/cairn/skills/wrap/` holds only `SKILL.md` and `references/`; no eval suite exists anywhere in the repo (searched 2026-11-28 for `eval` paths). #197 changed the wrap skill's wording with nothing to run. **Ask:** decide what a wrap eval would check (the receipt token is quoted, steps run in order, the no-baseline note wording) and whether `claude plugin eval` or skill-creator runs it; plan first, do not build blind.
