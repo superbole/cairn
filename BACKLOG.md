@@ -1062,7 +1062,7 @@ this user's reset times anywhere in the plugin, since they are personal and the 
 
 ## B77. Guard `main` against unattended pushes with something stronger than permission patterns
 `Opus 5` · effort `high` · `HITL/Auto` · added `2026-09-26` · issue `#78`
-**From B69's lane (v1.64.0), dossier `docs/review/2026-09-26-1225-lane-b69.md` §5.** `.claude/settings.json`
+**From B69's lane (v1.64.0), dossier `docs/review/archive/2026-09-26-1225-lane-b69.md` §5.** `.claude/settings.json`
 now **asks** before every push that can reach `main`. A local unattended run therefore stalls rather than
 pushes. But patterns cannot close everything: quoted or escaped verbs, git aliases, `exec`/`xargs`
 wrappers, `GIT_CONFIG_*` injection, globs, and a run writing a script and executing it with an allowed

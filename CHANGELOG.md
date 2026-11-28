@@ -335,7 +335,7 @@ and the `.claude/settings.json` rules (v1.64.0).
 
 Queue items 2 and 3 ran as background worktree lanes inside B70's planning session, so no second
 session was needed. Each was reviewed against its diff and cherry-picked onto `main`. Dossiers:
-`docs/review/2026-09-26-1139-lane-b10.md` and `…-lane-b23.md`. `run_tests.py` 33/33 pass.
+`docs/review/archive/2026-09-26-1139-lane-b10.md` and `…-lane-b23.md`. `run_tests.py` 33/33 pass.
 - **B10 closed: with no usable baseline, `verdict()` returns `UNKNOWN` before anything else** (D38).
   The filed `--resume` shape already read `UNKNOWN` at v1.63.0, but two holes remained. A stale
   `.last_wrap` on its own still read `OPEN`, under a note saying "hence UNKNOWN rather than OPEN". A
@@ -388,7 +388,7 @@ No version bump. This is the review of v1.63.0 below.
 
 Overnight lane batch, wave 1: four items in three lanes, each committed separately and **not pushed**.
 Dossiers are in `docs/review/lane-{a,b,c}-2026-09-26.md`, and the handover is
-`docs/review/overnight-handover-2026-09-26.md`.
+`docs/review/archive/2026-09-26-0019-overnight-handover.md`.
 
 - **B63 (D33).** When the installed rules block is newer, `install_rules` refuses: it writes nothing,
   keeps no backup, and prints one line naming both versions and the update command. The version parser

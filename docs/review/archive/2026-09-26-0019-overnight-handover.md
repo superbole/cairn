@@ -123,9 +123,9 @@ about 850k.
 
 ### Dossiers
 
-- [lane-a-2026-09-26.md](lane-a-2026-09-26.md): B63 then B26
-- [lane-b-2026-09-26.md](lane-b-2026-09-26.md): B59
-- [lane-c-2026-09-26.md](lane-c-2026-09-26.md): B64
+- [lane-a-2026-09-26.md](2026-09-26-0007-lane-a.md): B63 then B26
+- [lane-b-2026-09-26.md](2026-09-26-0008-lane-b.md): B59
+- [lane-c-2026-09-26.md](2026-09-26-0009-lane-c.md): B64
 
 ### Waiting on Sheldon
 
