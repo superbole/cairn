@@ -72,6 +72,9 @@ Check that a run started after 13:44 reads the AFK prompt without prompting. Als
 held the task for 20h, with no runs at all until 2026-10-04 13:41. One stalled run blocks every later run.
 2026-11-07: the project-level `additionalDirectories` did not reach scheduled sessions; the folder is now in the user-level `~/.claude/settings.json` too, and a scheduled run read the AFK prompt after that.
 
+**W13. No new commit carries the work email (B105's prevent half)** — `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · check after `2026-12-03`
+He switched on GitHub's "Block command line pushes that expose my email" on 2026-11-29, after 8 of the last 30 commits on `main` (2026-11-27 and 2026-11-28) carried the work address. Check: `git fetch`, then list the author and committer emails of every commit on `origin/main` and `origin/afk/*` since 2026-11-29, printing only the domain. All noreply means the prevent half of B105 is done: say so in B105 and leave the history-rewrite half there (HITL, force-push, his call). Any work address means a push got through the block. Name the commit and the machine it came from (the subject usually says), and tell him which machine still needs `git config --global user.email` set to the noreply address.
+
 ---
 
 `cairn` — session re-entry for people who cannot hold state between sessions.
