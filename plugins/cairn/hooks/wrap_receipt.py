@@ -1174,6 +1174,8 @@ def _print_receipt(body: dict, root: Path | None = None) -> None:
     #
     # B10 -- and a THIRD way, which this note used to misname as the second: a `--resume` or a
     # crash-restart in the project itself, where SessionStart never stamped for this session id.
+    # B141 -- not "never ran": hooks.json runs SessionStart on `startup|resume`, so a resume
+    # DOES stamp. What leaves this id without one is a stamp under a different id.
     # The note is also now the ONLY place the missing baseline is stated: the rows point back at
     # it, and the attribution line and the reason that would repeat it are not printed.
     no_base = (body.get("baseline") is False if "baseline" in body else
@@ -1190,8 +1192,8 @@ def _print_receipt(body: dict, root: Path | None = None) -> None:
             print(f"  This process HAS a session id ({body['session'][:24]}), but no usable")
             print(f"  baseline was stamped{where}. A baseline is written at SessionStart, for")
             print("  the directory the session started in. Either this session")
-            print("  started somewhere else, or SessionStart never ran for it here (a --resume")
-            print("  or a crash-restart).")
+            print("  started somewhere else, or SessionStart stamped this project under a")
+            print("  different session id (a --resume or a crash-restart can do that).")
             print("  The wrap may have run in full, and this tool cannot say either way.")
         else:
             print("  The baseline is keyed to the session id, which a plain terminal does not")

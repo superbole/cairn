@@ -159,7 +159,7 @@ prompts for permission even when every part is read-only). (B8)
 
    **If it reads `CAIRN UNKNOWN` instead, quote that** — and say what it means, because the two
    are not interchangeable. `UNKNOWN` is what a session started outside the project it worked in
-   gets, or a `--resume`/crash-restart whose SessionStart never stamped: no session-start baseline,
+   gets, or a `--resume`/crash-restart whose SessionStart stamped under a different session id: no session-start baseline,
    so `next_rewrite` / `changelog` / `commit` are blind. It is not a claim that anything was
    skipped, and it is not a `SET` you may infer from memory.
 
