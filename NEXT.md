@@ -35,6 +35,10 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 
 The full ranking behind this order, and what comes next, is [docs/backlog-triage.md](docs/backlog-triage.md) (2026-11-28).
 
+## Decisions
+
+**D66. Answer the open questions in the 10 groomed briefs (B11, B31, B32, B33, B34, B36, B38, B40, B45, B52)** — answer: `here` · added `2026-11-29` · → `docs/backlog-triage.md` (P3), each brief at `docs/briefs/Bn-afk-ready.md`
+
 ## Watching
 
 **W2. The empty-Queue backlog offer (v1.18.0) fires in a genuinely NEW session** — `Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-08-28` · check after `the next new session in a project whose Queue is empty`
@@ -46,14 +50,8 @@ The real dogfooding test, and no current machine can run it — every one has ha
 all could pass while a stranger fails. When it fires, check: does the orientation print, does
 `install_rules` write the managed block, and does the plugin stay silent in a project with no `NEXT.md`.
 
-**W6. Review and merge the weekend's `afk/` PRs, then do the bookkeeping** — `Opus 5` · effort `high` · `HITL/Auto` · added `2026-09-26` · check after `2026-11-16`
-The weekend-burn tasks (`cairn-afk-fri`, `cairn-afk-firing`, `cairn-afk-sun`, Fri 21:00 to Sun 15:00 on NB5) leave PRs on `superbole/cairn`, each with a `Scheduled review`
-comment (D49). Every PR up to 2026-11-09 is merged and its bookkeeping done (the version is B129). Open on 2026-11-15: #170, #172 to #176 (weekend burn), and #177 (B85), #178 (B8), #179 (B21) from an attended-start batch; #179 changed five older test fixtures, read that first. For each new one: read the
-dossier against its diff (`docs/running-a-batch.md`, "The review surface"). Present it to him so he can decide and press
-Squash and merge himself (`gh pr merge` is denied, D39). On 2026-10-26 a review with Cursor caught two bugs the scheduled
-reviews missed, so an outside review is worth it. Then one bookkeeping pass: CHANGELOG, version bump, `BACKLOG.md` closes,
-decision rows, the Queue, and `tools/sync_backlog.py`. Re-date this to the next Monday each time. B112 (Queue 4) replaces
-the reminder half of this watch once it is built.
+**W6. Review and merge the open `afk/` PRs, then do the bookkeeping** — `Opus` · effort `high` · `HITL/Auto` · added `2026-09-26` · check after `2026-11-30`
+AFK firings leave PRs on `superbole/cairn`: the weekend burn on NB5 and, since November, the private firings on DeepThought (`private-afk-weekly` Wed 22:30, `private-afk-thu-0400`, `private-afk-thu-0930`). Each PR has a `Scheduled review` comment (D49). Checked 2026-11-29: every `afk/` PR up to #202 is merged and its bookkeeping is done. The only open one is #203 (B139, `log_mistake.py`), and its remote branch is the only `afk/` branch left on origin. For each open PR: read the dossier against its diff (`docs/running-a-batch.md`, "The review surface"). Present it to him so he can decide and press Squash and merge himself (`gh pr merge` is denied, D39). An outside review (Cursor) is worth it: on 2026-10-26 one caught two bugs the scheduled reviews missed. Then one bookkeeping pass: CHANGELOG, version bump, `BACKLOG.md` closes, decision rows, the Queue, and `tools/sync_backlog.py`. Re-date this to the next Monday each time. Queue item 3 (B112 with B157) replaces this watch once it is built.
 
 **W11. The `claude-inbox-check` task runs cleanly and doesn't fake an unfinished session** — `Opus 5` · effort `high` · `HITL/Auto` · added `2026-10-03` · check after `2026-10-04`
 Created 2026-10-03 from `superbole/claude-inbox` #3: every 30 min, in this checkout, it acts on issues whose
@@ -71,6 +69,7 @@ and `ask` rules keep Edit/Write there behind a prompt. Not yet seen working: the
 Check that a run started after 13:44 reads the AFK prompt without prompting. Also found: the stalled 2026-10-03 17:31 run
 held the task for 20h, with no runs at all until 2026-10-04 13:41. One stalled run blocks every later run.
 2026-11-07: the project-level `additionalDirectories` did not reach scheduled sessions; the folder is now in the user-level `~/.claude/settings.json` too, and a scheduled run read the AFK prompt after that.
+**2026-11-29, from DeepThought:** `claude-inbox-check` is not registered on this machine (`list_scheduled_tasks`), so this cannot be checked here. Check it on the machine that runs it. Per his profile, a check gated on another machine belongs in that machine's `workspace` hub, so move it there when it is next checked.
 
 **W13. No new commit carries the work email (B105's prevent half)** — `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · check after `2026-12-03`
 He switched on GitHub's "Block command line pushes that expose my email" on 2026-11-29, after 8 of the last 30 commits on `main` (2026-11-27 and 2026-11-28) carried the work address. Check: `git fetch`, then list the author and committer emails of every commit on `origin/main` and `origin/afk/*` since 2026-11-29, printing only the domain. All noreply means the prevent half of B105 is done: say so in B105 and leave the history-rewrite half there (HITL, force-push, his call). Any work address means a push got through the block. Name the commit and the machine it came from (the subject usually says), and tell him which machine still needs `git config --global user.email` set to the noreply address.

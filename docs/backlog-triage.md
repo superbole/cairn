@@ -14,6 +14,7 @@ A snapshot ranking of all 106 `BACKLOG.md` items. GitHub issues mirror the file 
 
 | Item | Tier | Note |
 |---|---|---|
+| **B100 intake package (added 2026-11-29)**: tier, dedupe and route each item when it arrives; a groom with questions writes a Decisions line | Opus · high · HITL/Plan | 16 of the 17 untiered items came in through `sync_backlog --pull`. Fixing intake is what makes this the last big pass. |
 | B112 + B157 (absorbs B131): PR review page and post-merge sweep | Opus · high · HITL/Plan | Designed as one piece. Shrinks W6 to nothing. |
 | B86 team install, Claude Code | Opus · high · HITL/Plan | The aim |
 | B87 + B103 + B4: stale orientation when behind, rewritten or merged | Opus · high · HITL/Plan | One banner, one plan |
@@ -29,7 +30,7 @@ AFK PRs touch no shared file (`README.md`, `docs/decisions.md`, `plugin.json` an
 
 ## P3: design, needs his answers (HITL/Plan)
 
-- **Groomed briefs waiting on his questions:** B11 stage 2, B31 (Q2, Q3), B32, B33, B34 (Q2, Q3), B36, B38, B45, B40 stage 2, B52 stage 2. **Nothing surfaces these**: `NEXT.md` has no `## Decisions`. Proposed: one Decision line that points here, answered in one sitting.
+- **Groomed briefs waiting on his questions:** B11 stage 2, B31 (Q2, Q3), B32, B33, B34 (Q2, Q3), B36, B38, B45, B40 stage 2, B52 stage 2. Since 2026-11-29 they are `NEXT.md` **D66**, answered in one sitting.
 - **Wrap and receipt:** B104, B5, B128, B145, B148, B150, B151, B155, B114 (absorbs B152).
 - **Queue mechanics:** B130, B113, B100, B110 (after B67).
 - **Unattended runs:** B84, B101, B120, B90, B77, B50, B123, B124.
