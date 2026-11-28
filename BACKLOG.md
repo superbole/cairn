@@ -1,5 +1,5 @@
 # BACKLOG — cairn
-<!-- next-id: 149 -->
+<!-- next-id: 153 -->
 
 Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —
 the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.
@@ -690,6 +690,7 @@ a token, or talks to the issue host, the offer names `/security-review` instead 
 **The marker (last-reviewed sha) must be committed IN the repo**, not in `state_dir()` (B40); a stale
 one over-counts, which fails safe. **Open:** what counts as source (Python and hook JSON, not
 Markdown)? Threshold, or always shown at the commit offer? Does a partial review reset the whole count?
+**Added 2026-11-28 (his point, 2026-11-07):** the same offer at commit also runs `/verify` when the change is code. The agent runs it; it is never his to remember. Fold into the commit-step offer's design above, not a second trigger.
 
 ## B49. A scheduled unattended run that never got going looks identical to one with nothing to do
 `Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-06` · issue `#47`
@@ -1744,3 +1745,15 @@ local), but it reads as broken, and a user asked why a globally installed plugin
 keeps its second job, naming issues with no attendance label.
 
 Worked around here with `gh label clone superbole/cairn -R superbole/route-browser`.
+
+## B150. The archive guard should ignore a child session that edited nothing in this repo
+`Opus 5` · effort `high` · `HITL/Plan` · added `2026-11-28`
+Found in the workspace day-parent trial (workspace B137 xv, 2026-11-13). A child session's own `archive_session` was blocked by cairn's `archive_guard` because the child shared the parent's folder, and that folder's wrap receipt read `CAIRN OPEN` until the parent wrapped. The child had edited nothing in that repo, so the OPEN was not its to clear and it could not clear it. Interim rule in workspace: the parent archives its children after the parent's own wrap. That works but puts one more ordering on the parent to remember. **Ask:** the guard ignores (or only warns for) a session that made no writes in that repo, read from the session's own write record, not from the shared folder's receipt. **Related:** B104 (a different cause of the same block: a wrap that needs no `NEXT.md` edit can never reach SET), B148 (fan-out children and the receipt). **Open:** what counts as a write record for a session that only ran commands; whether "warn" or "ignore" is the safer default.
+
+## B151. Look at what the wrap re-reads, and whether steps can read less
+`Opus 5` · effort `high` · `HITL/Plan` · added `2026-11-28`
+Session-report on NB5, 24 Oct to 7 Nov 2026: 657M tokens, 96.7% of them cache reads. `/cairn:wrap` used 14.9% of the total (445 calls) and cairn's scheduled runs 10.0% (9 runs of 8 to 10M tokens each). **That is token share, not cost share:** cache reads are cheap, so the share overstates the bill. Related data point, 2026-11-23: a wrap cost about 3.7M tokens a time on the work account (see the day-parent decision in B148's neighbourhood, where children land and the day wraps once). **Ask:** find what the wrap re-reads per call (NEXT.md, BACKLOG.md, CHANGELOG.md, briefs, skill references) and whether steps can read less, for example grep for the heading instead of reading the file. Measure with `tools/measure_context.py` before changing anything; stops at a plan. The scheduled runs' 8 to 10M each is a separate question for the same pass.
+
+## B152. The close's `Next:` line for another repo or machine must say where to run it
+`Opus 5` · effort `high` · `HITL/Plan` · added `2026-11-28`
+His point at the 2026-11-09 wrap: the close named an item for another repo and machine ("bsr-tools ... on NB1") without saying where to run it, so he could not act on it. **Ask:** when the next item belongs to another repo, the handle and the Queue line name the folder (Windows or WSL path) and the machine, and say "open a session there". **Second half:** the close should give **today's** next when the Queue's top item is for a later day. **Related:** B114 and B116 (the handle only ever names a Queue item, even when DUE watches are the better next thing). Do together with them so the handle is designed once.

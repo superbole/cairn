@@ -3,6 +3,10 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-28 — backlog notes filed from workspace watches W73 and W58
+
+- Filed B150 (archive guard should ignore a child that edited nothing here), B151 (what the wrap re-reads), B152 (the close's `Next:` for another repo or machine). Amended B48 with the `/verify`-at-commit note. Added the skill-evals line to a new `AGENTS.md`. No version change.
+
 ## 2026-11-28 — v1.71.0: nine reviewed PRs merged (#170, #172-#179)
 
 - Merged: #172 (B134, briefs need a Prior decisions line), #177 (B85, `check_repos.py` compares `afk/` branches with their own remote), #178 (B8, state files read with Read/Grep), #179 (B21, pointer shapes), and the groom briefs #170 (B38), #173 (B40), #174 (B45), #175 (B52), #176 (B11). Review found all CI green, clean merges in any order, 41/41 on the combined suite.
