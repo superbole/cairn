@@ -39,7 +39,7 @@ AFK PRs touch no shared file (`README.md`, `docs/decisions.md`, `plugin.json` an
 
 B60 (reopen only if someone is seen without Git for Windows; it reads like a watch, not an item), B81 (no Cursor-only colleague exists), B79, B80, B94 (Cursor and Grok), B53, B54, B55, B52 stage 2 (timesheet), B56 and B115 (need NB1 or NB5, so per the profile their watch belongs in `workspace`), B106, B117, B118, B119 (wait for the review backlog to clear, as B106 says), B39 and B37 (wait on B31 and B35).
 
-## Closes and merges proposed (not applied: each one closes a GitHub issue)
+## Closes and merges (applied 2026-11-29 at his yes; B135 went to ai-coach's `INBOX.md`)
 
 | Item | Action | Evidence |
 |---|---|---|

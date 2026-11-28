@@ -13,25 +13,27 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 
 ## Queue
 
-1. **Team install for colleagues who use Claude Code only** — Opus 5 · high · HITL/Plan
+1. **Guard hook for shell writes outside the working folder** — Opus · high · AFK/Auto
+   Brief: `BACKLOG.md` B138
+   Land before Tue 2026-12-01, when NB1 swaps the read block for the write block. Runs unattended: commit locally and stop, the push waits for him.
+
+2. **Stop the false "did not finish cleanly" warning** — Opus · high · HITL/Plan
+   Brief: `BACKLOG.md` B122 (B3 merged in), with B140 and B6
+   One package, one plan: commits pulled from another machine (B122), a `NOT DUE` wrap read as unfinished (B140), and `/clear` leaving no baseline (B6). His profile names this as the warning that frightens him. Stops at the plan.
+
+3. **The open `afk/` PRs in front of him, and the bookkeeping after they merge** — Opus · high · HITL/Plan
+   Brief: `BACKLOG.md` B112 and B157 (B131 merged in)
+   One design: a Queue line and a review page per batch (B112), then the post-merge sweep that runs without being asked (B157). Once built, W6 goes away. Stops at the plan.
+
+4. **Team install for colleagues who use Claude Code only** — Opus · high · HITL/Plan
    Brief: [briefs/claude-team-install.md](briefs/claude-team-install.md)
-   He knows several Claude-Code-only colleagues and no Cursor-only ones (2026-09-28), so this replaced B81, which stays in the backlog. Stops at the plan. Backlog B86. The item that serves the aim.
+   Backlog B86. The item that serves the aim. Stops at the plan.
 
-2. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus 5 · high · HITL/Plan
+5. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B87
-   Found 2026-09-28: 50 behind, and the orientation printed a stale queue under the warning. Agreed in chat. An item that exists only on origin is declined until he pulls (D46). Do B103 in the same plan: when origin was rewritten, the banner must say reset, not pull.
+   Do B103 in the same plan: when origin was rewritten, the banner must say reset, not pull. An item that exists only on origin is declined until he pulls (D46).
 
-3. **Put the open `afk/` PRs in front of him: a Queue line at session start and one review page per batch** — Opus 5 · high · HITL/Plan
-   Brief: `BACKLOG.md` B112
-   Raised 2026-10-26: merging three PRs by command skips the review, and the review should be presented to him. Agreed direction in the entry; stops at the plan. Once built, W6 shrinks to the bookkeeping.
-
-4. **Key the wrap baseline on Cursor's conversation id** — Opus 5 · high · HITL/Plan
-   Brief: `BACKLOG.md` B83
-   The agent shell has `CURSOR_CONVERSATION_ID` (measured 2026-11-02). Stops at the plan for how the receipt adopts it. Two chats in one project must not share a baseline.
-
-5. **Post-merge bookkeeping and housekeeping run on their own** — Opus · high · HITL/Plan
-   Brief: `BACKLOG.md` B157
-   His ask 2026-11-28: he should not have to ask for the close-out after merging AFK PRs. Design it with item 3 (B112), which shows the open PRs; this does the work after they merge. Stops at the plan.
+The full ranking behind this order, and what comes next, is [docs/backlog-triage.md](docs/backlog-triage.md) (2026-11-28).
 
 ## Watching
 

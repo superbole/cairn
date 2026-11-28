@@ -3,6 +3,13 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-29 — Backlog triage: every item tiered, the Queue re-ranked, 7 items merged or closed
+
+- All 106 items now carry model · effort · attendance. 17 had none. B12, B20 and B35 stage 1 moved to `AFK/Auto` (fix specified, or questions already answered by D59 to D62). GitHub issues match the file 1:1.
+- The ranking (P0 to P4) is in `docs/backlog-triage.md`. New Queue: B138 (deadline Tue 2026-12-01), the false "did not finish cleanly" package (B122, B140, B6), B112 with B157, B86, and B87. B83 went back to the backlog.
+- Merged, with their text copied into the target: B3 → B122, B144 and B147 → B67, B152 → B114, B131 → B157, and B71 part 2 → B99. Closed: B147 (not a bug: the marker holds the highest id spent), B135 (ai-coach's own hook code, now a bullet in its `INBOX.md`), and B129 (its last step done here: `README.md`'s `check_install.py` commands say `python3`, or `py -3` on Windows). B116 (duplicate of B114, #137 already closed) removed.
+- Found: B105 is still live. 8 of the last 30 commits carry the work email, so some machine still commits with it. 10 groomed briefs are waiting on his answers, and nothing in `NEXT.md` surfaces them.
+
 ## 2026-11-28 — v1.73.0: #201 (B98) and #202 (B137) merged
 
 - Merged #201 (B98): repo-acting tools (`sync_backlog`, `label_backlog`) act on the repo the shell is in, and only a hook stamps the session's root. Run from a sibling repo, `label_backlog` refuses and names `--root`. Decision D65.
