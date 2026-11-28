@@ -61,7 +61,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "hooks"))
 try:
     import issue_host
     from issue_host import LABELS
-    from reentry_state import project_root
+    from reentry_state import project_root, project_root_source, root_report, toplevel
 except Exception as exc:                 # pragma: no cover — a wrap must never fail here
     print(f"label check skipped: cannot import the plugin's own modules ({exc})")
     sys.exit(0)
@@ -74,9 +74,20 @@ except Exception:
 ATTENDANCE = ("afk", "hitl")
 
 
-def _host(repo: str = ""):
-    root = project_root() if project_root else Path.cwd()
-    return issue_host.detect(root, repo)
+def _host(repo: str = "", root: Path | None = None):
+    return issue_host.detect(root or project_root(), repo)
+
+
+def _refusal(cwd: Path | None = None) -> str:
+    """B98, same rule as `sync_backlog.py` (D64): a RESOLVED root in a different git repo
+    from the shell's is a refusal naming both, never a guess. "" when they agree."""
+    root, source = project_root(), project_root_source()
+    if len(root_report("labels", root, source, cwd=cwd)) < 2:
+        return ""
+    here = toplevel(cwd or Path.cwd())
+    return (f"labels REFUSED: this shell is inside {here}, but the {source} root is {root}. "
+            f"No host call was made. Re-run with --root {here} for the repo you are standing "
+            f"in, or --root {root} if you really meant that one.")
 
 
 def ensure(host, repo: str = "", dry: bool = False) -> str:
@@ -139,6 +150,9 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--repo", "-R", default="", metavar="OWNER/REPO",
                    help="act on this repo instead of the checkout in the cwd (the BACKEND "
                         "still comes from the checkout's own remote)")
+    p.add_argument("--root", metavar="PATH", default=None,
+                   help="use THIS checkout, ignoring CLAUDE_PROJECT_DIR and the session's "
+                        "stamped root (B98)")
     p.add_argument("--dry-run", action="store_true",
                    help="with --ensure, name the labels it would create and create none")
     return p.parse_args(argv)
@@ -147,7 +161,13 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     repo = args.repo
-    host, err = _host(repo)
+    root = Path(args.root).resolve() if args.root else None
+    if root is None and not repo:
+        refused = _refusal()
+        if refused:
+            print(refused)
+            return
+    host, err = _host(repo, root)
     if host is None:
         # Same distinction as sync_backlog.py: a missing CLI is worth retrying, an
         # unsupported remote never will be. Say which, rather than a bare skip.

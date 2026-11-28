@@ -1041,5 +1041,47 @@ check("Queue-section list line fires", any("NEXT.md:2" in x for x in rep21), Tru
 check("the same numbered shape outside ## Queue does not", any("NEXT.md:5" in x for x in rep21),
       False)
 
+print("\n20. B98 - label_backlog run from a sibling repo REFUSES instead of labelling the stamp's")
+stamp20, sib20 = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
+for d in (stamp20, sib20):
+    (d / ".git").mkdir()                   # what reentry_state.toplevel() looks for
+calls20 = []
+saved20 = (issue_host.IssueHost._run, issue_host.detect, lb.project_root,
+           lb.project_root_source)
+issue_host.IssueHost._run = lambda self, *a: (calls20.append(a), (json.dumps([]), ""))[1]
+issue_host.detect = lambda root, override="": (issue_host.GitHubHost(Path(root), "github.com"), "")
+lb.project_root = lambda: stamp20
+lb.project_root_source = lambda: "session-stamp"
+real_cwd20 = Path.cwd()
+
+
+def _lb(args):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        lb.main(args)
+    return out.getvalue()
+
+
+import os                                                  # noqa: E402
+
+try:
+    os.chdir(sib20)
+    out20 = _lb(["--ensure"])
+    check("a stamp root in another repo is REFUSED, naming both and --root",
+          ("labels REFUSED" in out20, str(stamp20) in out20, "--root %s" % sib20.resolve() in out20),
+          (True, True, True))
+    check("... with no host call at all", calls20, [])
+    out20 = _lb(["--ensure", "--dry-run", "--root", str(sib20)])
+    check("--root names the repo and is not refused", "REFUSED" in out20, False)
+    check("... and reaches the host", bool(calls20), True)
+    os.chdir(stamp20)
+    calls20.clear()
+    check("standing in the stamp's own repo is not refused",
+          "REFUSED" in _lb(["--ensure", "--dry-run"]), False)
+finally:
+    os.chdir(real_cwd20)
+    (issue_host.IssueHost._run, issue_host.detect, lb.project_root,
+     lb.project_root_source) = saved20
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)

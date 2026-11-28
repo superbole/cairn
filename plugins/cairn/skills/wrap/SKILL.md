@@ -484,6 +484,8 @@ prompts for permission even when every part is read-only). (B8)
      sh "<root>/hooks/run.sh" tools/label_backlog.py --ensure
      ```
 
+     If the sync needed a `--root`, pass the same one here: this refuses on the same rule.
+
      Filing an issue with `--label afk` in a repo without the label does not fall back to an
      unlabelled issue — it fails, mid-wrap, at the moment they have already stopped watching.
    - **Pull the Queue back up to 3 if this wrap emptied it** (step 7's refill rule) — read

@@ -91,18 +91,21 @@ def _cwd_for(command, hook_cwd):
     allowing the commit. That is the exact multi-repo situation the guard was written
     for, so it passed its standalone tests and would have caught nothing in practice
     (found 2026-09-23 by running it against a real session).
+
+    Both paths are expanded (`~`) and a relative one is joined onto where the shell stands, not
+    onto this hook process's own cwd. `git -C ~/Projects/x diff --cached` used to fail the
+    `isdir` test on the raw `~`, fall back to the session's repo, and record the read THERE,
+    so the commit in `x` was still refused (B98).
     """
-    m = RE_DASH_C.search(command)
-    if m:
-        candidate = m.group(1).strip("\"'")
-        if os.path.isdir(candidate):
-            return candidate
+    def _dir(raw, base):
+        path = os.path.join(base, os.path.expanduser(raw.strip("\"'")))
+        return path if os.path.isdir(path) else None
+
     last = None
     for m in RE_CD.finditer(command):
-        candidate = os.path.expanduser(m.group(1).strip("\"'"))
-        if os.path.isdir(candidate):
-            last = candidate
-    return last or hook_cwd
+        last = _dir(m.group(1), last or hook_cwd) or last
+    m = RE_DASH_C.search(command)
+    return (m and _dir(m.group(1), last or hook_cwd)) or last or hook_cwd
 
 
 def _state_path(root):

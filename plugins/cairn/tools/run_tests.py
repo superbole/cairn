@@ -353,7 +353,8 @@ def _classify_with_refresh(names, new_temp_names, real_roots, state_base):
 # What `reentry_state.project_root()` reads BEFORE falling back to `cwd()` (B91). Kept as a
 # literal, not imported, for the same reason as `_slug_for`: this runner must not depend on a
 # hook that may be mid-edit. If `project_root()` grows a new source, add its variable here.
-SESSION_ENV_VARS = ("CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID", "CLAUDE_SESSION_ID")
+SESSION_ENV_VARS = ("CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID", "CLAUDE_SESSION_ID",
+                    "CLAUDE_PLUGIN_ROOT")       # B98: marks a hook, the only stamper
 
 
 def _child_env(base=None):

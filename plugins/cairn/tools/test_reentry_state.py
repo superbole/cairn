@@ -64,12 +64,17 @@ def check(label, got, want):
 # ones it means to and clears the rest, so no case can accidentally inherit a leftover
 # from a previous one (this file runs as ONE process across every section).
 # ---------------------------------------------------------------------------------------
-_ENV_KEYS = ("CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID", "CLAUDE_SESSION_ID")
+_ENV_KEYS = ("CLAUDE_PROJECT_DIR", "CLAUDE_CODE_SESSION_ID", "CLAUDE_SESSION_ID",
+             "CLAUDE_PLUGIN_ROOT")
 
 
-def _set_env(project_dir=None, session=None):
+def _set_env(project_dir=None, session=None, hook=False):
+    """`hook=True` is a plugin hook's environment: Claude Code exports CLAUDE_PLUGIN_ROOT there
+    and not to the agent's shell, and only a hook stamps the session (B98)."""
     for k in _ENV_KEYS:
         os.environ.pop(k, None)
+    if hook:
+        os.environ["CLAUDE_PLUGIN_ROOT"] = str(ROOT)
     if project_dir is not None:
         os.environ["CLAUDE_PROJECT_DIR"] = str(project_dir)
     if session is not None:
@@ -93,8 +98,8 @@ root_b = TMP / "project-b"
 for d in (root_a, root_b):
     d.mkdir()
 
-print("\n1. CLAUDE_PROJECT_DIR set -> source is \"env\", and this session stamps its own root")
-_set_env(project_dir=root_a, session="sess-1")
+print("\n1. CLAUDE_PROJECT_DIR set in a HOOK -> source is \"env\", and this session stamps its own root")
+_set_env(project_dir=root_a, session="sess-1", hook=True)
 check("resolves to CLAUDE_PROJECT_DIR", rs.project_root().resolve(), root_a.resolve())
 check("source is env", rs.project_root_source(), "env")
 stamp_path = fixture_state / "sess-1.json"
@@ -178,6 +183,26 @@ known = cr.known_roots()
 check("no phantom project surfaces from the _sessions bookkeeping directory",
       any("_sessions" in str(p) or "sess-" in str(p) for p in known), False)
 
+print("\n8b. B98: CLAUDE_PROJECT_DIR typed in the agent's SHELL (no CLAUDE_PLUGIN_ROOT) answers")
+print("    for that one call and leaves the session's stamp alone")
+_set_env(project_dir=root_b, session="sess-1")          # sess-1 stamped root_a in section 1
+check("the override answers this call", rs.project_root().resolve(), root_b.resolve())
+check("... from env", rs.project_root_source(), "env")
+check("the stamp still names the session's own project",
+      Path(json.loads(stamp_path.read_text(encoding="utf-8"))["root"]).resolve(),
+      root_a.resolve())
+_set_env(session="sess-1")
+os.chdir(root_b)
+try:
+    check("the next plain call resolves to the session's project, not the override",
+          rs.project_root().resolve(), root_a.resolve())
+finally:
+    os.chdir(real_cwd)
+_set_env(project_dir=root_b, session="sess-override-first")
+rs.project_root()
+check("an override in a session with no stamp yet writes none",
+      (fixture_state / "sess-override-first.json").exists(), False)
+
 print("\n9. LIVE REPRO with real subprocesses and real git repos -- the shape B67 named,")
 print("   with the fix in place: a hook-shaped call stamps the root, then a plain-Bash-shaped")
 print("   check_repos.py call (cwd drifted into the sibling, NO CLAUDE_PROJECT_DIR) finds it")
@@ -200,7 +225,7 @@ payload = {"hook_event_name": "PostToolUse", "tool_name": "Edit", "session_id": 
 subprocess.run((sys.executable, str(HOOKS / "repo_recorder.py")),
               input=json.dumps(payload),
               env={**env_base, "CLAUDE_PROJECT_DIR": str(proj),
-                   "CLAUDE_CODE_SESSION_ID": "live-9"},
+                   "CLAUDE_CODE_SESSION_ID": "live-9", "CLAUDE_PLUGIN_ROOT": str(ROOT)},
               cwd=str(proj), capture_output=True, text=True, **NW)
 # The SAME hook call also exercises `project_root()` with CLAUDE_PROJECT_DIR set, which is
 # what stamps this session's root -- no separate call needed to produce the stamp.
