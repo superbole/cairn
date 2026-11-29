@@ -9,7 +9,7 @@ Where the repo has GitHub Issues, `tools/sync_backlog.py` mirrors this file to t
 file is the writer and Issues is the copy that survives a lost machine.
 
 ## B158. `staged_review_guard.py` never fires on the PowerShell tool
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · issue `#206`
 Found while building B138. The hooks docs (code.claude.com/docs/en/hooks, read 2026-11-29) say a hook that matches only `Bash` never fires where the PowerShell tool is the primary shell, and `hooks/hooks.json` registers `staged_review_guard.py` with `"matcher": "Bash"`, and the hook itself returns early unless `tool_name == "Bash"`. So on a Windows session that commits through PowerShell, `git add x; git commit` in one call and a commit with an unread staged diff both go through unguarded. B138's guard is registered on `Bash|PowerShell` and is the pattern to copy. **Do:** widen the matcher, accept `PowerShell` in the `tool_name` check, add PowerShell separators (`;` is already there; check `-and`/newlines and the `&` call operator) to `_AT_CMD`, and add PowerShell cases to `test_staged_review_guard_shapes.py`. **Not checked:** how often PowerShell commits actually happen: the 2026-11-29 measurement counted 1,008 PowerShell calls against 25,067 Bash calls across all local transcripts, but did not count commits among them.
 
 ## B140. `wrap_receipt.py` `orientation_line()` reports a legitimate `NOT DUE` wrap as unfinished
@@ -53,43 +53,6 @@ Raised 2026-11-27 by the session that swapped Sheldon's read block for a write b
 **Tie to B138:** the guard must not ask for this tool. The tool writes through Python, so the command text is `python3 .../log_mistake.py ...` with no outside path in a write position, and no exemption is needed; B138's tests should prove that. The tool is useful without B138, because it removes the read.
 
 **Verified vs not:** the file's top entries and wrap step 6a were read 2026-11-27. Nothing was built or run. Not checked: whether any other plugin or skill also writes the file.
-
-## B138. A guard hook for shell writes outside the working directory, now that the read block is gone
-`Opus` · effort `high` · `AFK/Auto` · added `2026-11-27` · issue `#193` · closed `2026-11-29`
-**Built 2026-11-29 as v1.74.0** (`hooks/shell_write_guard.py`, D67; see the CHANGELOG). Left open as `NEXT.md` D68: an `ask` in an unattended run waits for a person, and the payload cannot tell an attended Auto session from a scheduled one. On DeepThought this cannot bite yet, because the guard is off without the write block and the workspace orchestrator's targets are all in its `additionalDirectories`. On NB5 any scheduled run that writes outside its folders would stall. Options for him: keep `ask` (a stall shows in `permission-prompts.jsonl`), or `deny` when unattended (the agent reads the reason and routes around it, but needs a signal for "unattended" that does not exist yet). The fresh-session check is `NEXT.md` W14.
-Raised 2026-11-27 by the session that swapped Claude Code's read block for a write block. Measured on NB5, Claude Code 2.1.330. Sheldon changed `~/.claude/settings.json` from `"blockReadsOutsideWorkingDirectories": true` to `"blockWritesOutsideWorkingDirectories": true`, because 15 of 15 permission prompts in his start-day routine came from the read block, and at least 10 of those were compound commands that never left the folder (pipes through `sed`/`awk`/`sort`, a python heredoc, a `.ps1` script, `$env:` paths). A fresh-session test in auto mode then showed:
-- reads outside the folder run unasked (intended);
-- the Write tool into a sibling repo is refused (`outsideWritesBlocked`);
-- a shell redirect (`echo ... > /c/Users/SheldonBole/Projects/octopod/x.txt`) **ran unasked**, approved only by the auto-mode classifier.
-
-So the read block had been the only guard on shell writes into sibling repos, and the swap removed it. He chose to keep the swap and have cairn add a guard. Decision record in his `workspace` repo, `docs/decisions.md`: 2026-11-27 (the swap) and 2026-11-07 (option c). NB1 gets the same swap on Tuesday 2026-12-01, so the guard should land before then if possible.
-
-**Ask:** a PreToolUse hook on `Bash` and `PowerShell` that **asks** (permission decision `ask`, never `deny`) when a command writes outside the session's working directory and its `additionalDirectories`. Plain reads must never ask: that is the whole point of the swap. Precedent for the hook shape and launcher: `plugins/cairn/hooks/staged_review_guard.py` (same event, same `run.sh` launcher). Read it and its test first. Reuse its input parsing and its "return before doing any work unless the command matches" shape, because B137 measured these per-call hooks at about 2s each on Windows.
-
-**Write shapes to detect** (an outside path must appear as the target):
-- redirects `>`, `>>`, `2>`, `&>`, `>|` (not `>&2`, `2>&1`, `/dev/null`, `NUL`);
-- `tee`, `tee -a`, `dd of=`;
-- `cp`, `mv`, `rm`, `rmdir`, `mkdir`, `touch`, `ln`, `install`, `chmod`, `truncate`, `sed -i`, `perl -i`, and the destination of `rsync`/`robocopy`;
-- `git -C <other repo>` (and `--git-dir`/`--work-tree`) with a write verb: `add`, `commit`, `checkout`, `switch`, `reset`, `restore`, `merge`, `rebase`, `cherry-pick`, `stash`, `clean`, `push`, `pull`, `fetch`, `branch -d/-D`, `tag`; and `cd <other repo> && git <write verb>` (a `cd` re-roots the whole session);
-- `wsl cp`/`wsl mv`/`wsl sh -c` with a redirect, and paths under `/mnt/c/...`;
-- PowerShell: `Out-File`, `Set-Content`, `Add-Content`, `Copy-Item`, `Move-Item`, `Remove-Item`, `New-Item`, `Rename-Item`, `Clear-Content`, `Tee-Object`, their aliases (`sc`, `ac`, `cp`, `copy`, `mv`, `move`, `rm`, `del`, `ni`, `ri`), the `>`/`>>` operators, and `[IO.File]::Write*`;
-- `python`/`node` one-liners and heredocs are not parsed, except when an outside path literally sits beside an obvious write call (`open(..., 'w')`, `write_text`, `shutil.`, `os.remove`) and that is cheap to see.
-
-**"Outside" means:** the target resolves (after `~`, `$HOME`, `$env:USERPROFILE`, `/c/...` vs `C:\...` vs `/mnt/c/...` normalisation, `..` collapse, case-insensitive on Windows) to somewhere not under the session's working directory or any `additionalDirectories`. Read both from the hook input and `settings.json`/`settings.local.json`; verify what the hook payload actually carries, do not assume. Relative paths resolve against the hook's `cwd`.
-
-**Exempt:** `~/.claude/MISTAKES.md` and `~/.claude/CREDENTIALS.md` (cairn itself tells agents to write both; `CLAUDE_CONFIG_DIR` respected), the session scratchpad and temp directory, `/dev/null` and `NUL`. B139's `log_mistake.py` writes through Python, so its command text has no outside path and needs no special case; add a test that proves it.
-
-**Unknown, decide in the build:** how far a regex can parse compound commands (pipes, `&&`, `;`, subshells, quoting, `$(...)`, heredocs, variables like `$dest`). Rule: when a variable or substitution hides the target, do **not** ask; ask only when an outside path **literally appears** in a write position. A miss falls back to the auto-mode classifier, which is what runs today. Prefer false negatives to false positives: the swap exists because 15 of 15 prompts were noise, and a guard that asks on ordinary commands brings that back. Measure before shipping: run the guard over the last few hundred Bash/PowerShell calls in real transcripts (all projects) and count asks; every ask must be a real outside write. Record the count in the CHANGELOG.
-
-**Other constraints:**
-- The ask message names the outside target and the verb, in one line.
-- Fail open: any parse error, missing field or exception returns no decision and never blocks work.
-- Register in `hooks/hooks.json` beside `staged_review_guard`. Add to the Cursor build only if Cursor reads PreToolUse hooks (check; the unattended safeguards are Claude Code only, per the rules text).
-- Check what an AFK firing does with an `ask` decision: an unattended run stalls on it. If AFK needs `deny` instead, that is a separate decision for Sheldon, not made here; state it in the plan.
-- `test_shell_write_guard.py`: every verb above in an inside and an outside form, quoting, `~`, `/c/` vs `C:\`, `cd x && git commit`, plain-read pipelines that must stay silent (`sed`, `awk`, `sort`, `python - <<EOF`, a `.ps1` script, `$env:` paths), and the two exempt files.
-- After the build, in a fresh session: the same `echo ... > /c/Users/SheldonBole/Projects/octopod/x.txt` must ask, and a `head` of that file must not. Delete the test file afterwards.
-
-**Why it matters:** with the read block gone, only the auto-mode classifier stands between an agent in one repo and a shell write into a sibling repo. He works in several repos at once and cannot hold which agent touched what; the write block closes only the Write/Edit tools. **Related:** B137 (per-call hook cost), B139 (the MISTAKES tool). **Not verified:** nothing was built; every claim about the test is from the 2026-11-27 session's report, not re-run here.
 
 ## B130. No notion of a work package: related items scatter, and the refill picks unrelated work before the package is closed
 `Opus` · effort `high` · `HITL/Plan` · added `2026-11-05` · issue `#153`
