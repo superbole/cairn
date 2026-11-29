@@ -1071,16 +1071,6 @@ Accepted with #88 (B75), not queued. A test that writes the checkout the suite i
 
 **Narrowed 2026-11-07 (#158).** `run_tests.py` no longer passes the session variables to test children, so a leak via `project_root()` is blamed. Still ignored: a test that names the checkout path itself, or `chdir`s to it. Left open for that residue.
 
-## B92. sync_backlog: an interrupted run re-files items it already created, and pull then re-imports the duplicates
-`Opus` · effort `high` · `AFK/Auto` · added `2026-09-29` · issue `#98` · closed `2026-11-29`
-**Found 2026-09-29 in `ai-coach`.** `tools/sync_backlog.py` was started from the Bash tool. That shell's sandbox made network calls slow, so the call hit its 180s timeout and was stopped. By then it had already created GitHub issues #217 and #218 for B174/B175, but it never wrote `issue #N` back into `BACKLOG.md`. The next run, from PowerShell, saw two items with no issue and filed them again as #219/#220. On a later sync, the pull step imported #217/#218 as new items B177/B178, duplicating both.
-
-**Why it matters:** an interrupted sync duplicates work, and the next wrap re-imports the duplicates as inbound items. Those look like someone else filed them.
-
-**Fix shape:** before filing an item that has no `issue`, search the open issues for an exact title match, or a `Synced from BACKLOG.md (item Bn)` footer, and adopt the match instead of creating a new one. Or write each issue number back to the file right after its create, not in one batch at the end.
-
-Cleanup done by hand: #217/#218 closed as duplicates, B177/B178 removed.
-
 ## B94. Map Claude family and effort onto Cursor and Grok model slugs
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-29` · issue `#101`
 **Triaged from INBOX.md at the 2026-09-29 wrap; nothing decided yet.** Captured verbatim below. It needs his
@@ -1165,28 +1155,6 @@ actual plugin development — editing rules/skills/hooks, which needs a real che
 
 This issue itself was filed this way, from the ai-coach session that found it, as a live
 instance of the proposed rule.
-
-## B100. Intake: every item is tiered, deduped and routed when it arrives, so the backlog never needs a big triage pass
-`Opus` · effort `high` · `HITL/Plan` · added `2026-09-30` · issue `#111` · closed `2026-11-29`
-**Widened 2026-11-29 into the intake package,** after the full triage (`docs/backlog-triage.md`, CHANGELOG 2026-11-29). His words that day: do it now, "otherwise we risk losing what we've learnt here and having to pay school fees for it again". The triage was expensive, and nearly everything it fixed came in through one door. Fix the door, and what is left is a small re-rank that a signal triggers (B113), not a big pass.
-
-**Measured in that triage, 106 items:**
-- **16 of the 17 items with no model, effort or attendance were pulled from GitHub issues** by `sync_backlog --pull`: B71, B92, B105, B108, B109, B126, B127, B133, B135, B136, and B144 to B149 (sync commits `c818508`, `e82e1c6`, `6e9c01c`, `13d2bad`, `23d5823`, `efcfb40`). They were filed from other repos, cloud sessions, scheduled reviews or his phone. All have author `superbole`, so none was marked `inbound`, and nothing ever showed them as untriaged. That is the original finding below.
-- **2 duplicates.** B116 was the sync re-importing a copy of B114's own issue (its body ended `_Synced from BACKLOG.md (item B114)_`), which is the B92 family. B3 and B122 were the same bug, filed a month apart by sessions that never searched.
-- **1 wrong home:** B135 was ai-coach's own hook code. **1 non-bug:** B147 misread the `next-id` marker (B67).
-- **10 groomed briefs ended with questions for him** (B11, B31, B32, B33, B34, B36, B38, B40, B45, B52), and nothing in `NEXT.md` surfaced them until the 2026-11-29 Decisions line.
-
-**The package, four parts, one plan:**
-1. **Pulled items arrive untriaged, and surface like INBOX bullets** (the original ask, below). An item with no attendance field is listed at session start with the inbox, whoever filed it, and triaged into fields, a brief, or a Queue/Watching/Decisions slot. Options as below. Also print a per-repo count of untriaged items in the backlog line ("N untriaged"), so the stale backlogs that already exist in other repos show which ones need a one-off pass.
-2. **Search before filing.** Before a new `## Bn.` is written, by hand, by the wrap or by the pull, check titles and key paths against the open items and offer a merge instead. For the pull, B92's fix shape covers its own re-import: adopt an issue whose body carries the `Synced from BACKLOG.md (item Bn)` footer instead of importing it.
-3. **Route on arrival.** Triage asks "is this code in this repo?" (a grep for the named files or functions) before accepting an item moved from elsewhere. B135 would have been caught.
-4. **A groom that ends in questions writes a Decisions line** in `NEXT.md` in the same commit, pointing at the brief. A brief waiting on him with no line in front of him is the state he cannot hold.
-
-**Stops at the plan.** Parts 1 and 2 touch `sync_backlog.py` and the orientation hook. Parts 3 and 4 are rules in the wrap and next skills (and the groom prompt in `docs/running-a-batch.md`), and a rule alone has failed before (D4), so the plan must say what checks each one. **Related:** B92, B67, B113, B133, B12. **Prior decisions:** D4, D5.
-
-**The original entry,** triaged from INBOX.md at the 2026-10-01 wrap:
-
-(2026-09-30, Sheldon asked) **An issue the OWNER files directly is never triaged.** `sync_backlog.py --pull` appends any unseen open issue as a bare BACKLOG item (no model/effort/attendance, no brief), and the orientation flags it only when `inbound` (author != owner). Issues he files himself, from his phone say, land silently as unjudged items. They should get INBOX treatment: surfaced at session start as un-triaged captures and triaged into a full item (fields, brief, or a Queue/Watching/Decisions slot), same as an INBOX bullet. Options: pull them into `INBOX.md` instead of BACKLOG, or mark pulled items `untriaged` and have the orientation list them with the inbox.
 
 ## B101. Unattended runs: three command shapes the allow list misses, and approvals don't carry over
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-30` · issue `#112`
