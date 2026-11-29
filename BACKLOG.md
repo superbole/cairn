@@ -928,7 +928,7 @@ that is not in the team's organisation, and whether auto-refresh needs the Curso
 `superbole/cairn`. Blocked on nothing; start from `README.md`'s "Using it from Cursor".
 
 ## B83. Make the wrap receipt measurable in Cursor (today it reads `CAIRN UNKNOWN`)
-`Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-27` · issue `#83`
+`Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-27` · issue `#83` · queued
 **From B57 (v1.65.0), `plugins/cairn/cursor/gaps.md`.** The receipt's baseline is keyed by session id
 (B72: never machine-global). Cursor gives hooks a `session_id`, but the agent's shell, where
 `wrap_receipt.py --record` runs, had no session variable (checked 2026-09-26). So every Cursor wrap

@@ -13,17 +13,17 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 
 ## Queue
 
-1. **Intake: every item is tiered, deduped and routed when it arrives** — Opus · high · HITL/Auto
-   Brief: [briefs/intake-on-arrival.md](briefs/intake-on-arrival.md) (`BACKLOG.md` B100)
-   Built 2026-11-29 as PR #211 (v1.79.0, branch `b100-intake`, Auto-fix on). Waiting for his review and squash-merge. After the merge, "do 0" books it: pull, `branch_sweep.py`, the sync closes #98 and #111, and then this item leaves the Queue.
-
-2. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
+1. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B87
    Do B103 in the same plan: when origin was rewritten, the banner must say reset, not pull. An item that exists only on origin is declined until he pulls (D46).
 
-3. **Third-party text reaches session context unmarked** — Opus · high · HITL/Auto
+2. **Third-party text reaches session context unmarked** — Opus · high · HITL/Auto
    Brief: [briefs/untrusted-text-boundary.md](briefs/untrusted-text-boundary.md)
    Backlog B27. Live because this repo is public. v1.76.0 adds PR titles as one more route.
+
+3. **Make the wrap receipt measurable in Cursor via `CURSOR_CONVERSATION_ID`** — Opus · high · HITL/Plan
+   Brief: `BACKLOG.md` B83
+   The probe passed: the per-chat id is in the agent shell. Stops at the plan for how the receipt adopts it. Never stamp a baseline late (B11, B72).
 
 The full ranking behind this order, and what comes next, is [docs/backlog-triage.md](docs/backlog-triage.md) (2026-11-28).
 
