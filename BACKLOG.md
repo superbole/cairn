@@ -1317,29 +1317,6 @@ Not done in #125 because every signal tried gave false refusals. The `next-id` m
 Candidate signal: the id is at or below origin's highest and absent from origin's file. It misses only
 when the bad heading was already pushed. **Needs B67's decision on what the marker means first.**
 
-## B112. Put the open `afk/` PRs in front of him: a Queue line at session start and one review page per batch
-`Sonnet` · effort `medium` · `HITL/Auto` · added `2026-10-26` · issue `#134` · closed `2026-11-29`
-**Designed 2026-11-29 → [briefs/review-and-sweep.md](briefs/review-and-sweep.md)** (D72–D76), together with B157. The build follows the brief.
-Raised 2026-10-26 in the W6 pass. Asked to run three `gh pr merge` commands, he pointed out that this
-merges without anyone reading the PRs, which defeats the review, and that the review should be
-presented to him. Today the only reminder is W6, a dated watch he has to notice, and the review means
-reading three PR bodies and diffs on GitHub.
-
-Proposed, agreed in chat as the direction:
-1. The session-start hook prints **"0. Review N open afk/ PRs"** above Queue item 1, with links,
-   whenever `afk/` PRs are open on the project's host, and nothing when none are. Read it from the
-   issue-host cache if possible, so orientation makes no extra network call.
-2. The attended review builds **one page per batch**, a card per PR: what it does in two lines, the
-   calls made on his behalf first (they need his yes), the reviewer's verdict after reading the dossier
-   against the diff plus anything measured, CI, and the link. `docs/running-a-batch.md` already asks
-   for this page; no firing makes it.
-3. The merge stays his (`gh pr merge` is denied, D39). He presses Squash and merge per card.
-4. Bookkeeping follows in the same session. W6 then shrinks to that.
-
-Evidence for the review step itself: on 2026-10-26 a review with Cursor found two real bugs in #125
-(a fence the file leaves open, a newline in a title) that four scheduled reviews and an attended pass
-had missed. Fixed in `8d332c7` before the merge.
-
 ## B113. Queue order has no written criteria, and a repo nobody opens is never re-sorted
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-10-26` · issue `#135`
 Captured in `INBOX.md` on 2026-10-26 by a session in `workspace` that was building its portfolio status page,
@@ -1557,23 +1534,3 @@ other subprocess call in the plugin passes `reentry_state.NO_WINDOW`, and withou
 console window can flash on Windows. It fires once per archive, not per tool call, so the
 B137 AFK run (held commit `9c41cb0`, dossier `cairn-B137-dossier.md` on DeepThought) left it
 alone. Fix: pass `creationflags=NO_WINDOW` like the other hooks. One line.
-
-## B157. Post-merge bookkeeping and housekeeping run on their own, never on request
-`Sonnet` · effort `medium` · `HITL/Auto` · added `2026-11-28` · issue `#204` · closed `2026-11-29`
-**Designed 2026-11-29 → [briefs/review-and-sweep.md](briefs/review-and-sweep.md)** (D72–D76). The build follows the brief; the shape questions below are answered there.
-**His words, 2026-11-28, after merging seven AFK PRs:** "I shouldn't need to ask you to do bookkeeping and housekeeping, this should be built into Cairn and The Work System where appropriate." Today nothing notices that an `afk/` PR was merged. The work happens only when he asks for it, so it gets forgotten. **Evidence:** route-browser B1 was merged 2026-11-24 (#4) and stayed `queued` in its `BACKLOG.md` and `NEXT.md` until 2026-11-28. 13 merged `afk/` branches and 5 worktrees were still on DeepThought. Extends B112 (step 4 says "bookkeeping follows in the same session" but nothing triggers it) and folds in B131 (stale remote branches).
-
-**What the sweep does, per `afk/` PR merged since the last sweep** (all done by hand on 2026-11-28 in `workspace`, see its W16 handover):
-- *Bookkeeping, in the repo the PR merged into:* mark the item `closed` in `BACKLOG.md`. Drop it from `NEXT.md`, renumber, and update anything `blocked by` / "after #N" it. Write a CHANGELOG entry from the PR body's what/verification sections, dated on or after the close date, because `sync_backlog` defers a close with no later CHANGELOG entry naming it (B45). Add the decision rows the PR body or dossier proposes, renumbered against the file. In cairn, also bump both `plugin.json` files and rebuild `cairn.mdc` (`test_cursor_build.py` fails otherwise). Then `sync_backlog.py`, and commit its write-back separately.
-- *Housekeeping:* for each local `afk/` branch whose PR is merged and whose tip equals the PR's `headRefOid` (PRs are squash-merged, so `--merged` is useless): `git worktree remove`, `git branch -D`, delete the remote branch if it is still there, then `worktree prune`. Move the dossiers to `.afk-worktrees/archive/`. Branches of CLOSED-unmerged PRs are listed for his yes, never deleted (cairn's `afk/2026-09-27-99-handover` #90 and `afk/2026-09-30-03-B17-watch-trigger-kind` #104 are both still on origin).
-- *Conflicts made by a merge:* when merging one PR makes another conflicting, rebase it, re-run the tests and force-push with lease. On 2026-11-28 #201 merged first, #202 then had an add/add conflict on a test file, and it was resolved this way.
-
-**Shape to decide (stop at the plan):**
-1. Trigger. The session-start orientation prints "0. Bookkeeping due: N afk/ PRs merged since the last sweep" in the `RELAY FIRST` tier, beside B112's "review N open". It should read from the issue-host cache, with no extra network call at start. `/cairn:wrap` gets a step that runs the sweep, so a wrap after merging cannot finish without it (a receipt step?).
-2. The mechanical half as a tool (`tools/afk_sweep.py`, dry run unless `--apply`, like `archive_reviews.py`): branches, worktrees, dossiers, the `closed` marks, the sync. The prose half (CHANGELOG, decision rows) stays with the agent, from the PR body.
-3. The work-system half lives in `workspace` `docs/afk-weekly-prompt.md`: each firing could do the local housekeeping for PRs merged since the last firing at its start. That is local only, so the AFK no-push rule is not touched. Bookkeeping commits that need a push stay attended.
-**Constraints:** the merge stays his (D39; on 2026-11-28 `gh pr merge` was denied twice). Never delete a branch whose tip is not the merged head. **Prior decisions:** D39, D65, B45's close rule.
-
-**Absorbed B131 (#168) at the 2026-11-29 triage.** Its entry, verbatim:
-
-Seen 2026-11-07: 22 `origin/afk/*` branches while only 6 PRs were open, the oldest from 2026-09-27 (`afk/2026-09-27-99-handover`, `afk/fix-red-tests`, `afk/ubuntu-ci-counts` and the September/October numbered ones). By 2026-11-09 every afk/ PR was merged, so all of them are leftovers. PRs are squash-merged, so `git branch -r --merged` cannot be trusted to say which landed. **Do:** for each branch, look up its PR with `gh pr list --head <branch> --state all`; list merged / closed-unmerged / no PR. Delete the merged ones on his yes (deleting a remote branch is destructive; a closed-unmerged one may hold unlanded work, so name those separately). Then decide whether the firing or the merge should delete the branch itself (GitHub's "automatically delete head branches" setting is one option, his to switch on).
