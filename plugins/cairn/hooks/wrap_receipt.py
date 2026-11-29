@@ -792,6 +792,20 @@ def steps(root: Path, base: dict | None, attrib: dict | None = None) -> dict:
         else:
             put("inbox", "ran" if bullets == 0 else "skipped",
                 "INBOX.md is empty" if bullets == 0 else f"{bullets} un-triaged bullet(s) remain")
+    # B100/D84: a backlog item that arrived with no tier is an inbox bullet by another route.
+    # Only the RECENT ones count (the ones the orientation lists), so a stale backlog in a
+    # repo nobody has groomed cannot hold every wrap at OPEN.
+    try:
+        import backlog_file
+        untri = backlog_file.untriaged(backlog_file.parse(root))[0]
+    except Exception:
+        untri = []
+    if untri:
+        ids = ", ".join(f"B{i['n']}" for i in untri[:8]) + (" …" if len(untri) > 8 else "")
+        prev = out.get("inbox") or {"state": "n/a"}
+        note = f"{len(untri)} backlog item(s) with no model/effort/attendance: {ids}"
+        put("inbox", "skipped",
+            note if prev["state"] in ("n/a", "ran") else f"{prev['detail']}; {note}")
 
     # --- step 5b: the wrap marker --------------------------------------------------------
     try:

@@ -23,5 +23,7 @@ old. With no open PR, go straight to step 4.
 
    Add `--apply` to remove what it lists as removable. **Anything under "stays" or "remote branches"
    is deleted only on their yes**, named one by one with its last commit date. Then write the prose
-   half it prints.
+   half it prints. A merged groom PR whose brief ends in open `Qn.` questions also gets a
+   `## Decisions` line in `NEXT.md` naming the brief (B100); `session_orientation.py --check`
+   lists any that are missing one.
 5. **`/cairn:wrap`.**

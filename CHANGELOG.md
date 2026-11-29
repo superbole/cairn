@@ -3,6 +3,15 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-29 — v1.79.0: intake, so every backlog item is tiered, deduped and routed when it arrives (B100, B92)
+
+**B100 closed. B92 closed** (its fix shape is part 2). Planned in [briefs/intake-on-arrival.md](briefs/intake-on-arrival.md); he approved the plan and it was built here. Why: 16 of the 17 untiered items the 2026-11-28 triage found came in through `sync_backlog --pull` and nothing ever surfaced them.
+- **Untriaged surfaces like INBOX** (D82, D84). Untriaged means an open item missing a model, an effort or an attendance; it is worked out from the fields, never a flag. Recent ones (last 30 days) appear in an `UNTRIAGED` block beside the inbox, trigger RELAY FIRST, and count against the receipt's `inbox` step. Older ones appear only as `N untriaged (M older than 30d)` on the backlog line. On the pre-triage file it finds the triage's 17 (11 recent, 6 older).
+- **Search before filing** (D83). `pull()` never imports an issue carrying this sync's own footer: it adopts it, or reports it as a copy to close. `push()` adopts a footer twin instead of filing a second issue. `backlog_file.similar()` warns on look-alikes in every item the sync files or pulls. On the pre-triage file it flagged 3 pairs, all real, including B9/B98, which the triage missed.
+- **Route on arrival.** `foreign_refs()` asks "Wrong home?" when none of the source files or identifiers an item names is in the repo. It flags B135, with 4 false hits in 97, all shown as a question.
+- **Groom questions get a Decisions line.** `session_orientation.py --check` lists any brief whose `Qn.` questions are open and that no Decisions line names. With Decisions blanked it finds exactly D66's 10 briefs.
+- Rules: `next` steps 4/4a, `wrap` steps 8/8a (also the 2a "step 6" cross-reference), `pr-review.md`, the `INBOX.md` rules paragraph, and `docs/file-formats.md`. Tests: new `test_intake.py`. No skill eval suite exists to run (B155).
+
 ## 2026-11-29 — v1.78.0: a sync never drops a fields-line word, `log_mistake.py`, and main's Linux CI green again (B12, B139)
 
 **B12 closed** (#205, unattended, reviewed here). A fields line separated by ` - `, ` – ` or ` — ` is read field by field, and text glued to a known field is kept as its own segment. A sync, or any `write()`, refuses before any host call when a rewrite would still drop a word, and names the item and the words (D80). `force=True` remains the escape hatch. Checked on review: `lossy_fields()` on the real `BACKLOG.md` finds nothing, and the branch's `--dry-run` showed no changes.

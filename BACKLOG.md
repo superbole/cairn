@@ -1072,7 +1072,7 @@ Accepted with #88 (B75), not queued. A test that writes the checkout the suite i
 **Narrowed 2026-11-07 (#158).** `run_tests.py` no longer passes the session variables to test children, so a leak via `project_root()` is blamed. Still ignored: a test that names the checkout path itself, or `chdir`s to it. Left open for that residue.
 
 ## B92. sync_backlog: an interrupted run re-files items it already created, and pull then re-imports the duplicates
-`Opus` · effort `high` · `AFK/Auto` · added `2026-09-29` · issue `#98`
+`Opus` · effort `high` · `AFK/Auto` · added `2026-09-29` · issue `#98` · closed `2026-11-29`
 **Found 2026-09-29 in `ai-coach`.** `tools/sync_backlog.py` was started from the Bash tool. That shell's sandbox made network calls slow, so the call hit its 180s timeout and was stopped. By then it had already created GitHub issues #217 and #218 for B174/B175, but it never wrote `issue #N` back into `BACKLOG.md`. The next run, from PowerShell, saw two items with no issue and filed them again as #219/#220. On a later sync, the pull step imported #217/#218 as new items B177/B178, duplicating both.
 
 **Why it matters:** an interrupted sync duplicates work, and the next wrap re-imports the duplicates as inbound items. Those look like someone else filed them.
@@ -1167,7 +1167,7 @@ This issue itself was filed this way, from the ai-coach session that found it, a
 instance of the proposed rule.
 
 ## B100. Intake: every item is tiered, deduped and routed when it arrives, so the backlog never needs a big triage pass
-`Opus` · effort `high` · `HITL/Plan` · added `2026-09-30` · issue `#111` · queued
+`Opus` · effort `high` · `HITL/Plan` · added `2026-09-30` · issue `#111` · closed `2026-11-29`
 **Widened 2026-11-29 into the intake package,** after the full triage (`docs/backlog-triage.md`, CHANGELOG 2026-11-29). His words that day: do it now, "otherwise we risk losing what we've learnt here and having to pay school fees for it again". The triage was expensive, and nearly everything it fixed came in through one door. Fix the door, and what is left is a small re-rank that a signal triggers (B113), not a big pass.
 
 **Measured in that triage, 106 items:**

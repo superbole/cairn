@@ -120,7 +120,7 @@ prompts for permission even when every part is read-only). (B8)
      alternative is the half a later session cannot reconstruct, and the half that stops the same
      argument being had again.
    - **Made, not proposed.** A question they have not answered is a `## Decisions` entry in `NEXT.md`
-     (step 6). This file is where that entry goes once it is answered — the two are opposite ends of
+     (step 7). This file is where that entry goes once it is answered — the two are opposite ends of
      the same thing, and a proposal logged here reads as settled when it is not.
    - **No narrative, no status.** Not a second changelog. If the row is growing paragraphs of what
      happened, that belongs in step 2.
@@ -444,6 +444,9 @@ prompts for permission even when every part is read-only). (B8)
 8. **Empty `INBOX.md`.** Every bullet becomes a `NEXT.md` item or a backlog item (step 8a). Never
    wrap with un-triaged bullets — they are things they noticed and will not notice again. **Never
    leave anything parked there "for later"**: an item with a finished brief is backlog, not capture.
+   **The orientation's `UNTRIAGED` list is part of this step** (B100): every backlog item added in
+   the last 30 days with no model, effort or attendance gets a fields line now. The receipt's
+   `inbox` step counts them with the bullets, so one left over reads `CAIRN OPEN`.
 
 8a. **The backlog — `BACKLOG.md`. Every project. No exceptions, no configuration, no network.**
 
@@ -465,6 +468,15 @@ prompts for permission even when every part is read-only). (B8)
    - **Write `BACKLOG.md` FIRST, always. It is the writer; Issues is the copy.** An item that
      reaches the file is safe whether or not the CLI works, whether or not there is a remote,
      and whether or not they are online.
+   - **Search before you file** (B100). Grep `BACKLOG.md` for the title's key words and the files
+     it names; if an open item already covers it, add to that one. The sync re-checks every item
+     it files or pulls and prints `⚠ Bn looks like Bm` or `⚠ … Wrong home?`. **Act on each
+     `⚠` line it prints before you finish**: merge, move, or say in one line why both stand. It
+     also prints `⚠ pulled with no model, effort or attendance: …`; tier those in this wrap
+     (step 8), and re-run the sync so the fields reach the issues.
+   - **A groom that ends in questions needs a `## Decisions` line** naming its brief, written by
+     the attended pass that books the groom (an unattended PR may not touch `NEXT.md`). The
+     step 7 `--check` lists any brief whose `Qn.` questions are open with no line naming it.
    - **File every item displaced from the Queue, automatically. Do not ask first** — displacement
      happens at the exact moment they are stopping. One `## Bn.` section: title, a fields line
      (model · effort · `AFK/Mode` · `added` · `issue` · `queued`), the brief link, and one line on

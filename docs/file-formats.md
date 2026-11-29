@@ -118,7 +118,9 @@ must never fail over the backlog. Now the wrap writes the file (always, everywhe
 `tools/sync_backlog.py` reconciles with Issues whenever `gh` works. Everything the sync does is
 derived from the file, so there is no outbox to drift and an offline session loses nothing.
 
-A fields line is rebuilt from the fields the parser knows. A segment split on ` · ` that matches no known field is kept and moved to the end of the line (v1.68.1). A line split on `-`, and unknown text sharing a segment with a known field, is still dropped (B12).
+A fields line is rebuilt from the fields the parser knows. A segment split on ` · ` that matches no known field is kept and moved to the end of the line (v1.68.1). A line with no middot may use ` - `, ` – ` or ` — ` as separators; it is read field by field and always written back with ` · `. A sync that would still drop a word refuses and names the item (v1.78.0, B12).
+
+**Untriaged** is not a field: it is an open, unqueued item missing a model, an effort or an attendance. One added in the last 30 days is listed at session start beside `INBOX.md`, triggers RELAY FIRST and counts against the receipt's `inbox` step; an older one only counts in the backlog line (v1.79.0, B100).
 
 The traffic runs **both ways** (v1.17.0+). A sixth Queue item is filed to the backlog at the wrap;
 a wrap that ends with the Queue under three **pulls items back** until it has three, writing each
