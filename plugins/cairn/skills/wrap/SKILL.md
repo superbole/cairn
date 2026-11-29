@@ -248,8 +248,10 @@ prompts for permission even when every part is read-only). (B8)
 
 6a. **`MISTAKES.md` — log any mistake made this session, agent's or theirs.** Global file at
    `~/.claude/MISTAKES.md` (`CLAUDE_CONFIG_DIR` if set), not per-project — the point is spotting
-   patterns across every project, so it is one file, not one per repo. The plugin creates it with
-   a header on a fresh machine; never write the header yourself, just append.
+   patterns across every project, so it is one file, not one per repo. **Log with the tool, one
+   call per mistake; never read or edit the file yourself** (B139) — it knows the format, finds
+   the top, creates the file with its header if missing, and works where writes outside the
+   working directory are blocked for the Edit tool.
 
    A mistake is: something the agent got wrong that needed correcting (**agent**), something
    the user did that turned out to be a misstep, logged the same way with no judgement — pattern
@@ -257,14 +259,16 @@ prompts for permission even when every part is read-only). (B8)
    (**process** — these overlap with `references/incidents.md` entries; log here too, so the
    cross-project pattern is visible without opening every skill's incidents file).
 
-   Append at the TOP (newest-first), one entry per mistake, under ~3 lines:
-
+   ```bash
+   sh "<root>/hooks/run.sh" tools/log_mistake.py --repo <project> --who agent|user|process \
+       --what "<what went wrong, 2 to 4 sentences>" --lesson "<what changes next time>"
    ```
-   ## 2026-08-27 -- code -- agent
 
-   Rewrote NEXT.md wholesale from a stale in-context copy instead of re-reading from disk first,
-   dropping a watch another session had added minutes earlier.
-   ```
+   It prepends the entry (newest first) and prints the heading it wrote, nothing else. `--who`
+   also accepts any category the file's own `Categories:` line names; `user` is written as the
+   file's own word for that category when it uses one. `--date` defaults to today; `--machine
+   <id>` is optional. A bad `--who` or an empty `--what` exits 2 with a one-line reason and
+   writes nothing.
 
    **If nothing went wrong this session, skip this step silently** — an empty session does not
    need a "no mistakes" entry. This is a log, not a review: don't categorise trends or propose
