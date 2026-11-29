@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""PreToolUse(Bash|PowerShell): ASK before a shell command writes outside the session's folders.
+"""PreToolUse(Bash|PowerShell): ASK before a shell command writes outside the session's folders,
+and DENY instead on an unattended run (D68).
 
 WHY THIS EXISTS (B138, 2026-11-27)
 ----------------------------------
@@ -35,10 +36,19 @@ OFF UNLESS THE WRITE BLOCK IS ON. With no `blockWritesOutsideWorkingDirectories:
 settings layer, this hook says nothing: it completes that block for the shell, and a machine or a
 user without the block has chosen open writes for every tool.
 
+ASK WHEN SOMEONE IS THERE, DENY WHEN NOBODY IS (D68, B163)
+------------------------------------------------------
+An `ask` on a scheduled run waits for a person who is not there: the run stalls with no reason
+given and holds its task (W11 measured 20h). So when `attendance.classify` says the run is
+unattended, the answer is `deny`, with a reason that names the target and tells the agent to
+report the write rather than work around the block. Attended and unknown both keep `ask`. Cursor
+always keeps `ask`: an `AFK` item never runs there, and its payload has no scheduled-run origin.
+
 FAILURE POSTURE
 ---------------
-Any parse error, unbalanced quote, missing field or exception: no decision, exit 0. It never
-denies. An `ask` in an unattended run waits for a person (see the B138 CHANGELOG entry).
+Any parse error, unbalanced quote, missing field or exception: no decision, exit 0. It denies
+only on a positive "unattended" classification; anything the classifier cannot read is "unknown"
+and gets the `ask` it had before B163.
 """
 from __future__ import annotations
 
@@ -520,10 +530,23 @@ def main() -> int:
     msg = f"cairn: `{verb}` writes outside this session's folders, to {target}{more}"
     if cursor:
         print(json.dumps({"permission": "ask", "user_message": msg, "agent_message": msg}))
-    else:
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
-                                                 "permissionDecision": "ask",
-                                                 "permissionDecisionReason": msg}}))
+        return 0
+    decision = "ask"
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import attendance
+        if attendance.classify(payload) == attendance.UNATTENDED:
+            decision = "deny"
+            msg = (f"cairn: unattended run, so this was refused rather than left waiting for an "
+                   f"approval nobody can give. `{verb}` writes outside this session's folders, to "
+                   f"{target}{more}. Do not work around this block (another tool, a variable, a "
+                   f"copy elsewhere). Report the write you needed in the run's summary so a "
+                   f"person can do it or approve it.")
+    except Exception:
+        decision = "ask"
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                             "permissionDecision": decision,
+                                             "permissionDecisionReason": msg}}))
     return 0
 
 
