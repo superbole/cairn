@@ -60,14 +60,28 @@ fi
 
 found() { command -v "$1" >/dev/null 2>&1; }
 
+# Windows only (B86). On a machine with no Python, `python` and `python3` still resolve: they are
+# the Microsoft Store stubs in ...\WindowsApps, which print "Python was not found" and exit 9009,
+# so the message below never appeared. A real Python can live there too (the Python install
+# manager puts `py` there), so the path alone decides nothing -- the candidate is RUN once. Only
+# for the orientation, which fires once a session; every other hook skips the probe because it
+# runs on every tool call, and the orientation has already told the user what to fix.
+usable() {
+  found "$1" || return 1
+  [ "$hook" = "session_orientation.py" ] || return 0
+  case $(command -v "$1") in
+    *WindowsApps*) "$@" -c '' </dev/null >/dev/null 2>&1 ;;   # never eat the hook's stdin
+  esac
+}
+
 if [ -n "${CAIRN_PYTHON:-}" ]; then
   exec "$CAIRN_PYTHON" "$target" "$@"
 fi
 
 if [ "${OS:-}" = "Windows_NT" ]; then
-  if found python;  then exec python  "$target" "$@"; fi
-  if found py;      then exec py -3   "$target" "$@"; fi
-  if found python3; then exec python3 "$target" "$@"; fi
+  if usable python;  then exec python  "$target" "$@"; fi
+  if usable py -3;   then exec py -3   "$target" "$@"; fi
+  if usable python3; then exec python3 "$target" "$@"; fi
   tried="python, py -3, python3"
 else
   if found python3; then exec python3 "$target" "$@"; fi

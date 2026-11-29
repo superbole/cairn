@@ -13,9 +13,9 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 
 ## Queue
 
-1. **Team install for colleagues who use Claude Code only** — Opus · high · HITL/Plan
-   Brief: [briefs/claude-team-install.md](briefs/claude-team-install.md)
-   Backlog B86. The item that serves the aim. Stops at the plan.
+1. **Intake: every item is tiered, deduped and routed when it arrives** — Opus · high · HITL/Plan
+   Brief: `BACKLOG.md` B100
+   He said "do it now" (2026-11-29): without it the next big triage pays again for what this one learnt. Stops at the plan.
 
 2. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B87
@@ -43,6 +43,7 @@ The full ranking behind this order, and what comes next, is [docs/backlog-triage
 The real dogfooding test, and no current machine can run it — every one has had the private repo, so
 all could pass while a stranger fails. When it fires, check: does the orientation print, does
 `install_rules` write the managed block, and does the plugin stay silent in a project with no `NEXT.md`.
+The silence check has a test since v1.77.0 (`test_empty_queue_diverged.py` case 5). A colleague following the README's "For a team" snippet is the likely way this fires.
 
 **W11. The `claude-inbox-check` task runs cleanly and doesn't fake an unfinished session** — `Opus 5` · effort `high` · `HITL/Auto` · added `2026-10-03` · check after `2026-10-04`
 Created 2026-10-03 from `superbole/claude-inbox` #3: every 30 min, in this checkout, it acts on issues whose

@@ -70,7 +70,7 @@ prompt at the time it happens.
 | **Writes `~/.claude/reentry-profile.md`** | Created once from a commented template, then never overwritten without a backup. An `@` import to it is added to the managed block, so it is read into every session. If you set `REENTRY_PROFILE_SOURCE`, the file is refreshed from that path whenever the source is newer — one direction only. A source that is a relative path, or that resolves inside the project you are currently in, is refused — so point it at a repo that is not itself one of your projects. |
 | **Creates `~/.claude/MISTAKES.md`, `CREDENTIALS.md`, `MACHINES.md`** | Created empty, once. Nothing is ever written into them unless you ask for it. |
 | **Reads sibling repositories** | Opening a project that is opted in makes the plugin check the git state of up to 25 sibling directories — so it can tell you a *different* project is behind its remote. It only looks at directories that have both a `.git` **and their own `NEXT.md`**: that gate is the boundary, and a repo has to have joined this system to be touched at all. Running `git` in a repository consults **that repository's** config (`core.pager`, `core.fsmonitor`, `core.sshCommand`, aliases), which is worth knowing before you clone something you don't trust next door. It reads and reports; it never pulls, fetches or writes. |
-| **Makes one outbound network call** | The first session after you opt a project in shells out to your issue host through `gh` or `glab`, in a **background process that prints nothing**, to cache the issue list. Only in projects that have a `NEXT.md`, and only if you have one of those CLIs installed and authenticated. Nothing is uploaded; it reads. |
+| **Makes outbound network calls** | Each session start runs `git fetch` against the project's `origin` (8-second timeout) to tell you whether another machine has pushed. The first session after you opt a project in also shells out to your issue host through `gh` or `glab`, in a **background process that prints nothing**, to cache the issue list. Both happen only in projects that have a `NEXT.md` (the fetch since v1.77.0; before that it ran in every repo), and the issue call only if you have one of those CLIs installed and authenticated. Nothing is uploaded; they read. |
 | **`tools/measure_context.py` executes the project it measures** | This tool reports how many tokens a project's session start costs. Getting a real number means **running** that project's `SessionStart` hooks and starting its MCP servers — that is what the measurement *is*. It is an on-demand tool, never a hook. **Do not point it at a repository you would not open.** |
 | **`tools/timesheet_sync.py` copies transcripts to a folder you name** | On-demand, one shot, never scheduled. It copies this machine's `~/.claude/projects` into a destination directory you pass it, so another machine can read them, and **it never deletes from that destination**. Whatever your session transcripts contain ends up there permanently. |
 
@@ -89,6 +89,42 @@ Then `/reload-plugins` if the install summary asks for it.
 
 Install it on **every machine you work from**. That is the whole point — one versioned source of
 truth instead of a copy per machine that quietly drifts.
+
+### For a team
+
+Each colleague pastes this into their own `~/.claude/settings.json`, merging it with what is
+already there:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "superbole": { "source": { "source": "github", "repo": "superbole/cairn" }, "autoUpdate": true }
+  },
+  "enabledPlugins": { "cairn@superbole": true }
+}
+```
+
+Claude Code fetches the plugin in the background during the next session, and it is active from
+the session after that. `autoUpdate` keeps them current without anyone opening `/plugin` (see
+[Updating](#updating--restarting-is-not-enough)). If you skip auto-update, one command does the
+same install: `claude plugin install cairn --marketplace superbole/cairn` (Claude Code v2.1.292+).
+
+**An organisation Owner can do it for everyone instead.** Put the same two keys in managed
+settings: on claude.ai, Organization settings > Claude Code > Managed settings, or through MDM or
+`managed-settings.json`. Each person gets it at their next session start and can't switch it off.
+
+**Not a project's `.claude/settings.json`.** Enabling a plugin there does not install it: each
+person would still run an install command. cairn writes the global `~/.claude/CLAUDE.md` anyway,
+so it belongs in user scope.
+
+**What a colleague sees.** In their first session, the agent is told once that the rules block was
+written and the profile template, `MISTAKES.md`, `CREDENTIALS.md` and `MACHINES.md` were created.
+After that a project is silent until they create a `NEXT.md` in it. Nothing in the plugin assumes
+the maintainer's machines, profile source or issue host.
+
+**Claude Code only.** That includes the desktop app's Code tab. Plugin hooks do not run in Chat,
+and Cowork is untested. A plugin installed through Claude Code also never appears in Chat or
+Cowork: only plugins added to a claude.ai account sync, and they sync toward Claude Code.
 
 ## Updating — restarting is NOT enough
 

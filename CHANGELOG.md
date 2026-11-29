@@ -3,6 +3,16 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-29 — v1.77.0: team install for Claude Code colleagues, and true silence in unopted repos (B86)
+
+**B86 closed.** Planned from [briefs/claude-team-install.md](briefs/claude-team-install.md). He approved the plan and it was built here.
+- **README "For a team":** a `~/.claude/settings.json` snippet (marketplace with `autoUpdate`, plus `enabledPlugins`) each colleague pastes, or managed settings an Owner pushes (D78). A project `.claude/settings.json` was rejected: the docs say it doesn't install. Checked against code.claude.com `plugins/org.md`, `install.md` and `loading.md` this session.
+- **Bug fixed:** the session-start `git fetch` and divergence banner ran in every git repo, including those with no `NEXT.md`, as a RELAY FIRST box whenever the repo was ahead, behind or offline. Cause: B71's empty-Queue fix keyed on the queue lines, which are empty with no file too. It now runs only where `NEXT.md` exists (D79). The new case 5 in `test_empty_queue_diverged.py` failed before the fix and passes after. The README network row now names the fetch.
+- **Windows with no Python:** the Store stubs answered `command -v`, so a colleague saw "Python was not found" instead of cairn's own message. `run.sh` now runs a `WindowsApps` candidate once, for the orientation only, and skips it if it fails. A real `py` lives in `WindowsApps` on DeepThought (Python install manager), which is why the path alone decides nothing. Five new cases in `test_hook_launcher.py`.
+- **Desktop Chat and Cowork (his question):** plugin hooks don't run in Chat, and Cowork is untested. Filed as B160. Filed B161 (does the profile-template nudge repeat every session?) from the first-run trace.
+- Full suite 46/47. `test_issue_host.py` fails because there's no `glab` here; it fails the same on a clean `HEAD`. Filed B162: the test needs both `gh` and `glab`, but the README says both are optional.
+- Not verified: a real colleague's first install (W4).
+
 ## 2026-11-29 — v1.76.0: open PRs at session start, bookkeeping and housekeeping after every merge (B112, B157)
 
 **B112 closed. B157 closed** (B131 was already folded in). Built from [briefs/review-and-sweep.md](briefs/review-and-sweep.md).

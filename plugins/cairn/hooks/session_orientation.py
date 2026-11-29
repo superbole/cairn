@@ -1130,8 +1130,11 @@ def main() -> None:
     # Computed HERE rather than at its print site further down, because the relay tier needs
     # it: being behind origin means another machine has work this one doesn't, which outranks
     # anything they typed. It still PRINTS first, in its own box.
+    # Only in a project that opted in (B86). B71 let this banner through an empty Queue, and a
+    # project with no NEXT.md has an empty Queue too, so every repo on the machine got a
+    # `git fetch` and, when ahead/behind/offline, a RELAY FIRST box -- the README promises silence.
     try:
-        diverged = _divergence_warning(root)
+        diverged = _divergence_warning(root) if (root / "NEXT.md").is_file() else None
     except Exception:
         diverged = None             # offline, no remote, git missing — never block
 
