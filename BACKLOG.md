@@ -9,12 +9,8 @@ Where the repo has GitHub Issues, `tools/sync_backlog.py` mirrors this file to t
 file is the writer and Issues is the copy that survives a lost machine.
 
 ## B164. Move `MISTAKES.md` and `CREDENTIALS.md` to `~/.claude/logs/`, so sessions under the write block can log
-`Opus` · effort `high` · `HITL/Auto` · added `2026-11-29` · queued
+`Opus` · effort `high` · `HITL/Auto` · added `2026-11-29` · issue `#214` · queued
 Brief: [briefs/logs-folder.md](briefs/logs-folder.md). Came from workspace `BACKLOG.md` B199 (found 2026-11-28): with `blockWritesOutsideWorkingDirectories` on, no workspace session can write `~/.claude/MISTAKES.md` (Edit refused; Bash writes outside blocked too), so the mistakes log stops growing and Friday's retro has nothing to read. His call 2026-11-28: a `~/.claude/logs/` folder; rejected a file-scoped allow rule and adding `~/.claude` itself as a working directory. Queued 2026-11-29 on his word ("let's schedule it") so it lands before Fri 4 Dec's `/end-week`. Stops once, at the PR: the `additionalDirectories` line on each machine is his to add.
-
-## B163. The shell-write guard denies on unattended runs instead of asking (D68)
-`Opus` · effort `high` · `HITL/Plan` · added `2026-11-29` · issue `#212` · closed `2026-11-29`
-Brief: [briefs/unattended-write-guard-deny.md](briefs/unattended-write-guard-deny.md). D68 was answered on 2026-11-29: `deny` with a reason when nobody is there, `ask` when he is, and `ask` when the run can't be classified. Today an `ask` from `shell_write_guard.py` (B138, D67) stalls an unattended run with no reason given, and a stalled run blocks its scheduled task (W11: 20h). NB5 has the write block on and runs the AFK and Monday tasks, so this is live there. The open part is the attended/unattended signal: nothing in the plugin detects it today (no `is_unattended`/`is_scheduled` helper, searched 2026-11-29). Stops at the plan for the detection rule.
 
 ## B159. The wrap's own later commits land after `.last_wrap`, so a clean wrap can still count as unwrapped
 `Opus` · effort `high` · `HITL/Plan` · added `2026-11-29` · issue `#207`
