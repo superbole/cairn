@@ -13,19 +13,15 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 
 ## Queue
 
-1. **Stop the false "did not finish cleanly" warning** — Opus · high · HITL/Plan
-   Brief: `BACKLOG.md` B122 (B3 merged in), with B140 and B6
-   One package, one plan: commits pulled from another machine (B122), a `NOT DUE` wrap read as unfinished (B140), and `/clear` leaving no baseline (B6). His profile names this as the warning that frightens him. Stops at the plan.
-
-2. **The open `afk/` PRs in front of him, and the bookkeeping after they merge** — Opus · high · HITL/Plan
+1. **The open `afk/` PRs in front of him, and the bookkeeping after they merge** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B112 and B157 (B131 merged in)
    One design: a Queue line and a review page per batch (B112), then the post-merge sweep that runs without being asked (B157). Once built, W6 goes away. Stops at the plan.
 
-3. **Team install for colleagues who use Claude Code only** — Opus · high · HITL/Plan
+2. **Team install for colleagues who use Claude Code only** — Opus · high · HITL/Plan
    Brief: [briefs/claude-team-install.md](briefs/claude-team-install.md)
    Backlog B86. The item that serves the aim. Stops at the plan.
 
-4. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
+3. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B87
    Do B103 in the same plan: when origin was rewritten, the banner must say reset, not pull. An item that exists only on origin is declined until he pulls (D46).
 
@@ -49,7 +45,7 @@ all could pass while a stranger fails. When it fires, check: does the orientatio
 `install_rules` write the managed block, and does the plugin stay silent in a project with no `NEXT.md`.
 
 **W6. Review and merge the open `afk/` PRs, then do the bookkeeping** — `Opus` · effort `high` · `HITL/Auto` · added `2026-09-26` · check after `2026-11-30`
-AFK firings leave PRs on `superbole/cairn`: the weekend burn on NB5 and, since November, the private firings on DeepThought (`private-afk-weekly` Wed 22:30, `private-afk-thu-0400`, `private-afk-thu-0930`). Each PR has a `Scheduled review` comment (D49). Checked 2026-11-29: every `afk/` PR up to #202 is merged and its bookkeeping is done. The only open one is #203 (B139, `log_mistake.py`), and its remote branch is the only `afk/` branch left on origin. For each open PR: read the dossier against its diff (`docs/running-a-batch.md`, "The review surface"). Present it to him so he can decide and press Squash and merge himself (`gh pr merge` is denied, D39). An outside review (Cursor) is worth it: on 2026-10-26 one caught two bugs the scheduled reviews missed. Then one bookkeeping pass: CHANGELOG, version bump, `BACKLOG.md` closes, decision rows, the Queue, and `tools/sync_backlog.py`. Re-date this to the next Monday each time. Queue item 3 (B112 with B157) replaces this watch once it is built.
+AFK firings leave PRs on `superbole/cairn`: the weekend burn on NB5 and, since November, the private firings on DeepThought (`private-afk-weekly` Wed 22:30, `private-afk-thu-0400`, `private-afk-thu-0930`). Each PR has a `Scheduled review` comment (D49). Checked 2026-11-29: every `afk/` PR up to #202 is merged and its bookkeeping is done. The only open one is #203 (B139, `log_mistake.py`), and its remote branch is the only `afk/` branch left on origin. For each open PR: read the dossier against its diff (`docs/running-a-batch.md`, "The review surface"). Present it to him so he can decide and press Squash and merge himself (`gh pr merge` is denied, D39). An outside review (Cursor) is worth it: on 2026-10-26 one caught two bugs the scheduled reviews missed. Then one bookkeeping pass: CHANGELOG, version bump, `BACKLOG.md` closes, decision rows, the Queue, and `tools/sync_backlog.py`. Re-date this to the next Monday each time. Queue item 1 (B112 with B157) replaces this watch once it is built.
 
 **W11. The `claude-inbox-check` task runs cleanly and doesn't fake an unfinished session** — `Opus 5` · effort `high` · `HITL/Auto` · added `2026-10-03` · check after `2026-10-04`
 Created 2026-10-03 from `superbole/claude-inbox` #3: every 30 min, in this checkout, it acts on issues whose
@@ -68,12 +64,16 @@ Check that a run started after 13:44 reads the AFK prompt without prompting. Als
 held the task for 20h, with no runs at all until 2026-10-04 13:41. One stalled run blocks every later run.
 2026-11-07: the project-level `additionalDirectories` did not reach scheduled sessions; the folder is now in the user-level `~/.claude/settings.json` too, and a scheduled run read the AFK prompt after that.
 **2026-11-29, from DeepThought:** `claude-inbox-check` is not registered on this machine (`list_scheduled_tasks`), so this cannot be checked here. Check it on the machine that runs it. Per his profile, a check gated on another machine belongs in that machine's `workspace` hub, so move it there when it is next checked.
+Part (2) is settled by design since v1.75.0: a quiet run makes no commit, and the count is now only this checkout's own commits (D69). Only part (1) still needs checking.
 
 **W13. No new commit carries the work email (B105's prevent half)** — `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · check after `2026-12-03`
 He switched on GitHub's "Block command line pushes that expose my email" on 2026-11-29, after 8 of the last 30 commits on `main` (2026-11-27 and 2026-11-28) carried the work address. Check: `git fetch`, then list the author and committer emails of every commit on `origin/main` and `origin/afk/*` since 2026-11-29, printing only the domain. All noreply means the prevent half of B105 is done: say so in B105 and leave the history-rewrite half there (HITL, force-push, his call). Any work address means a push got through the block. Name the commit and the machine it came from (the subject usually says), and tell him which machine still needs `git config --global user.email` set to the noreply address.
 
 **W14. The shell-write guard asks for real in a fresh session** — `Sonnet` · effort `medium` · `HITL/Auto` · added `2026-11-29` · check after `the push of v1.74.0 has landed and the plugin has updated to it`
 B138's last step, not runnable when it was built: v1.74.0 was not installed, and the guard is silent without the write block. Check: put `{"blockWritesOutsideWorkingDirectories": true}` in this repo's `.claude/settings.local.json` (a machine that has it in `~/.claude/settings.json` already needs nothing), then in a fresh session here `echo hi > ~/Projects/octopod/x.txt` must bring up a permission prompt naming `>` and the target (decline it), and `head ~/Projects/octopod/x.txt` must run with no prompt. If the prompt does not appear, confirm `hooks.json` in the installed copy names `shell_write_guard.py`, and feed the payload to the hook by hand, as the 2026-11-29 CHANGELOG entry did. Delete `x.txt` if anything created it, and the local settings file if you added it.
+
+**W15. A pull of the other laptop's work no longer raises "did not finish cleanly"** — `Sonnet` · effort `medium` · `HITL/Auto` · added `2026-11-29` · check after `the first session start on v1.75.0 that follows a pull of another machine's commits`
+v1.75.0 (B122, D69) counts only this checkout's own commits. Check: the orientation shows no "N commits since the last wrap" for the pulled commits. Compare with `git log --format='%h %an %s' $(cut -d' ' -f1 .claude/.last_wrap)..HEAD` and the HEAD reflog. A box that is still there should hold only this machine's own commits; if those are a wrap's trailing sync or `NEXT.md` commits, that is B159, not a regression. If it holds up, ask him whether to delete the "did not finish cleanly: N commits since the last wrap" bullet from his profile (in `cairn-private`, outside this repo). The bullet itself says to delete it once B122 is fixed. Don't edit it without his yes.
 
 ---
 

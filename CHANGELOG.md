@@ -3,6 +3,15 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-29 — v1.75.0: "did not finish cleanly" stops firing on work that was finished (B122, B140, B6)
+
+- **B122 (B3 merged in):** `reentry_state.unwrapped_commits()` counts only commits the HEAD reflog records as made in this checkout. Commits pulled from the other machine no longer count. When it cannot see (no reflog, or the marker is older than the 500-entry scan), it falls back to the old raw count. One function, so the orientation box, the Stop warning and `last_exit.json` all changed. `AUTHORED_HERE`/`_authored_here()`/`REFLOG_SCAN` moved from `wrap_receipt.py` so both use one rule. D69.
+- **B140:** a `NOT DUE` receipt is a clean finish in `orientation_line()`, like `SET`. D70.
+- **B6, the half you see:** an `UNKNOWN` receipt and the "HEAD arrived by a pull" line no longer open the box. They print as one plain line and don't trigger RELAY FIRST (`orientation_line(with_level=True)`). The wrap skill no longer says `/clear` keeps the session's identity. **The baseline half moved into B11** (D71): a stamp at `/clear` is a late stamp, and no `/clear` transcript exists here to measure lineage from.
+- **Real repos, read-only, old count → new:** `home-assistant-config` 46 → 28, `tv-photo-rotator` 12 → 6, `power-roller` 4 → 3. Every dropped commit was a pulled PR merge. Most of what is left is the wrap's own commits landing after `.last_wrap`, filed as B159.
+- New `test_unwrapped_commits.py`: 22 checks, all pass. Full suite 44/46. The two failures: `test_issue_host.py` (no `glab` on DeepThought, as on main) and `test_payload_clean.py`, which caught machine names in my new text; fixed and re-run clean.
+- Not done: the wrap skill has no evals to run (B155). The "did not finish cleanly" bullet in his profile (in `cairn-private`) waits for his yes once v1.75.0 is installed.
+
 ## 2026-11-29 — v1.74.0: a guard on shell writes outside the session's folders (B138)
 
 - New `hooks/shell_write_guard.py`, `PreToolUse` on `Bash|PowerShell`, also wired to Cursor's `beforeShellExecution`. It answers `ask` (never `deny`) when an outside path literally sits as a write target: redirects, `tee`, `dd of=`, `cp`/`mv`/`rm`/`mkdir`/`touch`/`ln`/`install`/`chmod`/`truncate`, `sed -i`/`perl -i`, `rsync`/`robocopy` destinations, git write verbs via `-C`/`--git-dir`/`--work-tree`/`cd`, the PowerShell file cmdlets and aliases, `[IO.File]::Write*`, Python/Node write calls on a path literal, and one level inside `wsl`, `sh -c` and `powershell -Command`. Hidden targets (`$dest`, `$(...)`, `xargs`) stay silent. Rules and rejected options are in D67.

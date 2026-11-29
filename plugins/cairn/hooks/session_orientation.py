@@ -147,6 +147,7 @@ except Exception:
     pass
 
 _SESSION_ID = ""         # filled by _is_reentry_moment(); see its docstring
+_RECEIPT_NOTE = None     # a non-alarm receipt line, when it is the only finding (B6)
 _CURSOR_VERSION = ""     # same, from a Cursor `sessionStart` payload; read by cursor_drift
 
 # `--harness cursor` (B57): run from Cursor's `cursor/hooks.json` or its `cairn-orient` skill.
@@ -759,14 +760,20 @@ def _left_behind_warning(root: Path) -> list[str] | None:
     # Silent until this project has recorded at least one receipt (`receipt_used`), so no
     # repo is nagged for not yet using a mechanism it has never used — the same opt-in
     # discipline as `archive_offer.py`'s NEVER_ASKED gate.
-    cairn = None
+    global _RECEIPT_NOTE
+    cairn, alarm = None, False
     if wrap_receipt is not None:
         try:
-            cairn = wrap_receipt.orientation_line(root)
+            cairn, alarm = wrap_receipt.orientation_line(root, with_level=True) or (None, False)
         except Exception:
             cairn = None     # a breadcrumb is never worth failing an orientation over
 
-    if not changes and not unwrapped and orphan is None and cairn is None:
+    if not changes and not unwrapped and orphan is None and (cairn is None or not alarm):
+        # B6 (v1.75.0): an `UNKNOWN` receipt, or "HEAD arrived by a pull", is the ONLY thing
+        # here and neither says anything went wrong. It is printed as one plain line, never
+        # under "DID NOT FINISH CLEANLY" and never as a reason to relay first -- the rules
+        # call relaying `UNKNOWN` as `OPEN` a bug, and the box title did exactly that.
+        _RECEIPT_NOTE = cairn
         return None
 
     out: list[str] = []
@@ -1282,6 +1289,9 @@ def main() -> None:
         print("-" * 68)
         for ln in left_behind:
             print(f"  {ln}")
+        print()
+    elif _RECEIPT_NOTE:
+        print(f"  {_RECEIPT_NOTE}")
         print()
 
     # Which machine this is, before anything that might say "run on <machine>". Deliberately NOT

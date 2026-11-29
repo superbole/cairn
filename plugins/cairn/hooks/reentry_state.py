@@ -459,8 +459,30 @@ def uses_wrap_ritual(root: Path) -> bool:
     return (root / WRAP_MARKER_REL).is_file()
 
 
+# Which HEAD reflog subjects mean THIS working tree composed the commit (B122). Matched on
+# the subject's first word. Git sets ONE reflog action for a whole operation, so
+# `pull --rebase: <subject>` is a PULL (the work came from origin), while a bare
+# `rebase (pick): ...` is this tree replaying its own commits. Anything not listed here
+# (pull, fetch, merge, reset, checkout, clone) moved HEAD without this tree composing a commit.
+#
+# An unknown verb is classified INNOCENT. In the wrap receipt that under-reports toward
+# `OPEN`, the honest direction; in `unwrapped_commits` it under-counts, which is why that
+# function falls back to the raw count whenever it cannot see the marker in the reflog.
+AUTHORED_HERE = ("commit", "rebase", "cherry-pick", "revert", "am", "applypatch")
+
+# A session that moves HEAD more than this is not a thing. The cap keeps a pathological
+# reflog from slowing the SessionStart path. Past it, both callers read "cannot see".
+REFLOG_SCAN = 500
+
+
+def _authored_here(subject: str) -> bool:
+    """Does this reflog subject mean THIS working tree composed the commit?"""
+    verb = subject.split(":", 1)[0].split()[0] if subject.strip() else ""
+    return verb in AUTHORED_HERE
+
+
 def unwrapped_commits(root: Path) -> int | None:
-    """Commits made since the last wrap, or None if unknowable.
+    """Commits THIS CHECKOUT made since the last wrap, or None if unknowable.
 
     The load-bearing check. A clean tree is indistinguishable from a finished session,
     and the parts that silently get skipped when a session commits-but-never-wraps are
@@ -469,6 +491,14 @@ def unwrapped_commits(root: Path) -> int | None:
     Counts only commits touching `root`'s subtree when it is not the repo root -- see
     `_scope`. `.claude/.last_wrap` is already per-root, so per-folder wrap markers start
     working the moment the counting is scoped; nothing about the marker needed changing.
+
+    B122 (v1.75.0): the marker is per machine but HEAD is shared, so a raw
+    `rev-list <marker>..HEAD` counted every commit PULLED from another machine as this
+    machine's unfinished session -- one laptop's wrapped work read as "the other did
+    not finish cleanly". Only commits the HEAD reflog records as composed here count now. A pulled
+    commit never appears there as `commit:`; a fast-forward leaves one `pull` entry.
+    No reflog, or a marker older than the scanned window: the old raw count, because
+    over-reporting is the safe direction for a warning.
     """
     try:
         wrapped_at = (root / WRAP_MARKER_REL).read_text(encoding="utf-8").split()[0]
@@ -476,8 +506,37 @@ def unwrapped_commits(root: Path) -> int | None:
         return None
     if git(root, "cat-file", "-e", f"{wrapped_at}^{{commit}}") is None:
         return None                      # marker points at a rewritten/absent commit
-    count = git(root, "rev-list", "--count", f"{wrapped_at}..HEAD", *_scope(root))
-    return int(count) if count and count.isdigit() else None
+    listed = git(root, "rev-list", f"{wrapped_at}..HEAD", *_scope(root))
+    if listed is None:
+        return None
+    shas = listed.split()
+    mine = _authored_since(root, wrapped_at)
+    if mine is None:
+        return len(shas)                 # cannot see: the pre-B122 count
+    # ponytail: `pull --rebase (pick)` replays local commits under the verb `pull`, so they
+    # would not count. Measured 2026-11-29: pull.rebase false and every pull --ff-only;
+    # widen `_authored_here` for `(pick)` if that ever changes.
+    return sum(1 for s in shas if s in mine)
+
+
+def _authored_since(root: Path, marker: str) -> set[str] | None:
+    """Shas the HEAD reflog shows as composed here, newer than `marker`. None = cannot see.
+
+    The marker is written at a wrap, when HEAD sat on it, so it is in this checkout's
+    reflog unless the reflog expired or was never kept. Not finding it is "cannot see".
+    `marker` may be abbreviated; reflog `%H` is always the full sha.
+    """
+    out = git(root, "reflog", "show", "--format=%H|%gs", "-n", str(REFLOG_SCAN), "HEAD")
+    if out is None:
+        return None
+    mine: set[str] = set()
+    for line in out.splitlines():
+        sha, _, subject = line.partition("|")
+        if sha.startswith(marker):
+            return mine
+        if _authored_here(subject):
+            mine.add(sha)
+    return None
 
 
 def last_commit_is_wrap_shaped(root: Path) -> bool:

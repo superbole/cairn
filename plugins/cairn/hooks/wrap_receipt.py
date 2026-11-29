@@ -141,7 +141,8 @@ try:                                    # fence-aware bullet counting (B15); a m
     import fence_scan                  # sibling must never cost a wrap receipt.
 except Exception:
     fence_scan = None                  # type: ignore[assignment]
-from reentry_state import (WRAP_MARKER_REL, dirty_paths, git,  # noqa: E402
+from reentry_state import (AUTHORED_HERE, REFLOG_SCAN,  # noqa: E402,F401
+                           WRAP_MARKER_REL, _authored_here, dirty_paths, git,
                            project_root, state_dir)
 
 SCHEMA = 1
@@ -180,23 +181,9 @@ TRACKED = ("NEXT.md", "CHANGELOG.md", "BACKLOG.md", "INBOX.md")
 # "The file changed since session start" is NOT the same question as "this session changed
 # the file", and a `git pull` is the whole difference (B122). So every content hash above is
 # conjoined with a second signal that GIT ITSELF writes as a side effect of the act: the
-# HEAD reflog. Matched as an anchored prefix on the reflog SUBJECT.
-#
-# Git sets ONE reflog action for a whole operation, so `pull --rebase: <subject>` is a PULL
-# — the work came from origin — while a bare `rebase (pick): ...` is this tree replaying its
-# own commits. Anything not listed here (pull, fetch, merge, reset, checkout, clone) moved
-# HEAD without this session composing a commit.
-#
-# An unknown verb is classified INNOCENT, which under-reports toward `OPEN`. That is the
-# right default for something this list has never seen, and it is why this is a constant
-# with a comment rather than a regex nobody can audit.
-AUTHORED_HERE = ("commit", "rebase", "cherry-pick", "revert", "am", "applypatch")
-
-# A session that moves HEAD more than this is not a thing. The cap is here so a pathological
-# reflog cannot slow the SessionStart path, which reaches this module via
-# `orientation_line()`. A baseline whose head sits further down than this reads
-# `unverifiable` — the honest direction.
-REFLOG_SCAN = 500
+# HEAD reflog. `AUTHORED_HERE`, `_authored_here()` and `REFLOG_SCAN` live in
+# `reentry_state.py` since v1.75.0, because `unwrapped_commits()` asks the same question
+# (B122's orientation half) and one rule must answer both.
 
 # A wrap that skipped one of these is not a wrap.
 REQUIRED = ("next_rewrite", "changelog", "commit", "briefs", "inbox", "marker")
@@ -477,12 +464,6 @@ def _changed(root: Path, base: dict, name: str) -> bool | None:
 
 
 # ------------------------------------------------------------------- attribution (B122)
-
-def _authored_here(subject: str) -> bool:
-    """Does this reflog subject mean THIS working tree composed the commit?"""
-    verb = subject.split(":", 1)[0].split()[0] if subject.strip() else ""
-    return verb in AUTHORED_HERE
-
 
 def _reflog_window(root: Path, base: dict | None) -> list[tuple[str, str]] | None:
     """The HEAD reflog entries ABOVE this session's baseline head. None = cannot see.
@@ -1114,18 +1095,30 @@ def verify(root: Path, receipt_id: str) -> tuple[bool, str]:
                   f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(float(data.get('at', 0))))}")
 
 
-def orientation_line(root: Path) -> str | None:
+def orientation_line(root: Path, with_level: bool = False):
     """One line for the SessionStart box, or None when there is nothing worth saying.
 
     Silent unless this project has recorded at least one receipt (`receipt_used`) — the
     same opt-in discipline as everywhere else in this plugin. A project that has never
     used the mechanism is never nagged about not using it.
+
+    `with_level=True` returns `(line, alarm)` instead (B6, v1.75.0). `alarm` is False for
+    the lines that say nothing went wrong -- `UNKNOWN` (unmeasured is not unfinished, and
+    the rules call relaying it as `OPEN` a bug) and "HEAD arrived by a pull" -- so the
+    orientation can print them without the "DID NOT FINISH CLEANLY" box.
     """
+    line, alarm = _orientation_line(root)
+    if with_level:
+        return (line, alarm) if line else None
+    return line
+
+
+def _orientation_line(root: Path) -> tuple[str | None, bool]:
     if not receipt_used(root):
-        return None
+        return None, False
     data = last_receipt(root)
     if data is None:
-        return None
+        return None, False
     head = git(root, "rev-parse", "HEAD") or ""
     when = time.strftime("%Y-%m-%d %H:%M", time.localtime(float(data.get("at", 0))))
     state = data.get("verdict", "?")
@@ -1138,22 +1131,24 @@ def orientation_line(root: Path) -> str | None:
         why = ("it had no session-start baseline here" if data.get("baseline") is False
                else "its steps could not be measured")
         return (f"Last {STEM}: UNKNOWN at {when} — the previous session's wrap could not be "
-                f"measured ({why}), so whether it ran is unrecorded.")
-    if state != "SET":
+                f"measured ({why}), so whether it ran is unrecorded."), False
+    # B140: `NOT DUE` is a session that correctly had nothing to wrap -- as clean as `SET`.
+    # It used to fall into the branch below and read "did not record a completed wrap".
+    if state not in ("SET", "NOT DUE"):
         return (f"Last {STEM}: {state} at {when} — the previous session did not record a "
-                f"completed wrap.")
+                f"completed wrap."), True
     if head and data.get("head") and data["head"] != head:
         # Third place B122 reached: HEAD moving is not the same as commits being made here.
         # A pull AFTER a wrap used to print "commits after a wrap are not covered by it" at
         # a session that had committed nothing. Same primitive, anchored on the receipt.
         window = _reflog_window(root, {"head": data["head"]})
         if window is not None and not any(_authored_here(s) for _, s in window):
-            return (f"Last {STEM} SET at {when} ({str(data['head'])[:8]}); HEAD is now "
+            return (f"Last {STEM} {state} at {when} ({str(data['head'])[:8]}); HEAD is now "
                     f"{head[:8]}, which arrived by {_arrival({'window': window})} — nothing "
-                    f"has been committed here since.")
-        return (f"Last {STEM} SET at {when} ({str(data['head'])[:8]}), but HEAD has moved "
-                f"since — commits after a wrap are not covered by it.")
-    return None
+                    f"has been committed here since."), False
+        return (f"Last {STEM} {state} at {when} ({str(data['head'])[:8]}), but HEAD has moved "
+                f"since — commits after a wrap are not covered by it."), True
+    return None, False
 
 
 # --------------------------------------------------------------------------------- CLI

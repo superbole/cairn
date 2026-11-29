@@ -663,7 +663,7 @@ prompts for permission even when every part is read-only). (B8)
      | Next item needs a different model, effort or mode | **New session** — keeps the title truthful, drops context the new item can't use, re-runs the orientation |
      | Different item, same model | **New session**, same reasons minus the switch |
      | Same item, context genuinely filling | Stay here; `/compact` when it gets long |
-     | — | **Avoid `/clear`** — it resets context but keeps the session's identity, so the title then lies about the contents |
+     | — | **Avoid `/clear`** — it resets context under a NEW session id that gets no session-start baseline, so the next wrap reads `CAIRN UNKNOWN` (B6), and the old title then lies about the contents |
 
    **Do NOT paste a ready-to-copy prompt into chat.** Everything it would contain is already on
    disk, and the hook prints the queue before they type anything next session. They removed exactly

@@ -1,5 +1,5 @@
 # BACKLOG — cairn
-<!-- next-id: 158 -->
+<!-- next-id: 159 -->
 
 Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —
 the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.
@@ -8,13 +8,13 @@ Items marked `queued` are on the Queue right now and stay listed here until the 
 Where the repo has GitHub Issues, `tools/sync_backlog.py` mirrors this file to them; the
 file is the writer and Issues is the copy that survives a lost machine.
 
+## B159. The wrap's own later commits land after `.last_wrap`, so a clean wrap can still count as unwrapped
+`Opus` · effort `high` · `HITL/Plan` · added `2026-11-29` · issue `#207`
+Found 2026-11-29 on DeepThought while verifying B122's fix (closed in v1.75.0; reasons in D69) against real repos. With pulled commits now excluded, the counts that are left are mostly this machine's own commits from the wrap ITSELF. `skills/wrap/SKILL.md` step 5b writes `git rev-parse HEAD > .claude/.last_wrap` after the push. Step 7 (the `NEXT.md` rewrite) and step 8a (`tools/sync_backlog.py`, whose `chore(backlog): sync` commit) can commit after that, and nothing re-stamps the marker. **Measured, read-only, old count → B122 count:** `home-assistant-config` 46 → 28, `tv-photo-rotator` 12 → 6, `power-roller` 4 → 3, `ai-coach` 3 → 3. In `tv-photo-rotator` the 2 commits after the last pull are `docs(wrap): close B6 and B2` then `chore(backlog): sync`, with the marker older than both. In `power-roller` the marker sits on a `pull --ff-only` from before a `docs(wrap)` commit, a `chore(backlog): sync` and a `docs(next)` commit. **Not verified:** whether those wraps were AFK runs held before the push (no 5b, so no marker, which is correct), or attended wraps that simply had commits after 5b. Read each repo's CHANGELOG and receipt first. In `cairn` the marker equals HEAD (`ed290bf`, a sync commit), so something re-stamped it there; find what. **Likely fix:** re-stamp the marker as the wrap's last step, after 8a. Or count from the newest commit the receipt recorded as `SET` (`wrap_receipt.json` `head`). **Why it matters:** every attended wrap that ends with a sync commit leaves "1 commit since the last wrap" for the next session, which is the same false alarm B122 removed for pulls.
+
 ## B158. `staged_review_guard.py` never fires on the PowerShell tool
 `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · issue `#206`
 Found while building B138. The hooks docs (code.claude.com/docs/en/hooks, read 2026-11-29) say a hook that matches only `Bash` never fires where the PowerShell tool is the primary shell, and `hooks/hooks.json` registers `staged_review_guard.py` with `"matcher": "Bash"`, and the hook itself returns early unless `tool_name == "Bash"`. So on a Windows session that commits through PowerShell, `git add x; git commit` in one call and a commit with an unread staged diff both go through unguarded. B138's guard is registered on `Bash|PowerShell` and is the pattern to copy. **Do:** widen the matcher, accept `PowerShell` in the `tool_name` check, add PowerShell separators (`;` is already there; check `-and`/newlines and the `&` call operator) to `_AT_CMD`, and add PowerShell cases to `test_staged_review_guard_shapes.py`. **Not checked:** how often PowerShell commits actually happen: the 2026-11-29 measurement counted 1,008 PowerShell calls against 25,067 Bash calls across all local transcripts, but did not count commits among them.
-
-## B140. `wrap_receipt.py` `orientation_line()` reports a legitimate `NOT DUE` wrap as unfinished
-`Opus` · effort `high` · `HITL/Plan` · added `2026-11-28` · issue `#189` · queued
-Found by the B38 brief (docs/briefs/B38-afk-ready.md), confirmed by reading the code, NOT tested. In `plugins/cairn/hooks/wrap_receipt.py` `orientation_line()` (around line 1142), `if state != "SET":` returns "the previous session did not record a completed wrap" for a last verdict of `NOT DUE`. A session that correctly had nothing to wrap therefore looks unfinished at the next session start, which is the false alarm the user cannot hold an explanation for. Next step: reproduce with a recorded `NOT DUE` receipt, then decide whether `NOT DUE` is treated like `SET` there.
 
 ## B142. Old `agent-reentry` ids are still cited for different items; the user category has two names
 `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#191`
@@ -71,42 +71,6 @@ Sheldon, 2026-11-02, reviewing #143. A gap written only under "What it chose not
 ## B124. File the scheduled-review findings that were left for the reviewer
 `Opus 5` · effort `high` · `HITL/Auto` · added `2026-11-02` · issue `#145`
 Sheldon, 2026-11-02, after merging #143. He asked whether a Cursor cloud agent should harvest findings left in scheduled-review comments. No. D43: cloud agents are not oriented, and this job writes `BACKLOG.md` and issues. An unoriented pass will re-file items that already exist (#118's "session's own project is not checked" is already B108). Read 2026-11-02 from the GitHub API. Use the last word in each thread. No fix was pushed, and the rest was left for the reviewer, on #102, #103, #105, #118, #119, #125, and the fifth review on #126. #125's two holes and #131's doc mismatch were fixed in later commits. #126's later review of `a052c1c` says not to tighten those tests further. #139 leaves "the new first output line breaks positional parsers" open, and a later firing called the same PR looks-right with 2 low findings. #140 and #143 have no review comments. For each leftover, search `BACKLOG.md` and file only the ones with no item. Checkpoint: show that list and stop before adding the items.
-
-## B122. "Did not finish cleanly" fires on commits made on ANOTHER machine, so a user who always wraps still sees it
-`Opus` · effort `high` · `HITL/Plan` · added `2026-10-29` · issue `#146` · queued
-**Reported 2026-10-29 by Sheldon, on SBOLE-NB5 in `workspace`:** the orientation said *"The last session on this machine didn't finish cleanly: 12 commits since the last wrap"*. He says it happens regularly, it makes him nervous, and he tries never to end a session without a wrap. **Cause (read in `hooks/reentry_state.py` `unwrapped_commits`, line ~431):** the count is `git rev-list <sha in .claude/.last_wrap>..HEAD`. The marker is per machine, but HEAD is the shared branch, so every commit pulled from another machine counts as "unwrapped" here. That day NB1 had committed and pushed (a wrap, plus a scheduled-task change) while NB5 held the older marker, so NB5 reported NB1's wrapped work as an unfinished session. **Not verified:** how many of the 12 were NB1's and how many NB5's own; check with `git log --format='%h %an %s' <marker>..HEAD` against the machine names. **Why it matters:** the warning is the one thing that makes him doubt a clean state, and a user who does everything right sees it anyway, so it stops carrying information. **Decide first:** (a) count only commits this machine made, which needs the machine id in the marker or the commit trailer; (b) count only commits since the marker that are NOT reachable from a wrap commit on any machine, so pulling a wrapped session clears it; (c) when a pull brings in a wrap commit, advance the marker. (b) or (c) is probably right; (a) needs a trailer on every commit. **Out of scope:** the separate "item opened, never wrapped" box, which is measured differently (`hooks/item_open.py`). Touches the same code as `dirty_tree_warning.py:144` and `session_orientation.py:790`, so fix both messages together. **Also holds the louder Stop warning that B44 declined to build (2026-11-08, D56).** Do not make that warning louder until this count stops including the other machine's commits.
-
-**Absorbed B3 (#3) at the 2026-11-29 triage.** Its entry, verbatim:
-
-`reentry_state.unwrapped_commits()` counts `rev-list <.last_wrap>..HEAD`, and `.claude/.last_wrap`
-is gitignored — so it only knows wraps made on the machine reading it. A wrap on one machine,
-pulled to another, makes the second raise **"THE LAST SESSION DID NOT FINISH CLEANLY — N commits
-since the last wrap"** (`session_orientation.py` ~l.709, `dirty_tree_warning.py` ~l.146) about
-work that was wrapped properly.
-
-**Observed 2026-09-23, `workspace` on SBOLE-NB5:** 12 commits flagged. NB5's marker said `6b4fdaa`;
-NB1 had since wrapped twice (`df5378f`, `323d835`, each with a CHANGELOG entry and a `NEXT.md`
-rewrite), and the rest were committed inbox/backlog captures. Reconciling it cost a session's
-first round of work and found nothing wrong.
-
-**Proposed fix:** count from the NEWER of the local marker and the newest commit reachable from
-HEAD that is wrap-shaped — touches both `CHANGELOG.md` and `NEXT.md`, or subject starts `wrap:`.
-`last_commit_is_wrap_shaped()` already sits beside it and only looks at HEAD; generalise it to
-"newest such commit" (`git log -1 --format=%H -- CHANGELOG.md` intersected with `NEXT.md`, scoped
-by `_scope(root)`).
-
-**Ruled out:**
-- **Tracking the marker in git** — every wrap would commit it, and two machines wrapping the same
-  day conflict on it. The gitignore is deliberate (`reentry_state.py` docstring).
-- **Changing `wrap_receipt.py`** — not needed. The receipt is the verdict and keys to the session
-  baseline, not this count; this is only the orientation's nudge. Leave the receipt alone.
-
-**Accepted risk:** a session that commits CHANGELOG + NEXT.md together without running `/cairn:wrap`
-reads as wrapped here. That commit IS the substance of a wrap, and the receipt still catches the
-missing steps, so the D4 false-wrap failure does not recur through this path.
-
-**Why it matters:** this box also carries uncommitted-file warnings. Firing it on every machine
-switch — his normal NB1↔NB5 pattern — trains him to skip it (the cry-wolf boundary, `item_open.py`).
 
 ## B121. The rules reach Claude Code and Cursor but not OpenCode, or any other harness
 `Opus` · effort `high` · `HITL/Plan` · added `2026-10-28` · issue `#147`
@@ -187,6 +151,7 @@ reason to (the B87 case). Read D4, D21 and `skills/wrap/references/incidents.md`
 
 ## B11. A baseline keyed only by session id does not survive a crash-and-resume
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-06` · issue `#9`
+**Absorbed B6's baseline half (2026-11-29, D71).** A `/clear` starts a new session id. The `SessionStart` matcher is `startup|resume`, so nothing is stamped, and `session_orientation.main()` returns on `clear` before `stamp_baseline`. Add `clear` to the matcher only together with lineage (brief Q2 A), never as a fresh stamp. **First step:** in a CLI session, `/clear` once, then read the new transcript's first lines and the hook's env `CLAUDE_CODE_SESSION_ID`, and see whether either still carries the old id. No `/clear` transcript exists on DeepThought (all 375 searched 2026-11-29). Open question carried over from B6: should a `clear` also count as a re-entry for the relay tier?
 Groomed 2026-11-28: brief merged; stage 2 waits for his answers to the brief's questions.
 Was `agent-reentry` B106 (migrated 2026-09-23). **Half of it shipped:** v1.57.0's `CAIRN UNKNOWN` is
 the "distinct token for blindness" this item asked for. The fix that remains is (2) below.
@@ -784,31 +749,6 @@ say *"this branch is merged; <default> is N ahead — switch?"*. Offer, never sw
 **Ruled out:** comparing to the default branch always — an unmerged feature branch is legitimately
 behind master, and warning on every one would be wallpaper. The ancestor test is what makes it
 specific to the merged-and-forgotten case.
-
-## B6. `/clear` starts a new session with no baseline, so its wrap reads `CAIRN UNKNOWN`
-`Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-23` · issue `#6` · queued
-**Root cause, measured 2026-09-23 on NB5 (CLI, WSL, `bsr-tools`):** `/clear` gives the session a
-**new `session_id`** (a new transcript file, `8116a414…`, whose first entry is the `/clear` itself)
-but cairn stamps no baseline for it, on two layers:
-1. `hooks/hooks.json` — the `SessionStart` matcher is `startup|resume`, so the hook never runs on
-   `source: clear`.
-2. `hooks/session_orientation.py` `_is_reentry_moment()` — even if it did run, `main()` returns on
-   `clear`/`compact` **before** `wrap_receipt.stamp_baseline(root)`.
-
-So every receipt taken after a `/clear` is `CAIRN UNKNOWN`, even when the whole wrap ran (the
-`bsr-tools` session this was found in: CHANGELOG, NEXT.md, commit and push all verifiably happened,
-receipt `UNKNOWN`, then the next session opened with "did not finish cleanly"). **Not WSL- or
-CLI-specific:** it happens anywhere `/clear` is used. The session started from the project dir, so
-this is not B5 or the parent-dir case.
-
-**Also wrong:** `skills/wrap/SKILL.md` (the model-switch table) says `/clear` "keeps the session's
-identity". The transcript shows a new session id.
-
-**Likely fix (decide in Plan):** add `clear` to the matcher, and in `main()` stamp the baseline for a
-`clear` source **silently** (no relay, since the 2026-08-22 incident about relaying the queue
-mid-session still applies), then return. `compact` keeps its session id, so it stays excluded. Open
-question: should a `clear` also count as a re-entry for relay purposes, since the context really is
-empty afterwards?
 
 ## B5. The wrap receipt cannot verdict a sibling repo — hit 3x in one legitimate multi-repo session
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-23` · issue `#5`
