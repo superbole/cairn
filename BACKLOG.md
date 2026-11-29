@@ -1,5 +1,5 @@
 # BACKLOG — cairn
-<!-- next-id: 163 -->
+<!-- next-id: 164 -->
 
 Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —
 the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.
@@ -8,8 +8,12 @@ Items marked `queued` are on the Queue right now and stay listed here until the 
 Where the repo has GitHub Issues, `tools/sync_backlog.py` mirrors this file to them; the
 file is the writer and Issues is the copy that survives a lost machine.
 
+## B164. Move `MISTAKES.md` and `CREDENTIALS.md` to `~/.claude/logs/`, so sessions under the write block can log
+`Opus` · effort `high` · `HITL/Auto` · added `2026-11-29` · queued
+Brief: [briefs/logs-folder.md](briefs/logs-folder.md). Came from workspace `BACKLOG.md` B199 (found 2026-11-28): with `blockWritesOutsideWorkingDirectories` on, no workspace session can write `~/.claude/MISTAKES.md` (Edit refused; Bash writes outside blocked too), so the mistakes log stops growing and Friday's retro has nothing to read. His call 2026-11-28: a `~/.claude/logs/` folder; rejected a file-scoped allow rule and adding `~/.claude` itself as a working directory. Queued 2026-11-29 on his word ("let's schedule it") so it lands before Fri 4 Dec's `/end-week`. Stops once, at the PR: the `additionalDirectories` line on each machine is his to add.
+
 ## B163. The shell-write guard denies on unattended runs instead of asking (D68)
-`Opus` · effort `high` · `HITL/Plan` · added `2026-11-29` · issue `#212` · queued
+`Opus` · effort `high` · `HITL/Plan` · added `2026-11-29` · issue `#212` · closed `2026-11-29`
 Brief: [briefs/unattended-write-guard-deny.md](briefs/unattended-write-guard-deny.md). D68 was answered on 2026-11-29: `deny` with a reason when nobody is there, `ask` when he is, and `ask` when the run can't be classified. Today an `ask` from `shell_write_guard.py` (B138, D67) stalls an unattended run with no reason given, and a stalled run blocks its scheduled task (W11: 20h). NB5 has the write block on and runs the AFK and Monday tasks, so this is live there. The open part is the attended/unattended signal: nothing in the plugin detects it today (no `is_unattended`/`is_scheduled` helper, searched 2026-11-29). Stops at the plan for the detection rule.
 
 ## B159. The wrap's own later commits land after `.last_wrap`, so a clean wrap can still count as unwrapped
@@ -627,7 +631,8 @@ cross-machine transport has an unresolved design defect. **HITL/Plan:** it produ
 billed against; what counts as a week, parallel sessions, and where it lands are the user's calls.
 
 ## B54. `timesheet_sync.py` copies whole session transcripts where a digest would do
-`Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-07` · issue `#52`
+`Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-07` · issue `#52` · queued
+Brief: [briefs/usage-summary-via-git.md](briefs/usage-summary-via-git.md). **2026-11-29: answered and queued.** He chose option (1), a derived summary only (D85), synced through the work git host so NB5's Friday `/end-week` measures NB1 too (workspace `BACKLOG.md` B198 is the same ask and now lives here); the unattended push of that one summary folder is allowed (D86). Location recommended in cairn next to `timesheet.py`, confirmed at the plan. Target: Fri 2026-12-04's `/end-week` shows NB1 and NB5 side by side.
 Was `agent-reentry` B120 (migrated 2026-09-23). **Measured 2026-09-07, running the tool's own
 documented command:** it copied **35 files, 88.50 MB** of raw `~/.claude/projects/*.jsonl` to a synced
 cloud folder on an employer tenant. Case-sensitive `grep -ral -F` over the copies found the user's

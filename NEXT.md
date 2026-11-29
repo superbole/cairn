@@ -13,19 +13,23 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 
 ## Queue
 
-1. **The shell-write guard denies on unattended runs instead of asking** — Opus · high · HITL/Plan
-   Brief: [briefs/unattended-write-guard-deny.md](briefs/unattended-write-guard-deny.md) (`BACKLOG.md` B163)
-   First because it is live: NB5 has the write block on, and an `ask` there stalls the AFK and Monday tasks (D68). Stops at the plan for the detection rule.
+1. **Each machine's usage reaches the Friday review as a small summary in git** — Opus · high · HITL/Plan
+   Brief: [briefs/usage-summary-via-git.md](briefs/usage-summary-via-git.md) (`BACKLOG.md` B54)
+   First because it has a date: Fri 4 Dec's `/end-week` must show NB1 beside NB5, and NB1 has to run it by Thursday evening. Stops at the plan for the fields and where it lives.
 
-2. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
+2. **Move `MISTAKES.md` and `CREDENTIALS.md` to `~/.claude/logs/`** — Opus · high · HITL/Auto
+   Brief: [briefs/logs-folder.md](briefs/logs-folder.md) (`BACKLOG.md` B164)
+   Under the write block no workspace session can log a mistake, so Friday's retro has none to read. Stops at the PR: the settings line on each machine is his.
+
+3. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B87
    Do B103 in the same plan: when origin was rewritten, the banner must say reset, not pull. An item that exists only on origin is declined until he pulls (D46).
 
-3. **Third-party text reaches session context unmarked** — Opus · high · HITL/Auto
+4. **Third-party text reaches session context unmarked** — Opus · high · HITL/Auto
    Brief: [briefs/untrusted-text-boundary.md](briefs/untrusted-text-boundary.md)
    Backlog B27. Live because this repo is public. v1.76.0 adds PR titles as one more route.
 
-4. **Make the wrap receipt measurable in Cursor via `CURSOR_CONVERSATION_ID`** — Opus · high · HITL/Plan
+5. **Make the wrap receipt measurable in Cursor via `CURSOR_CONVERSATION_ID`** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B83
    The probe passed: the per-chat id is in the agent shell. Stops at the plan for how the receipt adopts it. Never stamp a baseline late (B11, B72).
 
@@ -46,25 +50,6 @@ The real dogfooding test, and no current machine can run it — every one has ha
 all could pass while a stranger fails. When it fires, check: does the orientation print, does
 `install_rules` write the managed block, and does the plugin stay silent in a project with no `NEXT.md`.
 The silence check has a test since v1.77.0 (`test_empty_queue_diverged.py` case 5). A colleague following the README's "For a team" snippet is the likely way this fires.
-
-**W11. The `claude-inbox-check` task runs cleanly and doesn't fake an unfinished session** — `Opus 5` · effort `high` · `HITL/Auto` · added `2026-10-03` · check after `2026-10-04`
-Created 2026-10-03 from `superbole/claude-inbox` #3: every 30 min, in this checkout, it acts on issues whose
-newest message starts `From Cairn` (author `superbole`). Two things to check. (1) Do the runs finish? Check
-`list_task_runs` and #2's reply. A stalled run means a missing allow rule: he was adding the 4 `Bash` + 4
-`PowerShell` `gh issue … -R superbole/claude-inbox` rules himself. (2) Does each quiet run (a session that
-starts and ends here with no wrap) set off the "last session did not finish cleanly" warning? If it does,
-the real warning gets lost, and that's a cairn hook bug to file in `BACKLOG.md`: scheduled runs should not count.
-Found on the first run (2026-10-03 15:31): it stalled on a `grep` of `~/.claude/scheduled-tasks/cairn-afk-firing/SKILL.md`
-for #2. That path is outside the checkout, so every request about the AFK prompt will prompt. Suggested fix, his to add:
-`Read(//c/Users/SheldonBole/.claude/scheduled-tasks/**)` and `Bash(grep * C:/Users/SheldonBole/.claude/scheduled-tasks/*)`.
-Keep edits there behind a prompt. Added 2026-10-04 (`270fa88` and the next commit). Those rules weren't enough: the user-level
-`blockReadsOutsideWorkingDirectories` refuses Read anyway. So `additionalDirectories` now names the folder,
-and `ask` rules keep Edit/Write there behind a prompt. Not yet seen working: the 13:41 run started before the change.
-Check that a run started after 13:44 reads the AFK prompt without prompting. Also found: the stalled 2026-10-03 17:31 run
-held the task for 20h, with no runs at all until 2026-10-04 13:41. One stalled run blocks every later run.
-2026-11-07: the project-level `additionalDirectories` did not reach scheduled sessions; the folder is now in the user-level `~/.claude/settings.json` too, and a scheduled run read the AFK prompt after that.
-**2026-11-29, from DeepThought:** `claude-inbox-check` is not registered on this machine (`list_scheduled_tasks`), so this cannot be checked here. Check it on the machine that runs it. Per his profile, a check gated on another machine belongs in that machine's `workspace` hub, so move it there when it is next checked.
-Part (2) is settled by design since v1.75.0: a quiet run makes no commit, and the count is now only this checkout's own commits (D69). Only part (1) still needs checking.
 
 **W13. No new commit carries the work email (B105's prevent half)** — `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · check after `2026-12-03`
 He switched on GitHub's "Block command line pushes that expose my email" on 2026-11-29, after 8 of the last 30 commits on `main` (2026-11-27 and 2026-11-28) carried the work address. Check: `git fetch`, then list the author and committer emails of every commit on `origin/main` and `origin/afk/*` since 2026-11-29, printing only the domain. All noreply means the prevent half of B105 is done: say so in B105 and leave the history-rewrite half there (HITL, force-push, his call). Any work address means a push got through the block. Name the commit and the machine it came from (the subject usually says), and tell him which machine still needs `git config --global user.email` set to the noreply address.
