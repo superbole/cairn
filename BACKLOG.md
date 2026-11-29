@@ -1026,14 +1026,6 @@ Manual stall in a row (2026-09-06, 2026-09-25, 2026-09-27).
 **Ruled out:** `defaultMode` in the project file (D39: `auto` is ignored there). Push notifications as
 the reminder (blocked on the work account). A cloud routine (GitHub blocked on the work account).
 
-## B86. Team install for colleagues who use Claude Code only
-`Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-28` · issue `#93` · closed `2026-11-29`
-Brief: [briefs/claude-team-install.md](briefs/claude-team-install.md). Took B81's Queue slot 2026-09-28.
-**He said, 2026-09-28:** he knows of no colleague who uses only Cursor, but several who use only
-Claude Code. One person can already install cairn from the marketplace (README). What is missing is
-a way to hand it to a team without walking each person through it, and a check of what a colleague
-who is not the maintainer actually gets on first run. B81 (the Cursor-only version) stays in the backlog.
-
 ## B87. When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-28` · issue `#94` · queued
 **Found 2026-09-28, SBOLE-NB5.** `main` was 50 commits behind `origin/main`. The banner said so, but the
@@ -1536,7 +1528,7 @@ B137 AFK run (held commit `9c41cb0`, dossier `cairn-B137-dossier.md` on DeepThou
 alone. Fix: pass `creationflags=NO_WINDOW` like the other hooks. One line.
 
 ## B160. Does cairn work in Cowork?
-`Opus` · effort `high` · `HITL/Auto` · added `2026-11-29`
+`Opus` · effort `high` · `HITL/Auto` · added `2026-11-29` · issue `#208`
 **Asked 2026-11-29** while planning B86: does the plugin work in the desktop app's Chat or Cowork? Nobody has tested either.
 **Chat: no, so it is out of scope.** The support article "Use plugins in Claude" (support.claude.com 13837440) says hooks "run in Cowork and Claude Code, not in chat". The platform-support table (claude.com/docs/plugins/platform-support) lists Hooks as "Ignored" in Chat. The third-party Desktop page (claude.com/docs/third-party/claude-desktop/extensions) disagrees: it says Chat runs hooks from Desktop 1.52386.0. Chat also has no project folder with a `NEXT.md`, which is what everything here reads.
 **Cowork: unknown.** Hooks "Load" there (platform table), and the 3P page says they run on the host, not in Cowork's VM. No page says whether SessionStart fires, whether its stdout reaches the agent's context, whether `~/.claude/CLAUDE.md` (the rules block) is read, or whether `CLAUDE_PLUGIN_ROOT` is set. Skills and commands load there (`/plugin-name:command`).
@@ -1544,9 +1536,9 @@ alone. Fix: pass `creationflags=NO_WINDOW` like the other hooks. One line.
 **The test:** add cairn to the account, open a Cowork session on a folder with a `NEXT.md`, and see whether the queue is relayed and whether `/cairn:wrap` can run `hooks/run.sh`. Record the result in the README's "For a team" section, which currently says "Cowork is untested".
 
 ## B161. Does the "profile is still the template" nudge fire every session?
-`Opus` · effort `high` · `HITL/Auto` · added `2026-11-29`
+`Opus` · effort `high` · `HITL/Auto` · added `2026-11-29` · issue `#209`
 Found by the B86 first-run trace (2026-11-29). Because `rules/CLAUDE.md` carries no `@`-import of its own, `install_rules.py:175-181` appends an always-loaded instruction: "If it is missing or still the seeded template, say so once and offer to fill it in." Nothing can track "once" across sessions, so a colleague who never fills in the profile may be offered it at the start of every session. That is an inference from the code, not observed. Nothing in `session_orientation.py` prints a template warning of its own (checked). **Check:** on a machine with the seeded template, open two sessions in a `NEXT.md` project and see whether the offer comes back. **If it does:** a breadcrumb in `reentry-state` recording that the offer was made (the archive offer in `archive_offer.py` has the same shape), or ask once and record a decline in the profile itself. Matters for B86's aim: a stranger shouldn't be nagged into manual setup.
 
 ## B162. `test_issue_host.py` fails on any machine missing `gh` or `glab`, though both are optional
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · issue `#210`
 Found 2026-11-29 on DeepThought, during B86's full-suite run: 46/47 pass, and the one failure is `test_issue_host.py` §8c, "glab is findable by the real probe on this machine" (`plugins/cairn/tools/test_issue_host.py:372-378`). It fails the same on a clean `HEAD`, so it is not B86's. DeepThought has `gh` and no `glab`. The test skips only when `CI=true` and otherwise fails "loudly if a CLI goes missing", on purpose. But the README calls both CLIs **optional**, and §8c's own header records a machine (2026-09-05) that had both. So any contributor or colleague without `glab` gets a red suite, and a red that is always there teaches people to ignore red. **Fix:** skip with a printed `SKIP glab not installed` whenever the probe finds nothing, CI or not. Keep the "really exists on disk" check for when it is found. Or fail only if this machine's `MACHINES.md` entry says it should have `glab`, which nothing records today, so the skip is the simpler fix. **The same applies to `gh`** (`:364-370`, same shape): it passes here only because DeepThought has `gh`, so a GitLab-only colleague fails that check instead. Each CLI should skip on its own when absent; neither is required.
