@@ -71,6 +71,11 @@ try:                                    # the SYNC layer — GitHub Issues, from
 except Exception:
     issues_backlog = None               # type: ignore[assignment]
 
+try:                                    # open and due PRs — B112/B157, cache only
+    import prs
+except Exception:
+    prs = None                          # type: ignore[assignment]
+
 try:                                    # the WRAP RECEIPT layer — B87, the CAIRN token
     import wrap_receipt
 except Exception:
@@ -1159,8 +1164,12 @@ def main() -> None:
     # measured 2026-08-25, this hook costs ~826 tokens of context whether or not anything is
     # relayed, and the relay itself is ~150 output tokens. The cost was never tokens.)
     queue_n = sum(1 for ln in nxt if _QUEUE_ITEM_RE.match(ln))
+    try:                             # B112/B157 — open and unbooked PRs, cache + local git only
+        pr_lines = prs.orientation_lines(root) if (prs and nxt) else []
+    except Exception:
+        pr_lines = []               # never fail an orientation over a PR list
     urgent = bool(due or items or diverged or left_behind or siblings_behind
-                  or _machine_mismatch or _sched_alerts)
+                  or _machine_mismatch or _sched_alerts or pr_lines)
     live = bool(queue_n or decisions)
 
     # STARVED — an empty Queue on top of a non-empty backlog (v1.17.0). Until now this
@@ -1355,7 +1364,8 @@ def main() -> None:
     if urgent:
         print("[to the agent] RELAY FIRST — something below is time-sensitive (due watch, "
               "inbox, git divergence — this repo's own or a sibling's — an unfinished last "
-              "session, or a queue item marked for a different machine). Open your first "
+              "session, open or unbooked PRs, or a queue item marked for a different "
+              "machine). Open your first "
               "reply with it, before answering whatever they asked.")
     elif live:
         print("[to the agent] ANSWER FIRST, THEN RELAY — nothing below is time-sensitive. "
@@ -1383,6 +1393,11 @@ def main() -> None:
         print("=" * 68)
         print("  WHERE YOU LEFT OFF  —  NEXT.md")
         print("=" * 68)
+        for ln in pr_lines:
+            print(f"  {ln}")
+        if pr_lines:
+            print('  Say "do 0" to review them and do the bookkeeping.')
+            print()
         for ln in nxt:
             print(f"  {ln}")
         print()

@@ -186,7 +186,8 @@ TRACKED = ("NEXT.md", "CHANGELOG.md", "BACKLOG.md", "INBOX.md")
 # (B122's orientation half) and one rule must answer both.
 
 # A wrap that skipped one of these is not a wrap.
-REQUIRED = ("next_rewrite", "changelog", "commit", "briefs", "inbox", "marker")
+REQUIRED = ("next_rewrite", "changelog", "commit", "branch_sweep", "briefs", "inbox",
+            "marker")
 
 # Measured, but "did not happen" is a legitimate outcome — `n/a`, never `skipped`.
 CONDITIONAL = ("decisions", "mistakes")
@@ -660,6 +661,31 @@ def _arrival(attrib: dict, with_sha: bool = True) -> str:
     return "a change from outside this session"
 
 
+def _sweep_state(root: Path, base: dict | None, attrib: dict) -> tuple[str, str]:
+    """(state, detail) from the cache step 8a refreshed. A cache error is `n/a`, never UNKNOWN."""
+    import prs as prs_mod
+    cached = prs_mod.cache(root)
+    if cached.get("prs_error"):
+        return "n/a", f"the PR list could not be fetched: {cached['prs_error']}"
+    listed = cached.get("prs")
+    if listed is None:
+        return "n/a", "no PR list cached for this project (not GitHub, or never refreshed)"
+    owed = prs_mod.due(root, listed)
+    if owed:
+        names = ", ".join(f"#{d['pr']['number']}" for d in owed[:5])
+        return "skipped", f"{len(owed)} merged PR(s) still owe bookkeeping or cleanup: {names}"
+    # "this session cleared some": CHANGELOG books a merge now that it did not at work start
+    head = work_head(root, base, attrib) if base else ""
+    if head and _changed_by_session(root, base, attrib, "CHANGELOG.md"):
+        before = git(root, "show", f"{head}:CHANGELOG.md") or ""
+        now = (root / "CHANGELOG.md").read_text(encoding="utf-8", errors="replace")
+        booked = [p["number"] for p in prs_mod.merged_since(listed)
+                  if prs_mod.booked(now, p) and not prs_mod.booked(before, p)]
+        if booked:
+            return "ran", "booked this session: " + ", ".join(f"#{n}" for n in booked)
+    return "n/a", "no merged PR owes anything"
+
+
 def steps(root: Path, base: dict | None, attrib: dict | None = None) -> dict:
     """Every step's state, measured. Never raises — this runs inside a hook path.
 
@@ -732,6 +758,12 @@ def steps(root: Path, base: dict | None, attrib: dict | None = None) -> dict:
             f"not by a commit from this session")
     else:
         put("commit", "skipped", f"HEAD unchanged at {head[:8]} since session start")
+
+    # --- step 1b: no merged PR left unbooked (B157, D72) --------------------------------
+    try:
+        put("branch_sweep", *_sweep_state(root, base, attrib))
+    except Exception:
+        put("branch_sweep", "n/a", "not measured: the PR cache or local git could not be read")
 
     # --- step 3: every queue item's brief resolves --------------------------------------
     checked, missing = _queue_briefs(root)

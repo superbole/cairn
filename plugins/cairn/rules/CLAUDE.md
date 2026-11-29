@@ -366,6 +366,12 @@ without re-reading the code. That is why every step above reports in one line.
 
 ### Handing work back to the session that started you
 
+**What a child session writes depends on where it works (D76).** In its own worktree it commits,
+pushes its branch or opens its PR, reports and stops. It writes no `CHANGELOG.md`, `NEXT.md` or
+`BACKLOG.md`: the work has not merged, and parallel children would all conflict on the top of the
+changelog. The first `/cairn:wrap` after the merge books it and removes the branch and worktree. A
+child working in the parent's own checkout on main runs the full `/cairn:wrap`.
+
 A session started by another session has its final report relayed to that parent automatically (your
 wrap recap, then your last message, the first 400 characters). **That is the channel; do not
 `SendMessage` progress, results or "still running" notes.** The one exception is when the user

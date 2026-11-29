@@ -77,6 +77,23 @@ prompts for permission even when every part is read-only). (B8)
      repos to check"* is a real answer and worth one line at the close — say it rather than
      skipping the step silently.
 
+1b. **Book and sweep whatever has merged — before step 2.** A wrap cannot finish with a merged PR
+   unbooked (`branch_sweep` is a REQUIRED receipt step).
+
+   ```bash
+   sh "<root>/hooks/run.sh" tools/branch_sweep.py
+   ```
+
+   - It is a dry run. If it lists anything that owes something or can be removed, run it again with
+     `--apply`, then write the **PROSE HALF** it prints: the CHANGELOG entry (step 2, citing `#n`),
+     the `NEXT.md` lines (step 7) and any decision rows (step 2a). The close marks come first, so
+     the dated entry follows them and the sync (step 8a) does not defer the close.
+   - **"Stays" and "remote branches" are never deleted without their yes.** Report them with a
+     recommendation.
+   - Not GitHub → it says so; one line, carry on.
+   - **A child session in its own worktree skips this whole wrap's shared files** (D76): commit,
+     push the branch or open the PR, report and stop.
+
 2. **`CHANGELOG.md` — the only place session narrative goes.** Append a dated entry at the TOP
    (newest-first), creating the file if absent:
 

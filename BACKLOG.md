@@ -261,8 +261,9 @@ in the suite. **Also decide:** is a brief pointer into a *different* repo allowe
 pointer went dead when that clone was deleted), or must briefs be copied in?
 
 ## B27. Third-party text reaches session context unmarked — label at `pull()`, neutralise at the printer
-`Opus 5` · effort `high` · `HITL/Auto` · added `2026-09-06` · issue `#25`
+`Opus 5` · effort `high` · `HITL/Auto` · added `2026-09-06` · issue `#25` · queued
 Brief: [briefs/untrusted-text-boundary.md](briefs/untrusted-text-boundary.md)
+**2026-11-29, a new route (v1.76.0):** `hooks/prs.py` prints open PR titles in the orientation, and anyone can open a PR on a public repo. A title is one line printed after `0. Review`, so it cannot start a line. Cover it with the rest.
 Was `agent-reentry` B102 (migrated 2026-09-23); decision row **D10**. **Live now: this repo is public
 and its issues sync.** File content prints into the same stream as the `[to the agent]` lines the
 agent is told to obey, separated only by a two-space indent nothing checks. `sync_backlog.pull()`
@@ -1317,7 +1318,7 @@ Candidate signal: the id is at or below origin's highest and absent from origin'
 when the bad heading was already pushed. **Needs B67's decision on what the marker means first.**
 
 ## B112. Put the open `afk/` PRs in front of him: a Queue line at session start and one review page per batch
-`Sonnet` · effort `medium` · `HITL/Auto` · added `2026-10-26` · issue `#134` · queued
+`Sonnet` · effort `medium` · `HITL/Auto` · added `2026-10-26` · issue `#134` · closed `2026-11-29`
 **Designed 2026-11-29 → [briefs/review-and-sweep.md](briefs/review-and-sweep.md)** (D72–D76), together with B157. The build follows the brief.
 Raised 2026-10-26 in the W6 pass. Asked to run three `gh pr merge` commands, he pointed out that this
 merges without anyone reading the PRs, which defeats the review, and that the review should be
@@ -1558,7 +1559,7 @@ B137 AFK run (held commit `9c41cb0`, dossier `cairn-B137-dossier.md` on DeepThou
 alone. Fix: pass `creationflags=NO_WINDOW` like the other hooks. One line.
 
 ## B157. Post-merge bookkeeping and housekeeping run on their own, never on request
-`Sonnet` · effort `medium` · `HITL/Auto` · added `2026-11-28` · issue `#204` · queued
+`Sonnet` · effort `medium` · `HITL/Auto` · added `2026-11-28` · issue `#204` · closed `2026-11-29`
 **Designed 2026-11-29 → [briefs/review-and-sweep.md](briefs/review-and-sweep.md)** (D72–D76). The build follows the brief; the shape questions below are answered there.
 **His words, 2026-11-28, after merging seven AFK PRs:** "I shouldn't need to ask you to do bookkeeping and housekeeping, this should be built into Cairn and The Work System where appropriate." Today nothing notices that an `afk/` PR was merged. The work happens only when he asks for it, so it gets forgotten. **Evidence:** route-browser B1 was merged 2026-11-24 (#4) and stayed `queued` in its `BACKLOG.md` and `NEXT.md` until 2026-11-28. 13 merged `afk/` branches and 5 worktrees were still on DeepThought. Extends B112 (step 4 says "bookkeeping follows in the same session" but nothing triggers it) and folds in B131 (stale remote branches).
 

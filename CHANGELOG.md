@@ -3,6 +3,16 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-29 — v1.76.0: open PRs at session start, bookkeeping and housekeeping after every merge (B112, B157)
+
+**B112 closed. B157 closed** (B131 was already folded in). Built from [briefs/review-and-sweep.md](briefs/review-and-sweep.md).
+- New `hooks/prs.py` (open and due, derived), `tools/branch_sweep.py` (dry run until `--apply`), a `0.` orientation line in the RELAY FIRST tier, "do 0" (`skills/next/references/pr-review.md`), wrap step 1b, and a REQUIRED `branch_sweep` receipt step. PR state rides in the issue cache (D73).
+- **The brief's booked rule was wrong, and he took the fix** (D77): the design entry below already names the two open PRs, so "any mention" would never have flagged them.
+- Live: after a cache refresh the orientation showed 2 open PRs, one CONFLICTING; the sweep dry run listed nothing due. `--apply` has only run in the test repo.
+- Full suite 45/47: `test_issue_host.py` (no `glab` here, as on main) and `test_payload_clean.py`, which caught two private project names in D74/D75. Reworded, and it passes. `test_prs.py` and `test_wrap_receipt.py` pass after the D77 change.
+- On his yes, deleted the 4 merged Cursor cloud branches on origin (PRs 115, 120, 123, 124). W6 removed: the `0.` line replaces it.
+- Not done: the skill changes have no evals to run (B155). GitLab MRs and AFK firings doing their own cleanup stay out of scope.
+
 ## 2026-11-29 — design: open PRs at session start, bookkeeping and housekeeping after every merge (B112, B157, B131)
 
 No code; Queue item 1 stopped at the plan, as briefed. He approved it here.

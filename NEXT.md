@@ -13,17 +13,17 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 
 ## Queue
 
-1. **Build it: open PRs at session start, and the bookkeeping and housekeeping after every merge** — Sonnet · medium · HITL/Auto
-   Brief: [briefs/review-and-sweep.md](briefs/review-and-sweep.md)
-   B112 + B157 (B131 folded in), designed 2026-11-29 (D72–D76). Covers every run, not only AFK. Once built, W6 goes away.
-
-2. **Team install for colleagues who use Claude Code only** — Opus · high · HITL/Plan
+1. **Team install for colleagues who use Claude Code only** — Opus · high · HITL/Plan
    Brief: [briefs/claude-team-install.md](briefs/claude-team-install.md)
    Backlog B86. The item that serves the aim. Stops at the plan.
 
-3. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
+2. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B87
    Do B103 in the same plan: when origin was rewritten, the banner must say reset, not pull. An item that exists only on origin is declined until he pulls (D46).
+
+3. **Third-party text reaches session context unmarked** — Opus · high · HITL/Auto
+   Brief: [briefs/untrusted-text-boundary.md](briefs/untrusted-text-boundary.md)
+   Backlog B27. Live because this repo is public. v1.76.0 adds PR titles as one more route.
 
 The full ranking behind this order, and what comes next, is [docs/backlog-triage.md](docs/backlog-triage.md) (2026-11-28).
 
@@ -43,9 +43,6 @@ The full ranking behind this order, and what comes next, is [docs/backlog-triage
 The real dogfooding test, and no current machine can run it — every one has had the private repo, so
 all could pass while a stranger fails. When it fires, check: does the orientation print, does
 `install_rules` write the managed block, and does the plugin stay silent in a project with no `NEXT.md`.
-
-**W6. Review and merge the open `afk/` PRs, then do the bookkeeping** — `Opus` · effort `high` · `HITL/Auto` · added `2026-09-26` · check after `2026-11-30`
-AFK firings leave PRs on `superbole/cairn`: the weekend burn on NB5 and, since November, the private firings on DeepThought (`private-afk-weekly` Wed 22:30, `private-afk-thu-0400`, `private-afk-thu-0930`). Each PR has a `Scheduled review` comment (D49). Checked 2026-11-29: every `afk/` PR up to #202 is merged and its bookkeeping is done. The only open one is #203 (B139, `log_mistake.py`), and its remote branch is the only `afk/` branch left on origin. For each open PR: read the dossier against its diff (`docs/running-a-batch.md`, "The review surface"). Present it to him so he can decide and press Squash and merge himself (`gh pr merge` is denied, D39). An outside review (Cursor) is worth it: on 2026-10-26 one caught two bugs the scheduled reviews missed. Then one bookkeeping pass: CHANGELOG, version bump, `BACKLOG.md` closes, decision rows, the Queue, and `tools/sync_backlog.py`. Re-date this to the next Monday each time. Queue item 1 (B112 with B157) replaces this watch once it is built.
 
 **W11. The `claude-inbox-check` task runs cleanly and doesn't fake an unfinished session** — `Opus 5` · effort `high` · `HITL/Auto` · added `2026-10-03` · check after `2026-10-04`
 Created 2026-10-03 from `superbole/claude-inbox` #3: every 30 min, in this checkout, it acts on issues whose
@@ -74,6 +71,9 @@ B138's last step, not runnable when it was built: v1.74.0 was not installed, and
 
 **W15. A pull of the other laptop's work no longer raises "did not finish cleanly"** — `Sonnet` · effort `medium` · `HITL/Auto` · added `2026-11-29` · check after `the first session start on v1.75.0 that follows a pull of another machine's commits`
 v1.75.0 (B122, D69) counts only this checkout's own commits. Check: the orientation shows no "N commits since the last wrap" for the pulled commits. Compare with `git log --format='%h %an %s' $(cut -d' ' -f1 .claude/.last_wrap)..HEAD` and the HEAD reflog. A box that is still there should hold only this machine's own commits; if those are a wrap's trailing sync or `NEXT.md` commits, that is B159, not a regression. If it holds up, ask him whether to delete the "did not finish cleanly: N commits since the last wrap" bullet from his profile (in `cairn-private`, outside this repo). The bullet itself says to delete it once B122 is fixed. Don't edit it without his yes.
+
+**W16. The `0.` line and the sweep work on a real merge** — `Sonnet` · effort `medium` · `HITL/Auto` · added `2026-11-29` · check after `the first session start on v1.76.0 here`
+W6's replacement (B112, B157). Check: the orientation shows `0. Review …` while cairn PRs 203 and 205 are open (203 was CONFLICTING on 2026-11-29). "do 0" reviews them on one page and he merges. After a merge, a later session start shows `0. Bookkeeping due`, and the wrap receipt's `branch_sweep` step reads `SKIP` until it is booked. If no `0.` line appears, run `issues_backlog.py --refresh --report` and read `prs_error` in the project's `issues.json`.
 
 ---
 

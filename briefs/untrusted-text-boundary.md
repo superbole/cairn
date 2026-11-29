@@ -2,6 +2,8 @@
 
 `Opus 5` · effort `high` · `HITL/Auto` · from `BACKLOG.md` B27
 
+**Prior decisions:** D10
+
 Migrated 2026-09-23 from the private source repo, where it was B102: finding **S2** of the 2026-09-06
 security review, plus three refinements found during its decision pass. Decision recorded as **D10**
 in [docs/decisions.md](../docs/decisions.md) — read the row first; it names why the printer alone and

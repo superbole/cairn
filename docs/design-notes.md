@@ -244,7 +244,7 @@ a tier from what is actually in the file and prints it as an explicit instructio
 
 | Tier | Fires when | The agent |
 |---|---|---|
-| `RELAY FIRST` | a due watch, an un-triaged inbox, the divergence banner, or an unfinished last session | leads with the orientation, whatever you asked |
+| `RELAY FIRST` | a due watch, an un-triaged inbox, the divergence banner, or an unfinished last session, an open or unbooked PR | leads with the orientation, whatever you asked |
 | `ANSWER FIRST, THEN RELAY` | queue items or decisions, nothing time-sensitive | answers you, then a `---` rule, then the list |
 | `ANSWER FIRST, THEN ONE LINE` | the Queue is empty and the backlog is not (v1.17.0+) | answers you, then offers in one line to pull the top few in |
 | `STAY QUIET` | nothing live at all | just answers you |
