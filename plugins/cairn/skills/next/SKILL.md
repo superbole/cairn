@@ -113,7 +113,11 @@ Do not renumber.
    backfill from `git log -S "**Wn." -- NEXT.md | tail -1`. **Never stamp it with today.**
 
 4. **Surface INBOX items separately**, say they are unprocessed, and offer to triage them into
-   `NEXT.md` items or GitHub issues.
+   `NEXT.md` items or `BACKLOG.md` entries. **The `UNTRIAGED` block is the same thing by another
+   route** (B100): backlog items that arrived (usually by `sync_backlog --pull`) with no model,
+   effort or attendance in the last 30 days. Offer them in the same breath: each gets a fields
+   line, a brief if it is queued, or a move to the repo it belongs to. A `⚠ … Wrong home?` line
+   under one means the code it names is not in this repo; check before tiering it here.
 
 4a. **The backlog is `BACKLOG.md`, and it is NOT the queue.** `INBOX.md` = capture, `NEXT.md` =
    the capped working set, **`BACKLOG.md` = the unbounded backlog** — a file in the repo, so
@@ -124,8 +128,9 @@ Do not renumber.
    - **They asked to see or triage the backlog** — read `BACKLOG.md`. **If what they are short of is
      ATTENTION rather than time** (*"anything I can just set running?"*, or the orientation says
      `N runnable AFK`), filter to the items marked `AFK`. An item with no attendance field is
-     unjudged, not `HITL` — say how many rather than filtering them away silently. Judging them is
-     a wrap job; offer it, don't do it here. Pulling one into the Queue means writing or confirming
+     untriaged, not `HITL` — say how many rather than filtering them away silently. The backlog
+     line counts them (`N untriaged (M older than 30d)`): the recent ones are listed with the
+     inbox, and the older ones are a one-off pass to offer once, not to do unasked. Pulling one into the Queue means writing or confirming
      its brief on disk and **deleting nothing**: mark it `queued` and leave it, closed only at the
      wrap that finishes the work.
    - **The Queue is EMPTY and the backlog is not** — the orientation prints the tier for this

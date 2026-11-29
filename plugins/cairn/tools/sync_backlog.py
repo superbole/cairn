@@ -81,6 +81,15 @@ def _body(it: dict) -> str:
     return (lead + "\n\n" + text).strip() + tail
 
 
+_FOOTER_RE = re.compile(r"_Synced from `BACKLOG\.md` \(item B(\d+)\)")
+
+
+def _footer_item(body: str | None) -> int | None:
+    """The item number in this sync's own footer (`_body()`), or None (B92/B100)."""
+    m = _FOOTER_RE.search(body or "")
+    return int(m.group(1)) if m else None
+
+
 def _labels_for(it: dict) -> list[str]:
     out = ["backlog"]
     att = (it.get("attend") or "").upper()
@@ -463,7 +472,16 @@ def push(host, items: list[dict], root: Path, repo: str,
                            f"(closed, never synced)")
             continue                                     # dropped from the file entirely
         if not it.get("issue"):
-            if dry:
+            # B92: a run that died between create and write-back left an issue whose footer
+            # names this item. Adopt it instead of filing a twin.
+            mine = sorted(n for n, r in (remote or {}).items()
+                          if n not in claimed and _footer_item(r.get("body")) == it["n"])
+            if mine:
+                it["issue"] = mine[0]
+                claimed.add(mine[0])
+                log.append(f"  · B{it['n']} had no issue number, but open #{mine[0]} carries "
+                           f"its sync footer — {'would adopt' if dry else 'adopted'} it (B92)")
+            elif dry:
                 log.append(f"  · would file a new issue — B{it['n']} {it['title'][:50]}")
             else:
                 num, err = host.create(it["title"], _body(it), _labels_for(it))
@@ -608,6 +626,19 @@ def pull(root: Path, items: list[dict], owner: str,
                 items[-1]["text"] = last.rstrip() + "\n" + closer
                 log.append(f"  · {'would close' if dry else 'closed'} a fence left open at "
                            f"the end of B{items[-1]['n']}, before appending")
+        own = _footer_item(iss.get("body"))
+        twin = next((i for i in items if i["n"] == own), None) if own else None
+        if twin is not None:
+            # B92/B100: this sync wrote that issue. Never import it as a new item.
+            if not twin.get("issue"):
+                twin["issue"] = num
+                known.add(num)
+                log.append(f"  · #{num} carries B{own}'s sync footer — "
+                           f"{'would adopt' if dry else 'adopted'} it as B{own}'s issue")
+            else:
+                log.append(f"  ! #{num} is a copy of B{own} (#{twin['issue']}), made by this "
+                           f"sync — not imported. Close it as a duplicate.")
+            continue
         names = {str(l).lower() for l in (iss.get("labels") or [])}
         author = iss.get("author") or ""
         inbound = bool(owner) and author.lower() != owner.lower()
@@ -631,6 +662,34 @@ def pull(root: Path, items: list[dict], owner: str,
                    + (f" — filed by @{author}, NOT by you" if inbound else ""))
         n += 1
     return log
+
+
+def intake_report(root: Path, items: list[dict], ids_before: set[int],
+                  unfiled_before: set[int]) -> list[str]:
+    """Warnings for what ARRIVED this run: pulled, or filed for the first time (B100).
+
+    Warn, never hold (D83): a look-alike may be a real second item, and a wrong-home hit is
+    a question. Untiered pulls are named so the wrap tiers them in the same run (D84).
+    """
+    out: list[str] = []
+    arrived = [it for it in items if it["n"] not in ids_before or it["n"] in unfiled_before]
+    seen = {it["n"] for it in arrived}
+    for it in arrived:
+        for o, why in backlog_file.similar(it, items):
+            if o["n"] in seen and o["n"] < it["n"]:
+                continue                                  # the pair is reported once
+            out.append(f"  ⚠ B{it['n']} looks like B{o['n']} (shared: {', '.join(why[:6])}). "
+                       f"Merge them, or leave both if they differ.")
+        refs = backlog_file.foreign_refs(root, it)
+        if refs:
+            out.append(f"  ⚠ B{it['n']} names {', '.join(refs)}, and none of it is in this "
+                       f"repo. Wrong home?")
+    untiered = [it for it in arrived if it["n"] not in ids_before
+                and not (it.get("model") and it.get("effort") and it.get("attend"))]
+    if untiered:
+        out.append(f"  ⚠ pulled with no model, effort or attendance: "
+                   f"{', '.join('B' + str(it['n']) for it in untiered)}. Tier them in this wrap.")
+    return out
 
 
 def _existing_heading_project(root: Path) -> str:
@@ -861,10 +920,12 @@ def main(argv: list[str] | None = None) -> int:
 
     just_closed: set[int] = set()
     ids_before = {it["n"] for it in items}
+    unfiled_before = {it["n"] for it in items if not it.get("issue")}
     if do_push:
         log += push(host, items, root, repo, remote, just_closed, dry)
     if do_pull:
         log += pull(root, items, owner, remote, just_closed, dry)
+    log += intake_report(root, items, ids_before, unfiled_before)
 
     # B76: whatever `push()` just decided to drop -- computed as a plain before/after set
     # difference so this works identically whether the drop was real or (in `--dry-run`) only

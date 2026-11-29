@@ -322,7 +322,8 @@ everything it does from the file, so an offline wrap loses nothing.
 ### `INBOX.md` — triage it at the START of every session
 
 Zero-effort ad-hoc capture; a bullet is the whole protocol. Each one becomes a `NEXT.md` item or a
-backlog entry, then clear the file.
+backlog entry, then clear the file. The `UNTRIAGED` backlog items the orientation lists beside it
+are the same job: give each a fields line in that session.
 
 ### `~/.claude/MISTAKES.md` and `~/.claude/CREDENTIALS.md` — global, exist on every machine
 

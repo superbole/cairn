@@ -861,6 +861,48 @@ def _staleness_warning(root: Path) -> str | None:
             f'Ask me to "update NEXT.md" if it looks wrong.')
 
 
+_Q_HEADING_RE = re.compile(r"^#{2,4}\s+Q(\d+)\.", re.M)
+_Q_ANSWERED_RE = re.compile(r"\bQ(\d+)(?:\s+to\s+Q(\d+))?\s+(?:are\s+|is\s+)?answered(?=\s+\d{4}-|\.)", re.I)
+
+
+def open_question_briefs(root: Path, decisions_text: str) -> list[str]:
+    """Briefs whose `Qn.` questions are not all answered and that no Decisions line names (B100).
+
+    A groom that ends in questions has to put a line in front of him (D82's part 4). The
+    groom itself runs unattended and may not touch `NEXT.md`, so this is the check that
+    catches the bookkeeping that forgot. "Answered" is the convention the briefs already
+    use: `Q1 answered …` or `Q1 to Q4 are answered`. A brief whose backlog item is closed
+    or gone is history, not a question.
+    """
+    open_ns = None
+    if backlog_file is not None and backlog_file.exists(root):
+        open_ns = {i["n"] for i in backlog_file.open_items(root)}
+    out = []
+    for d in ("briefs", "docs/briefs"):
+        for f in sorted((root / d).glob("*.md")):
+            try:
+                text = f.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            asked = {int(n) for n in _Q_HEADING_RE.findall(text)}
+            if not asked:
+                continue
+            done = set()
+            for a, b in _Q_ANSWERED_RE.findall(text):
+                done |= set(range(int(a), int(b or a) + 1))
+            if asked <= done:
+                continue
+            m = re.match(r"B(\d+)\b", f.name) or re.search(r"^#\s+B(\d+)\b", text, re.M)
+            n = int(m.group(1)) if m else None
+            if n is not None and open_ns is not None and n not in open_ns:
+                continue
+            if f.name in decisions_text or (n is not None
+                                            and re.search(rf"\bB{n}\b", decisions_text)):
+                continue
+            out.append(f"{d}/{f.name}")
+    return out
+
+
 def check_next(root: Path) -> tuple[bool, list[str]]:
     """Parse `NEXT.md` and report anything a hand-edit could get wrong — for the WRAP to
     run on the file it just wrote, not for SessionStart.
@@ -901,6 +943,12 @@ def check_next(root: Path) -> tuple[bool, list[str]]:
             problems.append(f"{title} has no parseable `check after`.")
         if _entry_age(entry) is None:
             problems.append(f"{title} is missing `added`.")
+
+    waiting = open_question_briefs(root, "\n".join(
+        "\n".join(e) if isinstance(e, list) else str(e) for e in decisions))
+    if waiting:
+        problems.append(f"{len(waiting)} brief(s) with open questions and no Decisions line "
+                        f"naming them: {', '.join(waiting)}. Add one (B100).")
 
     if problems:
         noun = "issue" if len(problems) == 1 else "issues"
@@ -1119,6 +1167,12 @@ def main() -> None:
         _sched_alerts = []        # never fail an orientation over a breadcrumb
 
     items, total, inbox_unclosed_at = _inbox_items(root)
+    untriaged = []                   # B100 — pulled or hand-filed with no tier: inbox treatment
+    if nxt and backlog_file is not None:
+        try:
+            untriaged = backlog_file.untriaged(backlog_file.parse(root))[0]
+        except Exception:
+            untriaged = []          # never fail an orientation over the backlog
     try:                             # B28 — a `run on <machine>` annotation that isn't this one
         _machine_mismatch = machine_identity.mismatch_warning(nxt) if machine_identity else None
     except Exception:
@@ -1171,7 +1225,7 @@ def main() -> None:
         pr_lines = prs.orientation_lines(root) if (prs and nxt) else []
     except Exception:
         pr_lines = []               # never fail an orientation over a PR list
-    urgent = bool(due or items or diverged or left_behind or siblings_behind
+    urgent = bool(due or items or untriaged or diverged or left_behind or siblings_behind
                   or _machine_mismatch or _sched_alerts or pr_lines)
     live = bool(queue_n or decisions)
 
@@ -1366,7 +1420,7 @@ def main() -> None:
     # system has already had to delete a 1,629-token footer for that reason.
     if urgent:
         print("[to the agent] RELAY FIRST — something below is time-sensitive (due watch, "
-              "inbox, git divergence — this repo's own or a sibling's — an unfinished last "
+              "inbox or untriaged backlog items, git divergence — this repo's own or a sibling's — an unfinished last "
               "session, open or unbooked PRs, or a queue item marked for a different "
               "machine). Open your first "
               "reply with it, before answering whatever they asked.")
@@ -1571,6 +1625,24 @@ def main() -> None:
             print(f"   … {total - len(items)} more — open INBOX.md")
         print()
         print("  These are UNPROCESSED. Ask me to triage them into NEXT.md or the backlog.")
+    if untriaged:
+        print()
+        print("-" * 68)
+        print(f"  UNTRIAGED — {len(untriaged)} backlog item(s) with no model, effort or attendance")
+        print("-" * 68)
+        for it in untriaged[:MAX_INBOX_ITEMS]:
+            print(f"  B{it['n']}. {it['title']}")
+            try:
+                refs = backlog_file.foreign_refs(root, it)
+            except Exception:
+                refs = []
+            if refs:
+                print(f"     ⚠ names {', '.join(refs)}: none of them is in this repo. Wrong home?")
+        if len(untriaged) > MAX_INBOX_ITEMS:
+            print(f"   … {len(untriaged) - MAX_INBOX_ITEMS} more — see BACKLOG.md")
+        print()
+        print("  Triage these like INBOX bullets: give each a fields line, a brief if it is")
+        print("  queued, or move it to the repo it belongs to. The wrap counts what is left.")
     if inbox_unclosed_at is not None:
         print()
         print(f"  WARNING: INBOX.md has an unclosed fence starting at line {inbox_unclosed_at} — "

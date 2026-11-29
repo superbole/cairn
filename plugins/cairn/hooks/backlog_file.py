@@ -553,6 +553,117 @@ def counts(root: Path) -> tuple[int, int, int]:
     return (len(pull), afk, sum(1 for i in items if i["queued"]))
 
 
+UNTRIAGED_DAYS = 30
+
+
+def untriaged(items: list[dict], today: str | None = None,
+              days: int = UNTRIAGED_DAYS) -> tuple[list[dict], list[dict]]:
+    """(recent, older): open, unqueued items missing model, effort or attendance (B100).
+
+    Derived from the fields, never a stored flag: a pull, a hand edit and a five-year-old
+    backlog in another repo all land here the same way, with nothing to migrate. `recent`
+    (added within `days`, which is every fresh pull) is listed at session start beside the
+    inbox and counted by the receipt; `older` is only a count, so a stale backlog says it
+    needs a one-off pass instead of flooding every session (D84). No `added` reads as older.
+    """
+    from datetime import date, timedelta
+    cut = ((date.fromisoformat(today) if today else date.today())
+           - timedelta(days=days)).isoformat()
+    todo = [i for i in items if not i["closed"] and not i["queued"]
+            and not (i["model"] and i["effort"] and i["attend"])]
+    recent = [i for i in todo if (i["added"] or "") >= cut]
+    return recent, [i for i in todo if i not in recent]
+
+
+_STOP = set("""a an and the of to in on for is it its it's be by as at or no not with from
+that this when what which who how does do did than then into one same every only never
+still still never now new can cannot can't so but if all any each was were are has have""".split())
+_WORD_RE = re.compile(r"[a-z0-9][a-z0-9_./-]*[a-z0-9]")
+_CODE_RE = re.compile(r"`([^`\s]{3,})`")
+
+
+def _title_words(title: str) -> set[str]:
+    return {w[:-1] if len(w) > 4 and w.endswith("s") else w
+            for w in _WORD_RE.findall(title.lower()) if w not in _STOP and len(w) > 2}
+
+
+def _code_tokens(text: str) -> set[str]:
+    """Backticked tokens that name code: a path, a file with an extension, a snake_case id."""
+    return {t.strip("()") for t in _CODE_RE.findall(text or "")
+            if re.search(r"[/_]|\.[a-z]{1,4}$", t) and not re.match(r"^\d|^#|^B\d", t)}
+
+
+def similar(item: dict, items: list[dict]) -> list[tuple[dict, list[str]]]:
+    """Open items that look like `item`, with what they share (B100, D83). Warn only.
+
+    Shared title words (stopwords out, a plural `s` folded) decide it; shared code tokens
+    from title and body only add weight. Thresholds measured on this repo's own pairs,
+    2026-11-29 on the pre-triage file (89 open): at 5, three pairs, all real (B114/B116 one
+    title twice, B3/B122 and B9/B98 one bug in two wordings); at 4, seven, four of them noise.
+    """
+    tw = _title_words(item["title"])
+    tc = _code_tokens(item["title"] + "\n" + (item.get("text") or ""))
+    out = []
+    for o in items:
+        if o is item or o["n"] == item["n"] or o.get("closed"):
+            continue
+        w = sorted(tw & _title_words(o["title"]))
+        c = sorted(tc & _code_tokens(o["title"] + "\n" + (o.get("text") or "")))
+        if len(w) >= SIMILAR_WORDS or (len(w) >= SIMILAR_WORDS - 1 and len(c) >= 2):
+            out.append((o, w + [f"`{t}`" for t in c]))
+    return out
+
+
+SIMILAR_WORDS = 5
+
+
+_SRC_FILE_RE = re.compile(r"(?:^|/)([\w.-]+\.(?:py|js|mjs|cjs|ts|tsx|sh|ps1|go|rs|rb|java|kt|swift))$")
+_IDENT_RE = re.compile(r"^_?[a-z][a-z0-9]*(?:_[a-z0-9]+)+$")
+
+
+def foreign_refs(root: Path, item: dict, limit: int = 8, timeout: int = 5) -> list[str]:
+    """Source files and identifiers an item names, when NONE of them is in this repo (B100).
+
+    Only two kinds of backticked token count, because generic paths and field values
+    (`.claude/settings.json`, `HITL/Auto`) exist everywhere and say nothing: a source file
+    (matched by name against `git ls-files`) and a snake_case identifier (`git grep -w`
+    outside Markdown, since the item's own text is in `BACKLOG.md`). [] when nothing of
+    either kind is named, when any one is found, or when git cannot answer: this only
+    ever adds a question. A brand-new file proposed by name alone is the known false hit.
+    """
+    import subprocess
+    text = item["title"] + "\n" + (item.get("text") or "")
+    files, idents = set(), set()
+    for t in _CODE_RE.findall(text):
+        t = re.sub(r":\d+$", "", t.strip("()"))
+        m = _SRC_FILE_RE.search(t)
+        if m:
+            files.add(m.group(1))
+        elif _IDENT_RE.match(t):
+            idents.add(t)
+    if not (files or idents):
+        return []
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True,
+                              text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    try:
+        if files:
+            r = git("ls-files")
+            if r.returncode != 0:
+                return []
+            have = {p.rsplit("/", 1)[-1] for p in r.stdout.splitlines()}
+            if files & have:
+                return []
+        for name in sorted(idents)[:limit]:
+            r = git("grep", "-q", "-w", "-F", "-e", name, "--", ".", ":!*.md")
+            if r.returncode != 1:          # 0 = found; anything else = git could not say
+                return []
+    except Exception:
+        return []
+    return sorted(files) + sorted(idents)[:limit]
+
+
 def duplicate_ids(items: list[dict]) -> dict[int, list[str]]:
     """Ids that appear on more than one item, mapped to every title fighting over them.
 
@@ -692,6 +803,10 @@ def summary_lines(root: Path, repo: str = "") -> list[str]:
         bits.append(f", {afk} runnable AFK")
     if queued:
         bits.append(f", {queued} already queued")
+    recent, older = untriaged(items)
+    if recent or older:
+        bits.append(f", {len(recent) + len(older)} untriaged"
+                    + (f" ({len(older)} older than {UNTRIAGED_DAYS}d)" if older else ""))
     if repo:
         bits.append(f" · synced to {repo}")
         if unsynced:
