@@ -235,7 +235,7 @@ with tempfile.TemporaryDirectory(prefix="shell-guard-", ignore_cleanup_errors=Tr
     out = json.loads(p.stdout)["hookSpecificOutput"]
     check("exit 0", p.returncode, 0)
     check("hookEventName", out["hookEventName"], "PreToolUse")
-    check("never deny", out["permissionDecision"], "ask")
+    check("no transcript (unknown): ask, not deny", out["permissionDecision"], "ask")
     check("reason names verb and target in one line",
           ("`>`" in out["permissionDecisionReason"] and f"{O}/x.txt" in
            out["permissionDecisionReason"] and "\n" not in out["permissionDecisionReason"]),
@@ -253,6 +253,98 @@ with tempfile.TemporaryDirectory(prefix="shell-guard-", ignore_cleanup_errors=Tr
     p = subprocess.run((sys.executable, str(HOOK), "--harness", "cursor"), input=json.dumps(cur),
                        capture_output=True, text=True, env=env, **NW)
     check("Cursor: inside a workspace root is silent", p.stdout, "")
+
+    print("\n7. attended asks, unattended denies, unknown asks (D68, B163)")
+    sys.path.insert(0, str(ROOT / "hooks"))
+    import attendance
+    tx = base / "transcripts"
+    tx.mkdir()
+    SCHED = {"kind": "task-notification", "subkind": "scheduled-trigger", "fireReason": "scheduled"}
+
+    def user(text, origin=None, **kw):
+        d = {"type": "user", "isSidechain": False, "message": {"role": "user", "content": text}}
+        if origin:
+            d["origin"] = origin
+        d.update(kw)
+        return d
+
+    tool_result = {"type": "user", "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "x", "content": "ok"}]}}
+    assistant = {"type": "assistant", "message": {"role": "assistant", "content": "working"}}
+
+    def transcript(name, *entries, raw=None):
+        p = tx / f"{name}.jsonl"
+        p.write_text(raw if raw is not None else
+                     "".join(json.dumps(e, separators=(",", ":")) + "\n" for e in entries), "utf-8")
+        return p
+
+    fixtures = {
+        "scheduled": transcript("scheduled", {"type": "queue-operation"},
+                                user('<scheduled-task name="cairn-afk-sun">go</scheduled-task>', SCHED),
+                                assistant, tool_result,
+                                user("[Request interrupted by user for tool use]")),
+        "scheduled, he answered": transcript("answered", user("<scheduled-task>", SCHED),
+                                             assistant, user("Yes, archive", {"kind": "human"})),
+        "human first": transcript("human", user("do 1", {"kind": "human"}), assistant,
+                                  user("<scheduled-task>", SCHED)),
+        "no origin (older)": transcript("old", user("hello"), assistant),
+        "empty file": transcript("empty", raw=""),
+        "garbage": transcript("garbage", raw="not json\n{\"type\":\"user\",\n"),
+        "only meta tool results": transcript("results", tool_result, assistant),
+    }
+    want = {"scheduled": "unattended", "scheduled, he answered": "attended",
+            "human first": "attended", "no origin (older)": "attended", "empty file": "unknown",
+            "garbage": "unknown", "only meta tool results": "unknown"}
+    for label, path in fixtures.items():
+        check(f"classify: {label} -> {want[label]}",
+              attendance.classify({"transcript_path": str(path)}), want[label])
+    check("classify: missing file -> unknown",
+          attendance.classify({"transcript_path": str(tx / "nope.jsonl")}), "unknown")
+    check("classify: no transcript_path -> unknown", attendance.classify({}), "unknown")
+    check("classify: not a dict -> unknown", attendance.classify(["x"]), "unknown")
+    # A subagent's tool call: its own transcript starts with the agent brief, so the parent's wins.
+    sid = "11111111-2222-3333-4444-555555555555"
+    (tx / f"{sid}.jsonl").write_text(fixtures["scheduled"].read_text("utf-8"), "utf-8")
+    sub = tx / sid / "subagents"
+    sub.mkdir(parents=True)
+    (sub / "agent-abc.jsonl").write_text(json.dumps(user("Search for X")) + "\n", "utf-8")
+    check("classify: subagent transcript resolves to the scheduled parent",
+          attendance.classify({"transcript_path": str(sub / "agent-abc.jsonl"),
+                               "session_id": sid}), "unattended")
+    check("classify: subagent with no parent file falls back to its own transcript",
+          attendance.classify({"transcript_path": str(sub / "agent-abc.jsonl"),
+                               "session_id": "no-such-session"}), "attended")
+
+    def hook(command, path, cwd=proj):
+        p = run(command, cwd=cwd, extra={"transcript_path": str(path)})
+        return json.loads(p.stdout)["hookSpecificOutput"] if p.stdout.strip() else None
+
+    out = hook(f"echo x > {O}/x.txt", fixtures["scheduled"])
+    check("unattended + outside write: deny", out and out["permissionDecision"], "deny")
+    reason = (out or {}).get("permissionDecisionReason", "")
+    check("deny reason names verb and target, says report not work around, one line",
+          ("`>`" in reason and f"{O}/x.txt" in reason and "Do not work around" in reason
+           and "Report the write" in reason and "\n" not in reason), True)
+    check("unattended + inside write: silent", hook(f"echo x > {P}/x.txt", fixtures["scheduled"]),
+          None)
+    check("unattended + read: silent", hook(f"cat {O}/x.txt", fixtures["scheduled"]), None)
+    for label in ("scheduled, he answered", "human first", "no origin (older)", "empty file",
+                  "garbage"):
+        out = hook(f"echo x > {O}/x.txt", fixtures[label])
+        check(f"hook: {label} -> ask", out and out["permissionDecision"], "ask")
+    out = hook(f"echo x > {O}/x.txt", tx / "nope.jsonl")
+    check("hook: missing transcript -> ask", out and out["permissionDecision"], "ask")
+    settings(block=False)
+    check("write block OFF + unattended: still silent",
+          hook(f"echo x > {O}/x.txt", fixtures["scheduled"]), None)
+    settings()
+    cur = {"hook_event_name": "beforeShellExecution", "command": f"echo x > {O}/x.txt",
+           "cursor_version": "1.7", "cwd": "", "workspace_roots": [str(proj)],
+           "transcript_path": str(fixtures["scheduled"])}
+    p = subprocess.run((sys.executable, str(HOOK), "--harness", "cursor"), input=json.dumps(cur),
+                       capture_output=True, text=True, env=env, **NW)
+    check("Cursor keeps ask even with a scheduled transcript",
+          p.stdout and json.loads(p.stdout).get("permission"), "ask")
 
 print(f"\n{'ALL PASS' if not fails else 'FAILED: ' + repr(fails)}")
 sys.exit(1 if fails else 0)
