@@ -20,40 +20,6 @@ Found while building B138. The hooks docs (code.claude.com/docs/en/hooks, read 2
 `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#191`
 Ids from the old `agent-reentry` numbering still sit in this repo and now name other items. "B38" in `plugins/cairn/hooks/issue_host.py` (lines 206, 244, 260) and `plugins/cairn/tools/check_install.py` (line 207) means the old gh-not-on-PATH fix, not this repo's B38 (evening wrap driver). "B62" in `plugins/cairn/hooks/wrap_receipt.py` (lines 35-36) and `plugins/cairn/skills/wrap/references/incidents.md`, and "B63" in `docs/decisions.md` D33 (also `check_install.py` lines 78, 371, 374), likewise. Fix: qualify each as `agent-reentry Bn` or repoint it. Also: the user category is called `yours` in `docs/file-formats.md` (line 191) but `user` everywhere else; pick one. Found by the 2026-11-28 batch review.
 
-## B139. `log_mistake`: a tool that prepends one entry to `~/.claude/MISTAKES.md`, so no agent reads the file to learn its format
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-27` · issue `#192` · closed `2026-11-29`
-Raised 2026-11-27 by the session that swapped Sheldon's read block for a write block (see B138). Agents keep running `head -30 ~/.claude/MISTAKES.md` before adding an entry, to see the format and to put the entry at the top. That costs tokens every time and, under a read block, a permission prompt that holds the task up (his words that day: a permission that waits for him "can hold a task up"). With the write block the Edit tool can no longer change `MISTAKES.md` at all (it is outside every working directory, `outsideWritesBlocked`), so wrap step 6a's "append at the TOP" now fails with Edit. A shell write is the only route left.
-
-**Do:** add `plugins/cairn/tools/log_mistake.py`: one call, arguments in, one entry out, the file never read by the agent:
-`log_mistake.py --repo <name> --who agent|sheldon|process --what "<what went wrong>" --lesson "<lesson>" [--date YYYY-MM-DD] [--machine <id>]`
-- Prepends the entry directly above the first existing `## ` entry (newest first). If there is no `## ` entry yet, append after the header. If the file is missing, create it with the standard header; the header text is what the plugin already writes on a fresh machine, so reuse that code, do not copy it.
-- Honours `CLAUDE_CONFIG_DIR` (default `~/.claude`), same as wrap step 6a.
-- Date defaults to today. The existing format has no machine slot, so record `--machine` only when passed, as the last words of the entry (decide in the build, say which in the CHANGELOG).
-- Writes atomically (temp file in the same folder, then replace), re-reading the file immediately before the write, so two sessions logging at once cannot lose an entry.
-- Prints the heading line it wrote, nothing else. Non-zero exit with a one-line reason on a bad `--who` or an empty `--what`.
-
-**The exact format** (measured 2026-11-27 from the top of `~/.claude/MISTAKES.md`; it is looser than the wrap skill's own example, which shows two lines and no Lesson):
-
-```
-## 2026-11-27 -- workspace -- agent
-<one paragraph, one line, no wrapping: what went wrong, plainly, 2 to 4 sentences.> **Lesson:** <one or two sentences: what changes next time.>
-```
-
-- Heading is `## YYYY-MM-DD -- <repo> -- <agent|sheldon|process>`. The wrap skill's text says `user` for the second category, but the file's own header and every entry use `sheldon`. The tool accepts `sheldon` and rejects `user`, or maps `user` to `sheldon` (pick one, say so in the CHANGELOG, and fix the skill text).
-- One blank line before the heading, one paragraph body, one blank line after. Older entries vary (some have no Lesson, one has a blank line after the heading, `process` entries sometimes say `Pattern:`); the tool always writes the form above.
-- File header (do not touch): `# Mistakes`, then a paragraph, then `Categories: **agent** ..., **sheldon** ..., **process** ...`.
-
-**In the same change:**
-1. `skills/wrap/SKILL.md` step 6a: replace the format description and example with "run `log_mistake.py` with these arguments, one call; never read or edit the file". Keep the category definitions and the "skip silently if nothing went wrong" sentence.
-2. `rules/CLAUDE.md`, the `MISTAKES.md` bullet: say to log with the tool the moment a mistake is caught, and that no agent reads the file to learn the format.
-3. Rebuild the Cursor rule (`tools/build_cursor.py`, `cairn.mdc`) and check `test_cursor_build.py`. Grep `skills/next/SKILL.md` and both `references/incidents.md` for any other place that sends an agent to open the file for its format.
-4. Incident row: the write-block swap left Edit unable to write the file; the tool is the fix.
-5. `test_log_mistake.py`, in a temp dir, never the real file: fresh file; existing file (new entry lands above the previous top entry, the rest byte-identical); missing file; bad `--who`; `CLAUDE_CONFIG_DIR` override; a Windows path.
-
-**Tie to B138:** the guard must not ask for this tool. The tool writes through Python, so the command text is `python3 .../log_mistake.py ...` with no outside path in a write position, and no exemption is needed; B138's tests should prove that. The tool is useful without B138, because it removes the read.
-
-**Verified vs not:** the file's top entries and wrap step 6a were read 2026-11-27. Nothing was built or run. Not checked: whether any other plugin or skill also writes the file.
-
 ## B130. No notion of a work package: related items scatter, and the refill picks unrelated work before the package is closed
 `Opus` · effort `high` · `HITL/Plan` · added `2026-11-05` · issue `#153`
 Reported 2026-11-05 by the user, about the previous week: when several related tasks went into the backlog, the agent and cairn steered him to unrelated items instead of closing off the one work package. Cause, as far as the mechanism goes: `BACKLOG.md` is unordered by design, the Queue is capped at 5, and the wrap's refill chooses by judgement with nothing that says "these belong together, finish them first". The case that raised it: a pentest remediation (one external deadline, a retest window, many findings).
@@ -178,27 +144,6 @@ value inside one shell, or something stamped under ids that shell never reported
 **Cannot be done:** stamping a baseline late — it hashes current files as "session start" and turns
 an honest "cannot tell" into a false `skipped` or a false `NOT DUE`.
 **Related:** B10, B6 (`/clear` gives a new id and no stamp — the same mechanism, a different trigger).
-
-## B12. `sync_backlog.py` silently DROPS a fields-line token it cannot parse, and reports success
-`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-09` · issue `#10` · closed `2026-11-29`
-Was `agent-reentry` B141 (migrated 2026-09-23). **Caused real data loss, invisibly.** Four new items
-were written with ASCII hyphens as field separators instead of the middot `·` the parser splits on.
-The sync rewrote the file, could not see `AFK/Auto`/`HITL/Auto` as a field, and emitted a canonical
-fields line **without it** — then printed `8 change(s)` and exited 0.
-
-Before: `` `Sonnet 5` - effort `medium` - `AFK/Auto` - added `2026-09-09` ``
-After:  `` `Sonnet 5` · effort `medium` · added `2026-09-09` · issue `#131` ``
-
-v1.68.1 (#143, B102) keeps a segment the parser has no field for when the separator is the middot. A hyphen-separated line, and a token mixed into a segment that also holds a known field, are still dropped. That is this item.
-
-Attendance/mode is required on every item; an item without it reads as unclassified and the next
-wrap cannot know a value was ever there. **The tool already has the right pattern and does not apply
-it here:** an unparseable item HEADING gets `backlog sync REFUSED`, no host call, nothing touched
-(added after 13 headings / 206 lines came one write from being lost in another repo, 2026-09-03). A
-fields line gets best-effort parse and silent normalisation.
-**Fix: normalise on READ, refuse on LOSS.** Accept `-`, `—` and `·` when parsing; before writing,
-compare tokens to be emitted against tokens read, and if a recognised field would disappear, refuse
-and name the item. A rewrite that loses a field must never be reported as a change count.
 
 ## B20. The disclosure checker cannot see gitignored files, and every `.pyc` embeds the username
 `Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-09` · issue `#18`
