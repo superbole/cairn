@@ -13,15 +13,19 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 
 ## Queue
 
-1. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
+1. **The shell-write guard denies on unattended runs instead of asking** — Opus · high · HITL/Plan
+   Brief: [briefs/unattended-write-guard-deny.md](briefs/unattended-write-guard-deny.md) (`BACKLOG.md` B163)
+   First because it is live: NB5 has the write block on, and an `ask` there stalls the AFK and Monday tasks (D68). Stops at the plan for the detection rule.
+
+2. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B87
    Do B103 in the same plan: when origin was rewritten, the banner must say reset, not pull. An item that exists only on origin is declined until he pulls (D46).
 
-2. **Third-party text reaches session context unmarked** — Opus · high · HITL/Auto
+3. **Third-party text reaches session context unmarked** — Opus · high · HITL/Auto
    Brief: [briefs/untrusted-text-boundary.md](briefs/untrusted-text-boundary.md)
    Backlog B27. Live because this repo is public. v1.76.0 adds PR titles as one more route.
 
-3. **Make the wrap receipt measurable in Cursor via `CURSOR_CONVERSATION_ID`** — Opus · high · HITL/Plan
+4. **Make the wrap receipt measurable in Cursor via `CURSOR_CONVERSATION_ID`** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B83
    The probe passed: the per-chat id is in the agent shell. Stops at the plan for how the receipt adopts it. Never stamp a baseline late (B11, B72).
 
@@ -30,8 +34,6 @@ The full ranking behind this order, and what comes next, is [docs/backlog-triage
 ## Decisions
 
 **D66. Answer the open questions in the 10 groomed briefs (B11, B31, B32, B33, B34, B36, B38, B40, B45, B52)** — answer: `here` · added `2026-11-29` · → `docs/backlog-triage.md` (P3), each brief at `docs/briefs/Bn-afk-ready.md`
-
-**D68. On an unattended run, should the shell-write guard (v1.74.0) still `ask`, or `deny` instead?** — answer: `here` · added `2026-11-29` · → `BACKLOG.md` B138
 
 ## Watching
 

@@ -3,6 +3,10 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-29 — D68 answered: the shell-write guard denies on unattended runs (no code yet)
+
+**D68 answered** (on NB5): `deny` with a reason when nobody is there, `ask` when he is, and `ask` when the run can't be classified. Today's `ask` stalls an unattended run, and NB5 has the write block on while it runs the AFK and Monday tasks. Rationale in `docs/decisions.md` D68. Filed as **B163** with [briefs/unattended-write-guard-deny.md](briefs/unattended-write-guard-deny.md), now Queue item 1. The attended/unattended signal does not exist yet and is the plan's open part.
+
 ## 2026-11-29 — v1.79.0: intake, so every backlog item is tiered, deduped and routed when it arrives (B100, B92)
 
 **B100 closed. B92 closed** (its fix shape is part 2). Merged as #211; booked on NB5 by "do 0": the sweep removed 27 merged local `afk/` branches, and kept `afk/2026-11-28-01-B139-log-mistake-tool` (#203 merged) and `wip/afk-review-170-8fba3f8` (#170 merged) for his yes, since a squash merge cannot be proven landed. Planned in [briefs/intake-on-arrival.md](briefs/intake-on-arrival.md); he approved the plan and it was built here. Why: 16 of the 17 untiered items the 2026-11-28 triage found came in through `sync_backlog --pull` and nothing ever surfaced them.

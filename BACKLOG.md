@@ -1,5 +1,5 @@
 # BACKLOG — cairn
-<!-- next-id: 162 -->
+<!-- next-id: 163 -->
 
 Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —
 the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.
@@ -7,6 +7,10 @@ the ordering that matters lives in the Queue, which is capped at 5 and refilled 
 Items marked `queued` are on the Queue right now and stay listed here until the work lands.
 Where the repo has GitHub Issues, `tools/sync_backlog.py` mirrors this file to them; the
 file is the writer and Issues is the copy that survives a lost machine.
+
+## B163. The shell-write guard denies on unattended runs instead of asking (D68)
+`Opus` · effort `high` · `HITL/Plan` · added `2026-11-29` · queued
+Brief: [briefs/unattended-write-guard-deny.md](briefs/unattended-write-guard-deny.md). D68 was answered on 2026-11-29: `deny` with a reason when nobody is there, `ask` when he is, and `ask` when the run can't be classified. Today an `ask` from `shell_write_guard.py` (B138, D67) stalls an unattended run with no reason given, and a stalled run blocks its scheduled task (W11: 20h). NB5 has the write block on and runs the AFK and Monday tasks, so this is live there. The open part is the attended/unattended signal: nothing in the plugin detects it today (no `is_unattended`/`is_scheduled` helper, searched 2026-11-29). Stops at the plan for the detection rule.
 
 ## B159. The wrap's own later commits land after `.last_wrap`, so a clean wrap can still count as unwrapped
 `Opus` · effort `high` · `HITL/Plan` · added `2026-11-29` · issue `#207`
