@@ -15,7 +15,7 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 
 1. **Intake: every item is tiered, deduped and routed when it arrives** — Opus · high · HITL/Auto
    Brief: [briefs/intake-on-arrival.md](briefs/intake-on-arrival.md) (`BACKLOG.md` B100)
-   Plan approved 2026-11-29; build it. Review and merge PR #205 (B12) first, since both touch `backlog_file.py` and `sync_backlog.py`. Stops at his review of the PR.
+   Plan approved 2026-11-29; build it on main (B12 is merged). Its decision rows are D82 onwards, since D80 and D81 went to B12 and B139. Stops at his review of the PR.
 
 2. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B87

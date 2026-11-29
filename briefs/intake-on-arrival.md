@@ -74,9 +74,9 @@ D4 and D5 apply: a rule on its own has failed before. So every part below is bac
 - **Docs:**
   - `docs/file-formats.md`: the untriaged definition.
   - `docs/decisions.md`:
-    - D80: untriaged is worked out from the fields; a flag was rejected.
-    - D81: warn on similarity, don't hold.
-    - D82: the 30-day split and the receipt counting.
+    - D82: untriaged is worked out from the fields; a flag was rejected.
+    - D83: warn on similarity, don't hold.
+    - D84: the 30-day split and the receipt counting.
   - `CHANGELOG.md` entry.
   - Version **v1.78.0** in `plugin.json`.
 - **`BACKLOG.md`:** close B100 and B92.

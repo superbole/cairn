@@ -3,6 +3,12 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-29 — v1.78.0: a sync never drops a fields-line word, `log_mistake.py`, and main's Linux CI green again (B12, B139)
+
+**B12 closed** (#205, unattended, reviewed here). A fields line separated by ` - `, ` – ` or ` — ` is read field by field, and text glued to a known field is kept as its own segment. A sync, or any `write()`, refuses before any host call when a rewrite would still drop a word, and names the item and the words (D80). `force=True` remains the escape hatch. Checked on review: `lossy_fields()` on the real `BACKLOG.md` finds nothing, and the branch's `--dry-run` showed no changes.
+**B139 closed** (#203, unattended, reviewed here). `tools/log_mistake.py` adds one entry to the top of `MISTAKES.md` in a single call, so no agent reads the file to learn its format. Wrap step 6a and the rules call it. Categories come from the file's own `Categories:` paragraph (D81). The scheduled review's open finding was checked: `run.sh` accepts `tools/…`, and a real call wrote a correct entry.
+- **Main's ubuntu CI had been red since v1.74.0** (`ef380f5`). It was the test, not the hook: `test_shell_write_guard.py` built its "outside" folder under `/tmp`, which the guard always allows. It now uses `$HOME` off Windows. Its PowerShell cases also use `/` there, because on Linux `proj\x.txt` is a file beside the project. Passes under WSL and on Windows (`cb1d3ef`). #203 picked the red up from an "Update branch" merge. That merge also left `cairn.mdc` stale, and it was rebuilt.
+
 ## 2026-11-29 — v1.77.0: team install for Claude Code colleagues, and true silence in unopted repos (B86)
 
 **B86 closed.** Planned from [briefs/claude-team-install.md](briefs/claude-team-install.md). He approved the plan and it was built here.

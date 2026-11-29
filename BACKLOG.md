@@ -21,7 +21,7 @@ Found while building B138. The hooks docs (code.claude.com/docs/en/hooks, read 2
 Ids from the old `agent-reentry` numbering still sit in this repo and now name other items. "B38" in `plugins/cairn/hooks/issue_host.py` (lines 206, 244, 260) and `plugins/cairn/tools/check_install.py` (line 207) means the old gh-not-on-PATH fix, not this repo's B38 (evening wrap driver). "B62" in `plugins/cairn/hooks/wrap_receipt.py` (lines 35-36) and `plugins/cairn/skills/wrap/references/incidents.md`, and "B63" in `docs/decisions.md` D33 (also `check_install.py` lines 78, 371, 374), likewise. Fix: qualify each as `agent-reentry Bn` or repoint it. Also: the user category is called `yours` in `docs/file-formats.md` (line 191) but `user` everywhere else; pick one. Found by the 2026-11-28 batch review.
 
 ## B139. `log_mistake`: a tool that prepends one entry to `~/.claude/MISTAKES.md`, so no agent reads the file to learn its format
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-27` · issue `#192`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-27` · issue `#192` · closed `2026-11-29`
 Raised 2026-11-27 by the session that swapped Sheldon's read block for a write block (see B138). Agents keep running `head -30 ~/.claude/MISTAKES.md` before adding an entry, to see the format and to put the entry at the top. That costs tokens every time and, under a read block, a permission prompt that holds the task up (his words that day: a permission that waits for him "can hold a task up"). With the write block the Edit tool can no longer change `MISTAKES.md` at all (it is outside every working directory, `outsideWritesBlocked`), so wrap step 6a's "append at the TOP" now fails with Edit. A shell write is the only route left.
 
 **Do:** add `plugins/cairn/tools/log_mistake.py`: one call, arguments in, one entry out, the file never read by the agent:
@@ -180,7 +180,7 @@ an honest "cannot tell" into a false `skipped` or a false `NOT DUE`.
 **Related:** B10, B6 (`/clear` gives a new id and no stamp — the same mechanism, a different trigger).
 
 ## B12. `sync_backlog.py` silently DROPS a fields-line token it cannot parse, and reports success
-`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-09` · issue `#10`
+`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-09` · issue `#10` · closed `2026-11-29`
 Was `agent-reentry` B141 (migrated 2026-09-23). **Caused real data loss, invisibly.** Four new items
 were written with ASCII hyphens as field separators instead of the middot `·` the parser splits on.
 The sync rewrote the file, could not see `AFK/Auto`/`HITL/Auto` as a field, and emitted a canonical
