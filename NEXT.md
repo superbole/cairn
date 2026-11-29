@@ -13,9 +13,9 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 
 ## Queue
 
-1. **The open `afk/` PRs in front of him, and the bookkeeping after they merge** — Opus · high · HITL/Plan
-   Brief: `BACKLOG.md` B112 and B157 (B131 merged in)
-   One design: a Queue line and a review page per batch (B112), then the post-merge sweep that runs without being asked (B157). Once built, W6 goes away. Stops at the plan.
+1. **Build it: open PRs at session start, and the bookkeeping and housekeeping after every merge** — Sonnet · medium · HITL/Auto
+   Brief: [briefs/review-and-sweep.md](briefs/review-and-sweep.md)
+   B112 + B157 (B131 folded in), designed 2026-11-29 (D72–D76). Covers every run, not only AFK. Once built, W6 goes away.
 
 2. **Team install for colleagues who use Claude Code only** — Opus · high · HITL/Plan
    Brief: [briefs/claude-team-install.md](briefs/claude-team-install.md)

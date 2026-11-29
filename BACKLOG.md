@@ -1317,7 +1317,8 @@ Candidate signal: the id is at or below origin's highest and absent from origin'
 when the bad heading was already pushed. **Needs B67's decision on what the marker means first.**
 
 ## B112. Put the open `afk/` PRs in front of him: a Queue line at session start and one review page per batch
-`Opus 5` · effort `high` · `HITL/Plan` · added `2026-10-26` · issue `#134` · queued
+`Sonnet` · effort `medium` · `HITL/Auto` · added `2026-10-26` · issue `#134` · queued
+**Designed 2026-11-29 → [briefs/review-and-sweep.md](briefs/review-and-sweep.md)** (D72–D76), together with B157. The build follows the brief.
 Raised 2026-10-26 in the W6 pass. Asked to run three `gh pr merge` commands, he pointed out that this
 merges without anyone reading the PRs, which defeats the review, and that the review should be
 presented to him. Today the only reminder is W6, a dated watch he has to notice, and the review means
@@ -1557,7 +1558,8 @@ B137 AFK run (held commit `9c41cb0`, dossier `cairn-B137-dossier.md` on DeepThou
 alone. Fix: pass `creationflags=NO_WINDOW` like the other hooks. One line.
 
 ## B157. Post-merge bookkeeping and housekeeping run on their own, never on request
-`Opus` · effort `high` · `HITL/Plan` · added `2026-11-28` · issue `#204` · queued
+`Sonnet` · effort `medium` · `HITL/Auto` · added `2026-11-28` · issue `#204` · queued
+**Designed 2026-11-29 → [briefs/review-and-sweep.md](briefs/review-and-sweep.md)** (D72–D76). The build follows the brief; the shape questions below are answered there.
 **His words, 2026-11-28, after merging seven AFK PRs:** "I shouldn't need to ask you to do bookkeeping and housekeeping, this should be built into Cairn and The Work System where appropriate." Today nothing notices that an `afk/` PR was merged. The work happens only when he asks for it, so it gets forgotten. **Evidence:** route-browser B1 was merged 2026-11-24 (#4) and stayed `queued` in its `BACKLOG.md` and `NEXT.md` until 2026-11-28. 13 merged `afk/` branches and 5 worktrees were still on DeepThought. Extends B112 (step 4 says "bookkeeping follows in the same session" but nothing triggers it) and folds in B131 (stale remote branches).
 
 **What the sweep does, per `afk/` PR merged since the last sweep** (all done by hand on 2026-11-28 in `workspace`, see its W16 handover):

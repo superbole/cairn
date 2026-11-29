@@ -3,6 +3,14 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-29 — design: open PRs at session start, bookkeeping and housekeeping after every merge (B112, B157, B131)
+
+No code; Queue item 1 stopped at the plan, as briefed. He approved it here.
+- **[briefs/review-and-sweep.md](briefs/review-and-sweep.md)** is the build: PR state in the existing issue cache, "due" derived from git and CHANGELOG, a `0.` orientation line, a review page per batch, `tools/branch_sweep.py`, and a REQUIRED `branch_sweep` receipt step so a wrap can't finish with a merge unbooked.
+- **His change at review:** it covers every run, not only `afk/` (D75). A child session in its own worktree leaves the shared files to the first wrap after its merge (D76).
+- Decision rows D72–D76. B112 and B157 retiered to `Sonnet · medium · HITL/Auto` and pointed at the brief. Queue item 1 is now the build.
+- Re-checked live: #205 (B12) can be merged; #203 (B139) became CONFLICTING after v1.74/v1.75 and needs a rebase. W6 (due 11-30) still covers both by hand.
+
 ## 2026-11-29 — v1.75.0: "did not finish cleanly" stops firing on work that was finished (B122, B140, B6)
 
 - **B122 (B3 merged in):** `reentry_state.unwrapped_commits()` counts only commits the HEAD reflog records as made in this checkout. Commits pulled from the other machine no longer count. When it cannot see (no reflog, or the marker is older than the 500-entry scan), it falls back to the old raw count. One function, so the orientation box, the Stop warning and `last_exit.json` all changed. `AUTHORED_HERE`/`_authored_here()`/`REFLOG_SCAN` moved from `wrap_receipt.py` so both use one rule. D69.
