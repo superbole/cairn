@@ -764,5 +764,32 @@ check("with only the one real bullet counted",
       "1 un-triaged bullet(s)" in st13d["inbox"]["detail"])
 
 
+print("\n14. branch_sweep (B157): read from the PR cache; a cache error is n/a, never UNKNOWN")
+r14 = new_repo("sweep")
+wrap_receipt.stamp_baseline(r14)
+
+
+def sweep_step(cached):
+    (wrap_receipt.state_dir(r14) / "issues.json").write_text(json.dumps(cached), encoding="utf-8")
+    return wrap_receipt.steps(r14, wrap_receipt.baseline(r14))["branch_sweep"]
+
+
+merged14 = {"number": 7, "state": "MERGED", "mergedAt": "2027-01-01T00:00:00Z",
+            "headRefName": "x", "headRefOid": "0" * 40}
+check("it is REQUIRED", "branch_sweep" in wrap_receipt.REQUIRED)
+check("no PR list (not GitHub) is n/a", sweep_step({"prs": None})["state"], "n/a")
+check("nothing merged is n/a", sweep_step({"prs": []})["state"], "n/a")
+errored = sweep_step({"prs": [merged14], "prs_error": "gh offline"})
+check("a cache error is n/a", errored["state"], "n/a")
+check("with the error in the detail", "gh offline" in errored["detail"])
+unbooked = sweep_step({"prs": [merged14]})
+check("an unbooked merge is skipped", unbooked["state"], "skipped")
+check("and named", "#7" in unbooked["detail"])
+do_wrap(r14)
+(r14 / "CHANGELOG.md").write_text("# CHANGELOG\n\n## 2027-01-02\n\n#7\n", encoding="utf-8")
+commit(r14, "book")
+check("booked this session is ran", sweep_step({"prs": [merged14]})["state"], "ran")
+
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)

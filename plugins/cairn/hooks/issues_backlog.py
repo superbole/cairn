@@ -265,7 +265,7 @@ def _write(path: Path, payload: dict) -> None:
         pass
 
 
-def _write_error(path: Path, reason: str) -> None:
+def _write_error(path: Path, reason: str, extra: dict | None = None) -> None:
     """Record a failed refresh WITHOUT destroying a good cache.
 
     The refresh runs unattended in a detached child, and on any machine where it cannot
@@ -275,7 +275,7 @@ def _write_error(path: Path, reason: str) -> None:
     why the refresh failed, and leave `at` pointing at when the data was actually fetched.
     """
     prev = _load(path) or {}
-    prev.update({"error": reason, "error_at": int(time.time())})
+    prev.update({"error": reason, "error_at": int(time.time()), **(extra or {})})
     _write(path, prev)
 
 
@@ -338,8 +338,10 @@ def refresh(root: Path, report: bool = False) -> str:
         return "no writable state directory — issues cache not refreshed"
     cache_path, _ = paths
 
+    pr_state: dict = {}          # D73: PRs share this cache; neither list's failure fails the other
+
     def _fail(reason: str) -> str:
-        _write_error(cache_path, reason)
+        _write_error(cache_path, reason, pr_state or {"prs_error": reason})
         return f"issues cache NOT refreshed ({reason}) — the last good listing is kept"
 
     if issue_host is None:
@@ -347,6 +349,12 @@ def refresh(root: Path, report: bool = False) -> str:
     host, err = issue_host.detect(root)
     if host is None:
         return _fail(err)
+    prs, err = host.prs()
+    if prs is None and err:
+        prev = _load(cache_path) or {}                    # keep the last good PR list
+        pr_state = {"prs": prev.get("prs"), "prs_error": err}
+    else:
+        pr_state = {"prs": prs, "prs_error": ""}
     slug, owner, err = host.repo()
     if not slug:
         return _fail(err)
@@ -354,7 +362,7 @@ def refresh(root: Path, report: bool = False) -> str:
     if issues is None:
         return _fail(err)
 
-    _write(cache_path, _build(slug, owner, issues, host.name))
+    _write(cache_path, {**_build(slug, owner, issues, host.name), **pr_state})
     return (f"issues cache refreshed from {slug} ({host.name}): "
             f"{len(issues)} open issue(s)")
 
@@ -430,6 +438,8 @@ def ingest(root: Path, repo: str, owner: str, payload: str, kind: str = "") -> s
     if issues is None:
         return f"{err} — backlog cache not updated"
     data = _build(repo, owner, issues, (kind or "").title())
+    prev = _load(paths[0]) or {}                         # --ingest carries no PRs
+    data.update({k: prev[k] for k in ("prs", "prs_error") if k in prev})
     _write(paths[0], data)
     return f"backlog cache updated: {len(data['issues'])} open issue(s)" + (f" on {repo}" if repo else "")
 

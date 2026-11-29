@@ -13,25 +13,25 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 
 ## Queue
 
-1. **Team install for colleagues who use Claude Code only** — Opus 5 · high · HITL/Plan
-   Brief: [briefs/claude-team-install.md](briefs/claude-team-install.md)
-   He knows several Claude-Code-only colleagues and no Cursor-only ones (2026-09-28), so this replaced B81, which stays in the backlog. Stops at the plan. Backlog B86. The item that serves the aim.
+1. **Intake: every item is tiered, deduped and routed when it arrives** — Opus · high · HITL/Auto
+   Brief: [briefs/intake-on-arrival.md](briefs/intake-on-arrival.md) (`BACKLOG.md` B100)
+   Plan approved 2026-11-29; build it. Review and merge PR #205 (B12) first, since both touch `backlog_file.py` and `sync_backlog.py`. Stops at his review of the PR.
 
-2. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus 5 · high · HITL/Plan
+2. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B87
-   Found 2026-09-28: 50 behind, and the orientation printed a stale queue under the warning. Agreed in chat. An item that exists only on origin is declined until he pulls (D46). Do B103 in the same plan: when origin was rewritten, the banner must say reset, not pull.
+   Do B103 in the same plan: when origin was rewritten, the banner must say reset, not pull. An item that exists only on origin is declined until he pulls (D46).
 
-3. **Repo-acting tools must act on the repo they are run in, not the session's stamped project** — Opus 5 · high · AFK/Auto
-   Brief: [briefs/sync-backlog-target-repo.md](briefs/sync-backlog-target-repo.md)
-   Pulled at the 2026-10-01 wrap to refill the Queue: run from a sibling repo, `sync_backlog.py` silently syncs the wrong backlog. Commits locally and stops before the push. Backlog B98.
+3. **Third-party text reaches session context unmarked** — Opus · high · HITL/Auto
+   Brief: [briefs/untrusted-text-boundary.md](briefs/untrusted-text-boundary.md)
+   Backlog B27. Live because this repo is public. v1.76.0 adds PR titles as one more route.
 
-4. **Put the open `afk/` PRs in front of him: a Queue line at session start and one review page per batch** — Opus 5 · high · HITL/Plan
-   Brief: `BACKLOG.md` B112
-   Raised 2026-10-26: merging three PRs by command skips the review, and the review should be presented to him. Agreed direction in the entry; stops at the plan. Once built, W6 shrinks to the bookkeeping.
+The full ranking behind this order, and what comes next, is [docs/backlog-triage.md](docs/backlog-triage.md) (2026-11-28).
 
-5. **Key the wrap baseline on Cursor's conversation id** — Opus 5 · high · HITL/Plan
-   Brief: `BACKLOG.md` B83
-   The agent shell has `CURSOR_CONVERSATION_ID` (measured 2026-11-02). Stops at the plan for how the receipt adopts it. Two chats in one project must not share a baseline.
+## Decisions
+
+**D66. Answer the open questions in the 10 groomed briefs (B11, B31, B32, B33, B34, B36, B38, B40, B45, B52)** — answer: `here` · added `2026-11-29` · → `docs/backlog-triage.md` (P3), each brief at `docs/briefs/Bn-afk-ready.md`
+
+**D68. On an unattended run, should the shell-write guard (v1.74.0) still `ask`, or `deny` instead?** — answer: `here` · added `2026-11-29` · → `BACKLOG.md` B138
 
 ## Watching
 
@@ -43,15 +43,7 @@ record is the one thing in a repo that cannot be re-derived from the repo.
 The real dogfooding test, and no current machine can run it — every one has had the private repo, so
 all could pass while a stranger fails. When it fires, check: does the orientation print, does
 `install_rules` write the managed block, and does the plugin stay silent in a project with no `NEXT.md`.
-
-**W6. Review and merge the weekend's `afk/` PRs, then do the bookkeeping** — `Opus 5` · effort `high` · `HITL/Auto` · added `2026-09-26` · check after `2026-11-16`
-The weekend-burn tasks (`cairn-afk-fri`, `cairn-afk-firing`, `cairn-afk-sun`, Fri 21:00 to Sun 15:00 on NB5) leave PRs on `superbole/cairn`, each with a `Scheduled review`
-comment (D49). Every PR up to 2026-11-09 is merged and its bookkeeping done (the version is B129). Open on 2026-11-15: #170, #172 to #176 (weekend burn), and #177 (B85), #178 (B8), #179 (B21) from an attended-start batch; #179 changed five older test fixtures, read that first. For each new one: read the
-dossier against its diff (`docs/running-a-batch.md`, "The review surface"). Present it to him so he can decide and press
-Squash and merge himself (`gh pr merge` is denied, D39). On 2026-10-26 a review with Cursor caught two bugs the scheduled
-reviews missed, so an outside review is worth it. Then one bookkeeping pass: CHANGELOG, version bump, `BACKLOG.md` closes,
-decision rows, the Queue, and `tools/sync_backlog.py`. Re-date this to the next Monday each time. B112 (Queue 4) replaces
-the reminder half of this watch once it is built.
+The silence check has a test since v1.77.0 (`test_empty_queue_diverged.py` case 5). A colleague following the README's "For a team" snippet is the likely way this fires.
 
 **W11. The `claude-inbox-check` task runs cleanly and doesn't fake an unfinished session** — `Opus 5` · effort `high` · `HITL/Auto` · added `2026-10-03` · check after `2026-10-04`
 Created 2026-10-03 from `superbole/claude-inbox` #3: every 30 min, in this checkout, it acts on issues whose
@@ -69,6 +61,20 @@ and `ask` rules keep Edit/Write there behind a prompt. Not yet seen working: the
 Check that a run started after 13:44 reads the AFK prompt without prompting. Also found: the stalled 2026-10-03 17:31 run
 held the task for 20h, with no runs at all until 2026-10-04 13:41. One stalled run blocks every later run.
 2026-11-07: the project-level `additionalDirectories` did not reach scheduled sessions; the folder is now in the user-level `~/.claude/settings.json` too, and a scheduled run read the AFK prompt after that.
+**2026-11-29, from DeepThought:** `claude-inbox-check` is not registered on this machine (`list_scheduled_tasks`), so this cannot be checked here. Check it on the machine that runs it. Per his profile, a check gated on another machine belongs in that machine's `workspace` hub, so move it there when it is next checked.
+Part (2) is settled by design since v1.75.0: a quiet run makes no commit, and the count is now only this checkout's own commits (D69). Only part (1) still needs checking.
+
+**W13. No new commit carries the work email (B105's prevent half)** — `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · check after `2026-12-03`
+He switched on GitHub's "Block command line pushes that expose my email" on 2026-11-29, after 8 of the last 30 commits on `main` (2026-11-27 and 2026-11-28) carried the work address. Check: `git fetch`, then list the author and committer emails of every commit on `origin/main` and `origin/afk/*` since 2026-11-29, printing only the domain. All noreply means the prevent half of B105 is done: say so in B105 and leave the history-rewrite half there (HITL, force-push, his call). Any work address means a push got through the block. Name the commit and the machine it came from (the subject usually says), and tell him which machine still needs `git config --global user.email` set to the noreply address.
+
+**W14. The shell-write guard asks for real in a fresh session** — `Sonnet` · effort `medium` · `HITL/Auto` · added `2026-11-29` · check after `the push of v1.74.0 has landed and the plugin has updated to it`
+B138's last step, not runnable when it was built: v1.74.0 was not installed, and the guard is silent without the write block. Check: put `{"blockWritesOutsideWorkingDirectories": true}` in this repo's `.claude/settings.local.json` (a machine that has it in `~/.claude/settings.json` already needs nothing), then in a fresh session here `echo hi > ~/Projects/octopod/x.txt` must bring up a permission prompt naming `>` and the target (decline it), and `head ~/Projects/octopod/x.txt` must run with no prompt. If the prompt does not appear, confirm `hooks.json` in the installed copy names `shell_write_guard.py`, and feed the payload to the hook by hand, as the 2026-11-29 CHANGELOG entry did. Delete `x.txt` if anything created it, and the local settings file if you added it.
+
+**W15. A pull of the other laptop's work no longer raises "did not finish cleanly"** — `Sonnet` · effort `medium` · `HITL/Auto` · added `2026-11-29` · check after `the first session start on v1.75.0 that follows a pull of another machine's commits`
+v1.75.0 (B122, D69) counts only this checkout's own commits. Check: the orientation shows no "N commits since the last wrap" for the pulled commits. Compare with `git log --format='%h %an %s' $(cut -d' ' -f1 .claude/.last_wrap)..HEAD` and the HEAD reflog. A box that is still there should hold only this machine's own commits; if those are a wrap's trailing sync or `NEXT.md` commits, that is B159, not a regression. If it holds up, ask him whether to delete the "did not finish cleanly: N commits since the last wrap" bullet from his profile (in `cairn-private`, outside this repo). The bullet itself says to delete it once B122 is fixed. Don't edit it without his yes.
+
+**W16. The `0.` line and the sweep work on a real merge** — `Sonnet` · effort `medium` · `HITL/Auto` · added `2026-11-29` · check after `the first session start on v1.76.0 here`
+W6's replacement (B112, B157). Check: the orientation shows `0. Review …` while cairn PRs 203 and 205 are open (203 was CONFLICTING on 2026-11-29). "do 0" reviews them on one page and he merges. After a merge, a later session start shows `0. Bookkeeping due`, and the wrap receipt's `branch_sweep` step reads `SKIP` until it is booked. If no `0.` line appears, run `issues_backlog.py --refresh --report` and read `prs_error` in the project's `issues.json`.
 
 ---
 

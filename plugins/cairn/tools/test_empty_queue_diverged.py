@@ -159,5 +159,17 @@ check("the banner still prints with a real queue present (pre-existing path, unc
       "BEHIND origin" in done4.stdout, True)
 check("and the queue itself still renders", "Something to do" in done4.stdout, True)
 
+print("\n5. NO NEXT.md at all, behind origin -- silent (B86: the B71 fix keyed on the empty Queue, "
+      "which a project that never opted in also has, so every repo got the banner and a fetch)")
+
+no_next = make_clone(tmp, origin, "no_next")   # the fixtures never commit NEXT.md, so none here
+pusher5 = make_clone(tmp, origin, "_pusher5")
+commit_and_push(pusher5, "fourth.txt")  # origin moves on, so `no_next` is genuinely behind
+
+done5 = run_hook(no_next)
+check("exits 0", done5.returncode, 0)
+check("nothing at all is printed -- a project that never opted in stays silent",
+      done5.stdout.strip(), "")
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)

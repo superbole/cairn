@@ -3,6 +3,70 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-11-29 — v1.77.0: team install for Claude Code colleagues, and true silence in unopted repos (B86)
+
+**B86 closed.** Planned from [briefs/claude-team-install.md](briefs/claude-team-install.md). He approved the plan and it was built here.
+- **README "For a team":** a `~/.claude/settings.json` snippet (marketplace with `autoUpdate`, plus `enabledPlugins`) each colleague pastes, or managed settings an Owner pushes (D78). A project `.claude/settings.json` was rejected: the docs say it doesn't install. Checked against code.claude.com `plugins/org.md`, `install.md` and `loading.md` this session.
+- **Bug fixed:** the session-start `git fetch` and divergence banner ran in every git repo, including those with no `NEXT.md`, as a RELAY FIRST box whenever the repo was ahead, behind or offline. Cause: B71's empty-Queue fix keyed on the queue lines, which are empty with no file too. It now runs only where `NEXT.md` exists (D79). The new case 5 in `test_empty_queue_diverged.py` failed before the fix and passes after. The README network row now names the fetch.
+- **Windows with no Python:** the Store stubs answered `command -v`, so a colleague saw "Python was not found" instead of cairn's own message. `run.sh` now runs a `WindowsApps` candidate once, for the orientation only, and skips it if it fails. A real `py` lives in `WindowsApps` on DeepThought (Python install manager), which is why the path alone decides nothing. Five new cases in `test_hook_launcher.py`.
+- **Desktop Chat and Cowork (his question):** plugin hooks don't run in Chat, and Cowork is untested. Filed as B160. Filed B161 (does the profile-template nudge repeat every session?) from the first-run trace.
+- Full suite 46/47. `test_issue_host.py` fails because there's no `glab` here; it fails the same on a clean `HEAD`. Filed B162: the test needs both `gh` and `glab`, but the README says both are optional.
+- Not verified: a real colleague's first install (W4).
+
+## 2026-11-29 — v1.76.0: open PRs at session start, bookkeeping and housekeeping after every merge (B112, B157)
+
+**B112 closed. B157 closed** (B131 was already folded in). Built from [briefs/review-and-sweep.md](briefs/review-and-sweep.md).
+- New `hooks/prs.py` (open and due, derived), `tools/branch_sweep.py` (dry run until `--apply`), a `0.` orientation line in the RELAY FIRST tier, "do 0" (`skills/next/references/pr-review.md`), wrap step 1b, and a REQUIRED `branch_sweep` receipt step. PR state rides in the issue cache (D73).
+- **The brief's booked rule was wrong, and he took the fix** (D77): the design entry below already names the two open PRs, so "any mention" would never have flagged them.
+- Live: after a cache refresh the orientation showed 2 open PRs, one CONFLICTING; the sweep dry run listed nothing due. `--apply` has only run in the test repo.
+- Full suite 45/47: `test_issue_host.py` (no `glab` here, as on main) and `test_payload_clean.py`, which caught two private project names in D74/D75. Reworded, and it passes. `test_prs.py` and `test_wrap_receipt.py` pass after the D77 change.
+- On his yes, deleted the 4 merged Cursor cloud branches on origin (PRs 115, 120, 123, 124). W6 removed: the `0.` line replaces it.
+- Not done: the skill changes have no evals to run (B155). GitLab MRs and AFK firings doing their own cleanup stay out of scope.
+
+## 2026-11-29 — design: open PRs at session start, bookkeeping and housekeeping after every merge (B112, B157, B131)
+
+No code; Queue item 1 stopped at the plan, as briefed. He approved it here.
+- **[briefs/review-and-sweep.md](briefs/review-and-sweep.md)** is the build: PR state in the existing issue cache, "due" derived from git and CHANGELOG, a `0.` orientation line, a review page per batch, `tools/branch_sweep.py`, and a REQUIRED `branch_sweep` receipt step so a wrap can't finish with a merge unbooked.
+- **His change at review:** it covers every run, not only `afk/` (D75). A child session in its own worktree leaves the shared files to the first wrap after its merge (D76).
+- Decision rows D72–D76. B112 and B157 retiered to `Sonnet · medium · HITL/Auto` and pointed at the brief. Queue item 1 is now the build.
+- Re-checked live: #205 (B12) can be merged; #203 (B139) became CONFLICTING after v1.74/v1.75 and needs a rebase. W6 (due 11-30) still covers both by hand.
+
+## 2026-11-29 — v1.75.0: "did not finish cleanly" stops firing on work that was finished (B122, B140, B6)
+
+- **B122 (B3 merged in):** `reentry_state.unwrapped_commits()` counts only commits the HEAD reflog records as made in this checkout. Commits pulled from the other machine no longer count. When it cannot see (no reflog, or the marker is older than the 500-entry scan), it falls back to the old raw count. One function, so the orientation box, the Stop warning and `last_exit.json` all changed. `AUTHORED_HERE`/`_authored_here()`/`REFLOG_SCAN` moved from `wrap_receipt.py` so both use one rule. D69.
+- **B140:** a `NOT DUE` receipt is a clean finish in `orientation_line()`, like `SET`. D70.
+- **B6, the half you see:** an `UNKNOWN` receipt and the "HEAD arrived by a pull" line no longer open the box. They print as one plain line and don't trigger RELAY FIRST (`orientation_line(with_level=True)`). The wrap skill no longer says `/clear` keeps the session's identity. **The baseline half moved into B11** (D71): a stamp at `/clear` is a late stamp, and no `/clear` transcript exists here to measure lineage from.
+- **Real repos, read-only, old count → new:** `home-assistant-config` 46 → 28, `tv-photo-rotator` 12 → 6, `power-roller` 4 → 3. Every dropped commit was a pulled PR merge. Most of what is left is the wrap's own commits landing after `.last_wrap`, filed as B159.
+- New `test_unwrapped_commits.py`: 22 checks, all pass. Full suite 44/46. The two failures: `test_issue_host.py` (no `glab` on DeepThought, as on main) and `test_payload_clean.py`, which caught machine names in my new text; fixed and re-run clean.
+- Not done: the wrap skill has no evals to run (B155). The "did not finish cleanly" bullet in his profile (in `cairn-private`) waits for his yes once v1.75.0 is installed.
+
+## 2026-11-29 — v1.74.0: a guard on shell writes outside the session's folders (B138)
+
+- New `hooks/shell_write_guard.py`, `PreToolUse` on `Bash|PowerShell`, also wired to Cursor's `beforeShellExecution`. It answers `ask` (never `deny`) when an outside path literally sits as a write target: redirects, `tee`, `dd of=`, `cp`/`mv`/`rm`/`mkdir`/`touch`/`ln`/`install`/`chmod`/`truncate`, `sed -i`/`perl -i`, `rsync`/`robocopy` destinations, git write verbs via `-C`/`--git-dir`/`--work-tree`/`cd`, the PowerShell file cmdlets and aliases, `[IO.File]::Write*`, Python/Node write calls on a path literal, and one level inside `wsl`, `sh -c` and `powershell -Command`. Hidden targets (`$dest`, `$(...)`, `xargs`) stay silent. Rules and rejected options are in D67.
+- **Off unless `blockWritesOutsideWorkingDirectories: true` is in a settings layer**, decided on his behalf: the guard completes that block for the shell, and an install without the block gains no prompts. DeepThought has no block, so nothing changes here until he sets it.
+- Exempt: `~/.claude/MISTAKES.md*`, `CREDENTIALS.md*` (the `.tmp` prepend-and-move needs the sibling until B139's tool lands; its command text needs no exemption, which is tested), and Claude Code's `<config>/projects/*/memory/`. The payload carries `cwd` and `scratchpad_dir` but no added directories, so those are read from user, project and local settings; `--add-dir` folders are invisible to it.
+- **Measured over every Bash/PowerShell call in DeepThought's local transcripts:** 26,075 calls (373 transcripts, all projects). First pass: 1,286 asks, almost all two bugs (the plain `git commit` in its own folder, and `/dev/null` after a hidden `cd`), plus 26 auto-memory writes. Final: **187 asks (0.7%), every one a real outside write**, read group by group. Mostly a worktree session writing into the main checkout or a sibling repo. Two real catches: `cp .env` into another worktree, and `rm -rf ~/.claude/skills/...`.
+- Cost (`measure_hooks.py`, new cases): 89 ms median on the cheap exit, 118 ms when it parses, against 80 to 190 ms for `staged_review_guard`. A `//host/...` target never hits `realpath` (24 s cold, B137).
+- `test_shell_write_guard.py`: 214 checks, all pass. Full suite 44/45; the one failure is `test_issue_host.py` (no `glab` on DeepThought), as on main. The brief's octopod check was run by feeding the hook through `run.sh` (write asks, `head` silent); the fresh-session check is W14, since v1.74.0 is not installed yet.
+- Open for him: D68 (an `ask` stalls an unattended run). Found on the way: B158 (`staged_review_guard` never fires on PowerShell).
+
+## 2026-11-29 — Backlog triage: every item tiered, the Queue re-ranked, 7 items merged or closed
+
+- All 106 items now carry model · effort · attendance. 17 had none. B12, B20 and B35 stage 1 moved to `AFK/Auto` (fix specified, or questions already answered by D59 to D62). GitHub issues match the file 1:1.
+- The ranking (P0 to P4) is in `docs/backlog-triage.md`. New Queue: B138 (deadline Tue 2026-12-01), the false "did not finish cleanly" package (B122, B140, B6), B112 with B157, B86, and B87. B83 went back to the backlog.
+- Merged, with their text copied into the target: B3 → B122, B144 and B147 → B67, B152 → B114, B131 → B157, and B71 part 2 → B99. Closed: B147 (not a bug: the marker holds the highest id spent), B135 (ai-coach's own hook code, now a bullet in its `INBOX.md`), and B129 (its last step done here: `README.md`'s `check_install.py` commands say `python3`, or `py -3` on Windows). B116 (duplicate of B114, #137 already closed) removed.
+- Why the triage was needed, now filed so it is not paid for twice: B100 widened into the intake package. 16 of the 17 untiered items came in through `sync_backlog --pull`, and there were 2 duplicates (one a re-import of the sync's own issue), 1 item in the wrong repo, and 10 briefs waiting on him with nothing surfacing them. The four parts: triage on arrival, search before filing, route on arrival, and a groom with questions writes a Decisions line. Added `NEXT.md` D66 for those 10 briefs.
+- Housekeeping: no stale `afk/` branches, worktrees or stashes. The only `afk/` branch on origin is #203 (B139, open). W6 is refreshed and re-dated to 2026-11-30. W11's `claude-inbox-check` is not registered on DeepThought, so that watch can only be checked on the machine that runs it.
+- He switched on GitHub's email-exposing push block the same day. W13 checks on 2026-12-03 that no new commit carries the work address.
+- Found: B105 is still live. 8 of the last 30 commits carry the work email, so some machine still commits with it. 10 groomed briefs are waiting on his answers, and nothing in `NEXT.md` surfaces them.
+
+## 2026-11-28 — v1.73.0: #201 (B98) and #202 (B137) merged
+
+- Merged #201 (B98): repo-acting tools (`sync_backlog`, `label_backlog`) act on the repo the shell is in, and only a hook stamps the session's root. Run from a sibling repo, `label_backlog` refuses and names `--root`. Decision D65.
+- Merged #202 (B137): the Bash hooks cost less per call on Windows. `staged_review_guard.py` exits before its imports unless the command has `git` plus `add`/`diff`/`commit`, and its git calls pass `CREATE_NO_WINDOW`. `repo_recorder.py` runs async, and its path regex no longer reads `https://host/...` as a UNC share (about 22 s cold). New `tools/measure_hooks.py` (README row).
+- Both were built by the private AFK firings and reviewed in `workspace` W16. #202 was rebased after #201: two different test files shared a name, so B137's is now `test_staged_review_guard_shapes.py`. `run_tests.py` 43/44; the one failure is `test_issue_host.py` (no `glab` on DeepThought), as on main.
+- Closed B98 and B137. B137's entry is corrected: the 209 s SessionStart was ai-coach's hook (ai-coach B367), not cairn's. Follow-up B156 (`archive_guard.py` lacks `CREATE_NO_WINDOW`) is open.
+
 ## 2026-11-28 — v1.72.0: #187, #188, #197 merged, follow-up docs
 
 - Merged: #187 (B7, `issue_host.py` sends the issue body to `gh` on stdin, so a Windows `gh.exe` under WSL works), #188 (B51, `tools/archive_reviews.py` moves accepted review dossiers and repoints every reference; dry run unless `--apply`) and #197 (B141, wrap no-baseline note wording only, no behaviour change).

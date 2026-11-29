@@ -77,6 +77,23 @@ prompts for permission even when every part is read-only). (B8)
      repos to check"* is a real answer and worth one line at the close — say it rather than
      skipping the step silently.
 
+1b. **Book and sweep whatever has merged — before step 2.** A wrap cannot finish with a merged PR
+   unbooked (`branch_sweep` is a REQUIRED receipt step).
+
+   ```bash
+   sh "<root>/hooks/run.sh" tools/branch_sweep.py
+   ```
+
+   - It is a dry run. If it lists anything that owes something or can be removed, run it again with
+     `--apply`, then write the **PROSE HALF** it prints: the CHANGELOG entry (step 2, citing `#n`),
+     the `NEXT.md` lines (step 7) and any decision rows (step 2a). The close marks come first, so
+     the dated entry follows them and the sync (step 8a) does not defer the close.
+   - **"Stays" and "remote branches" are never deleted without their yes.** Report them with a
+     recommendation.
+   - Not GitHub → it says so; one line, carry on.
+   - **A child session in its own worktree skips this whole wrap's shared files** (D76): commit,
+     push the branch or open the PR, report and stop.
+
 2. **`CHANGELOG.md` — the only place session narrative goes.** Append a dated entry at the TOP
    (newest-first), creating the file if absent:
 
@@ -667,7 +684,7 @@ prompts for permission even when every part is read-only). (B8)
      | Next item needs a different model, effort or mode | **New session** — keeps the title truthful, drops context the new item can't use, re-runs the orientation |
      | Different item, same model | **New session**, same reasons minus the switch |
      | Same item, context genuinely filling | Stay here; `/compact` when it gets long |
-     | — | **Avoid `/clear`** — it resets context but keeps the session's identity, so the title then lies about the contents |
+     | — | **Avoid `/clear`** — it resets context under a NEW session id that gets no session-start baseline, so the next wrap reads `CAIRN UNKNOWN` (B6), and the old title then lies about the contents |
 
    **Do NOT paste a ready-to-copy prompt into chat.** Everything it would contain is already on
    disk, and the hook prints the queue before they type anything next session. They removed exactly

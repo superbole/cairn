@@ -787,6 +787,23 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  · … {len(stranded) - 8} more")
         return 0
 
+    # B12, the fields-line twin of the guard above: normalise on read, refuse on loss. A
+    # sync regenerates every fields line from the parse, so a line holding words the parser
+    # cannot place would lose them on the write, and the run would still print a change
+    # count. Four items lost `AFK/Auto` exactly that way (2026-09-09). Refuse before any host
+    # call, name each item and the words, touch nothing.
+    lossy = backlog_file.lossy_fields(root)
+    if lossy:
+        print(f"backlog sync REFUSED: {len(lossy)} fields line(s) in BACKLOG.md hold words "
+              f"a sync would drop when it rewrites the file. Nothing was read or written. "
+              f"Put each one in the `` `Model` · effort `x` · `AFK/Mode` · added `date` `` "
+              f"shape (or ask an agent to), then re-run:")
+        for ln in lossy[:8]:
+            print(f"  · {ln}")
+        if len(lossy) > 8:
+            print(f"  · … {len(lossy) - 8} more")
+        return 0
+
     items = backlog_file.parse(root)
 
     # A WARNING, not a looser `_CLOSED_RE` (B30). An undated `closed` marker parses as

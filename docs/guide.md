@@ -432,6 +432,15 @@ only accepted dossiers (HEAD 0 commits ahead of `origin/main`, or the commits yo
 `--accepted`), reports whatever points at nothing so you can fix it, and leaves the commit to you.
 Read the dry-run list first: 0 ahead of origin alone accepts every committed dossier.
 
+## Open pull requests, and the clean-up after a merge (GitHub)
+
+When a project has open or unbooked pull requests, the session-start orientation puts a `0.` line
+above the queue. "do 0" reviews the open ones on one page; you press merge. It then runs
+`plugins/cairn/tools/branch_sweep.py`, a dry run until `--apply`, which removes the local branches
+and worktrees whose work has provably landed, marks the backlog item closed, and prints the prose
+left to write. It never deletes a remote branch, and anything not provably landed waits for your
+yes. A wrap cannot finish while a merged pull request is unbooked.
+
 ## Syncing the backlog to an issue tracker (optional)
 
 `BACKLOG.md` works with no network, no CLI tool, and no tracker configured — that's the

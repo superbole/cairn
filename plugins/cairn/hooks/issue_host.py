@@ -364,6 +364,11 @@ class IssueHost:
         """`limit=None` means every issue, not the newest N (B82) — page until exhausted."""
         raise NotImplementedError
 
+    def prs(self) -> tuple[list[dict] | None, str]:
+        """`(None, "")` means this backend has no PR list: not an error."""
+        # ponytail: GitHub only; GitLab MRs (`glab mr list`) are the upgrade.
+        return None, ""
+
     def create(self, title: str, body: str, labels: list[str]) -> tuple[int | None, str]:
         raise NotImplementedError
 
@@ -435,6 +440,16 @@ class GitHubHost(IssueHost):
                 "labels": IssueHost._label_names(i.get("labels")),
             })
         return out
+
+    def prs(self):
+        out, err = self._run("pr", "list", "--state", "all", "--limit", "50", "--json",
+                             "number,title,headRefName,headRefOid,state,mergedAt,url,mergeable")
+        if out is None:
+            return None, err
+        try:
+            return json.loads(out), ""
+        except Exception:
+            return None, "could not parse `gh pr list`"
 
     def create(self, title, body, labels):
         args = ["issue", "create", "--title", title, "--body", body]

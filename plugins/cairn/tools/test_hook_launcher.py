@@ -70,12 +70,23 @@ def fake(bindir: Path, name: str):
     os.chmod(bindir / name, 0o755)
 
 
+def store_stub(bindir: Path, name: str):
+    """The Microsoft Store redirector: whatever it is asked, it says so and exits 9009."""
+    (bindir / name).write_bytes((
+        "#!/bin/sh\n"
+        "echo 'Python was not found; run without arguments to install from the Microsoft Store' >&2\n"
+        "exit 9009\n").encode())
+    os.chmod(bindir / name, 0o755)
+
+
 def launch(names, hook="probe.py", args=(), windows=False, stdin="", extra_env=None,
-           plugin_root=str(FAKE_ROOT)):
+           plugin_root=str(FAKE_ROOT), stubs=(), bin_prefix="hook-launcher-bin-"):
     """plugin_root=None is the AGENT's shell, where Claude Code exports no CLAUDE_PLUGIN_ROOT."""
-    bindir = Path(tempfile.mkdtemp(prefix="hook-launcher-bin-"))
+    bindir = Path(tempfile.mkdtemp(prefix=bin_prefix))
     for n in names:
         fake(bindir, n)
+    for n in stubs:
+        store_stub(bindir, n)
     env = {k: v for k, v in os.environ.items()
            if k not in ("OS", "CAIRN_PYTHON", "FAKE_RC", "CLAUDE_PLUGIN_ROOT")}
     env["PATH"] = str(bindir)
@@ -138,6 +149,26 @@ check("Windows: it lists the Windows names it tried", "python, py -3, python3" i
 r, _ = launch(["python3"], hook=None)
 check("no hook name: exit 0 with a usage line", (r.returncode, "needs a hook" in r.stderr),
       (0, True))
+
+print("\n3b. Windows with no real Python: the Store stubs answer `command -v` (B86)")
+WA = "WindowsApps-"                    # the bin dir's path contains WindowsApps, like the real one
+r, _ = launch([], stubs=["python", "python3"], windows=True, hook="session_orientation.py",
+              bin_prefix=WA)
+check("orientation: the stubs are skipped and cairn's own warning prints",
+      "no Python 3 on PATH" in r.stdout and "RELAY FIRST" in r.stdout, True)
+check("orientation: the stub's own error is not what the user gets",
+      "Python was not found" in r.stdout + r.stderr, False)
+r, _ = launch(["py"], stubs=["python"], windows=True, hook="session_orientation.py",
+              bin_prefix=WA)
+check("orientation: a stub `python` falls through to a working `py -3`", interp(r), "py")
+r, _ = launch(["python"], windows=True, hook="session_orientation.py", bin_prefix=WA,
+              stdin='{"source": "startup"}\n')
+check("orientation: a REAL python in WindowsApps (install manager) is still used",
+      interp(r), "python")
+check("orientation: the probe left the SessionStart payload for the real run",
+      '{"source": "startup"}' in r.stdout, True)
+r, _ = launch(["python"], windows=True, hook="item_start.py", bin_prefix=WA)
+check("other hooks: no probe, the first name is exec'd as before", interp(r), "python")
 
 print("\n4. the agent's form (B59): no CLAUDE_PLUGIN_ROOT, and tools/ files too")
 

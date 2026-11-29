@@ -145,6 +145,10 @@ Do not renumber.
 5. **Staleness warning fired?** Say plainly that the last session may have ended without wrapping,
    so the queue could describe work already done. Offer to reconcile it against recent commits.
 
+5a. **A `0.` line above the queue, or "do 0"** — open PRs waiting for review, or merged ones still
+   owing bookkeeping or branch cleanup. Relay it first, as printed. "do 0" → read
+   **`references/pr-review.md`** and follow it: review, then the sweep, then the wrap.
+
 6. **They pick an item ("do 1") → read that item's brief off disk and follow it.** Check the model,
    effort and mode named on the item against this session, **before** starting — they can switch
    (`/model` or the selector; Shift+Tab for the mode), and would rather do that than run a

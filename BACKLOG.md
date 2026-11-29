@@ -1,5 +1,5 @@
 # BACKLOG — cairn
-<!-- next-id: 156 -->
+<!-- next-id: 162 -->
 
 Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —
 the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.
@@ -8,9 +8,13 @@ Items marked `queued` are on the Queue right now and stay listed here until the 
 Where the repo has GitHub Issues, `tools/sync_backlog.py` mirrors this file to them; the
 file is the writer and Issues is the copy that survives a lost machine.
 
-## B140. `wrap_receipt.py` `orientation_line()` reports a legitimate `NOT DUE` wrap as unfinished
-`Opus` · effort `high` · `HITL/Plan` · added `2026-11-28` · issue `#189`
-Found by the B38 brief (docs/briefs/B38-afk-ready.md), confirmed by reading the code, NOT tested. In `plugins/cairn/hooks/wrap_receipt.py` `orientation_line()` (around line 1142), `if state != "SET":` returns "the previous session did not record a completed wrap" for a last verdict of `NOT DUE`. A session that correctly had nothing to wrap therefore looks unfinished at the next session start, which is the false alarm the user cannot hold an explanation for. Next step: reproduce with a recorded `NOT DUE` receipt, then decide whether `NOT DUE` is treated like `SET` there.
+## B159. The wrap's own later commits land after `.last_wrap`, so a clean wrap can still count as unwrapped
+`Opus` · effort `high` · `HITL/Plan` · added `2026-11-29` · issue `#207`
+Found 2026-11-29 on DeepThought while verifying B122's fix (closed in v1.75.0; reasons in D69) against real repos. With pulled commits now excluded, the counts that are left are mostly this machine's own commits from the wrap ITSELF. `skills/wrap/SKILL.md` step 5b writes `git rev-parse HEAD > .claude/.last_wrap` after the push. Step 7 (the `NEXT.md` rewrite) and step 8a (`tools/sync_backlog.py`, whose `chore(backlog): sync` commit) can commit after that, and nothing re-stamps the marker. **Measured, read-only, old count → B122 count:** `home-assistant-config` 46 → 28, `tv-photo-rotator` 12 → 6, `power-roller` 4 → 3, `ai-coach` 3 → 3. In `tv-photo-rotator` the 2 commits after the last pull are `docs(wrap): close B6 and B2` then `chore(backlog): sync`, with the marker older than both. In `power-roller` the marker sits on a `pull --ff-only` from before a `docs(wrap)` commit, a `chore(backlog): sync` and a `docs(next)` commit. **Not verified:** whether those wraps were AFK runs held before the push (no 5b, so no marker, which is correct), or attended wraps that simply had commits after 5b. Read each repo's CHANGELOG and receipt first. In `cairn` the marker equals HEAD (`ed290bf`, a sync commit), so something re-stamped it there; find what. **Likely fix:** re-stamp the marker as the wrap's last step, after 8a. Or count from the newest commit the receipt recorded as `SET` (`wrap_receipt.json` `head`). **Why it matters:** every attended wrap that ends with a sync commit leaves "1 commit since the last wrap" for the next session, which is the same false alarm B122 removed for pulls.
+
+## B158. `staged_review_guard.py` never fires on the PowerShell tool
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · issue `#206`
+Found while building B138. The hooks docs (code.claude.com/docs/en/hooks, read 2026-11-29) say a hook that matches only `Bash` never fires where the PowerShell tool is the primary shell, and `hooks/hooks.json` registers `staged_review_guard.py` with `"matcher": "Bash"`, and the hook itself returns early unless `tool_name == "Bash"`. So on a Windows session that commits through PowerShell, `git add x; git commit` in one call and a commit with an unread staged diff both go through unguarded. B138's guard is registered on `Bash|PowerShell` and is the pattern to copy. **Do:** widen the matcher, accept `PowerShell` in the `tool_name` check, add PowerShell separators (`;` is already there; check `-and`/newlines and the `&` call operator) to `_AT_CMD`, and add PowerShell cases to `test_staged_review_guard_shapes.py`. **Not checked:** how often PowerShell commits actually happen: the 2026-11-29 measurement counted 1,008 PowerShell calls against 25,067 Bash calls across all local transcripts, but did not count commits among them.
 
 ## B142. Old `agent-reentry` ids are still cited for different items; the user category has two names
 `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#191`
@@ -50,88 +54,11 @@ Raised 2026-11-27 by the session that swapped Sheldon's read block for a write b
 
 **Verified vs not:** the file's top entries and wrap step 6a were read 2026-11-27. Nothing was built or run. Not checked: whether any other plugin or skill also writes the file.
 
-## B138. A guard hook for shell writes outside the working directory, now that the read block is gone
-`Opus` · effort `high` · `AFK/Auto` · added `2026-11-27` · issue `#193`
-Raised 2026-11-27 by the session that swapped Claude Code's read block for a write block. Measured on NB5, Claude Code 2.1.330. Sheldon changed `~/.claude/settings.json` from `"blockReadsOutsideWorkingDirectories": true` to `"blockWritesOutsideWorkingDirectories": true`, because 15 of 15 permission prompts in his start-day routine came from the read block, and at least 10 of those were compound commands that never left the folder (pipes through `sed`/`awk`/`sort`, a python heredoc, a `.ps1` script, `$env:` paths). A fresh-session test in auto mode then showed:
-- reads outside the folder run unasked (intended);
-- the Write tool into a sibling repo is refused (`outsideWritesBlocked`);
-- a shell redirect (`echo ... > /c/Users/SheldonBole/Projects/octopod/x.txt`) **ran unasked**, approved only by the auto-mode classifier.
-
-So the read block had been the only guard on shell writes into sibling repos, and the swap removed it. He chose to keep the swap and have cairn add a guard. Decision record in his `workspace` repo, `docs/decisions.md`: 2026-11-27 (the swap) and 2026-11-07 (option c). NB1 gets the same swap on Tuesday 2026-12-01, so the guard should land before then if possible.
-
-**Ask:** a PreToolUse hook on `Bash` and `PowerShell` that **asks** (permission decision `ask`, never `deny`) when a command writes outside the session's working directory and its `additionalDirectories`. Plain reads must never ask: that is the whole point of the swap. Precedent for the hook shape and launcher: `plugins/cairn/hooks/staged_review_guard.py` (same event, same `run.sh` launcher). Read it and its test first. Reuse its input parsing and its "return before doing any work unless the command matches" shape, because B137 measured these per-call hooks at about 2s each on Windows.
-
-**Write shapes to detect** (an outside path must appear as the target):
-- redirects `>`, `>>`, `2>`, `&>`, `>|` (not `>&2`, `2>&1`, `/dev/null`, `NUL`);
-- `tee`, `tee -a`, `dd of=`;
-- `cp`, `mv`, `rm`, `rmdir`, `mkdir`, `touch`, `ln`, `install`, `chmod`, `truncate`, `sed -i`, `perl -i`, and the destination of `rsync`/`robocopy`;
-- `git -C <other repo>` (and `--git-dir`/`--work-tree`) with a write verb: `add`, `commit`, `checkout`, `switch`, `reset`, `restore`, `merge`, `rebase`, `cherry-pick`, `stash`, `clean`, `push`, `pull`, `fetch`, `branch -d/-D`, `tag`; and `cd <other repo> && git <write verb>` (a `cd` re-roots the whole session);
-- `wsl cp`/`wsl mv`/`wsl sh -c` with a redirect, and paths under `/mnt/c/...`;
-- PowerShell: `Out-File`, `Set-Content`, `Add-Content`, `Copy-Item`, `Move-Item`, `Remove-Item`, `New-Item`, `Rename-Item`, `Clear-Content`, `Tee-Object`, their aliases (`sc`, `ac`, `cp`, `copy`, `mv`, `move`, `rm`, `del`, `ni`, `ri`), the `>`/`>>` operators, and `[IO.File]::Write*`;
-- `python`/`node` one-liners and heredocs are not parsed, except when an outside path literally sits beside an obvious write call (`open(..., 'w')`, `write_text`, `shutil.`, `os.remove`) and that is cheap to see.
-
-**"Outside" means:** the target resolves (after `~`, `$HOME`, `$env:USERPROFILE`, `/c/...` vs `C:\...` vs `/mnt/c/...` normalisation, `..` collapse, case-insensitive on Windows) to somewhere not under the session's working directory or any `additionalDirectories`. Read both from the hook input and `settings.json`/`settings.local.json`; verify what the hook payload actually carries, do not assume. Relative paths resolve against the hook's `cwd`.
-
-**Exempt:** `~/.claude/MISTAKES.md` and `~/.claude/CREDENTIALS.md` (cairn itself tells agents to write both; `CLAUDE_CONFIG_DIR` respected), the session scratchpad and temp directory, `/dev/null` and `NUL`. B139's `log_mistake.py` writes through Python, so its command text has no outside path and needs no special case; add a test that proves it.
-
-**Unknown, decide in the build:** how far a regex can parse compound commands (pipes, `&&`, `;`, subshells, quoting, `$(...)`, heredocs, variables like `$dest`). Rule: when a variable or substitution hides the target, do **not** ask; ask only when an outside path **literally appears** in a write position. A miss falls back to the auto-mode classifier, which is what runs today. Prefer false negatives to false positives: the swap exists because 15 of 15 prompts were noise, and a guard that asks on ordinary commands brings that back. Measure before shipping: run the guard over the last few hundred Bash/PowerShell calls in real transcripts (all projects) and count asks; every ask must be a real outside write. Record the count in the CHANGELOG.
-
-**Other constraints:**
-- The ask message names the outside target and the verb, in one line.
-- Fail open: any parse error, missing field or exception returns no decision and never blocks work.
-- Register in `hooks/hooks.json` beside `staged_review_guard`. Add to the Cursor build only if Cursor reads PreToolUse hooks (check; the unattended safeguards are Claude Code only, per the rules text).
-- Check what an AFK firing does with an `ask` decision: an unattended run stalls on it. If AFK needs `deny` instead, that is a separate decision for Sheldon, not made here; state it in the plan.
-- `test_shell_write_guard.py`: every verb above in an inside and an outside form, quoting, `~`, `/c/` vs `C:\`, `cd x && git commit`, plain-read pipelines that must stay silent (`sed`, `awk`, `sort`, `python - <<EOF`, a `.ps1` script, `$env:` paths), and the two exempt files.
-- After the build, in a fresh session: the same `echo ... > /c/Users/SheldonBole/Projects/octopod/x.txt` must ask, and a `head` of that file must not. Delete the test file afterwards.
-
-**Why it matters:** with the read block gone, only the auto-mode classifier stands between an agent in one repo and a shell write into a sibling repo. He works in several repos at once and cannot hold which agent touched what; the write block closes only the Write/Edit tools. **Related:** B137 (per-call hook cost), B139 (the MISTAKES tool). **Not verified:** nothing was built; every claim about the test is from the 2026-11-27 session's report, not re-run here.
-
-## B137. Cairn's per-call hooks add about 4s to every Bash call on Windows
-`Opus` · effort `high` · `AFK/Auto` · added `2026-11-21` · issue `#182`
-Found 2026-11-20 by `/doctor` on DeepThought (`workspace` W15 baseline). Timings come from hook attachment entries in the 50 most recent transcripts across all projects (2026-05-24 to 2026-11-20). Successful runs with empty output are not persisted, so the sample sizes are small. The per-call cost applies to every call, though, not only the logged ones.
-
-| Hook (event, matcher) | Script | Logged runs | Median | Worst |
-|---|---|---|---|---|
-| PreToolUse `Bash` | `staged_review_guard.py` | 12 (+2 PowerShell) | 1.9s | 2.8s |
-| PostToolUse `Edit\|Write\|NotebookEdit\|Bash\|PowerShell` | `repo_recorder.py` | 10 (+2 PowerShell) | 2.3s | 3.9s |
-| SessionStart `startup\|resume` | `session_orientation.py` | 181 | 4.5s | 209s |
-| Stop | `dirty_tree_warning.py` | 119 | 0.6s | 1.6s |
-
-There were no timeouts, so none of these is hanging. Stop is fast, so the cost is not simply `sh run.sh` plus a Python start (Stop goes through the same launcher). That points at work inside the two per-call scripts, such as git subprocesses and imports. This is a hypothesis; nothing was profiled. Separately, SessionStart `compact` has hit 233s, but cairn's SessionStart matcher is `startup|resume`, so that run is probably another plugin's (ponytail is the other one installed). Not checked.
-
-Why it matters: about 4s on every Bash call is minutes per session, and an AFK run makes hundreds of calls.
-
-**Do:** profile both per-call scripts on Windows (`python -X importtime`, and time each git subprocess). Then pick fixes:
-- `repo_recorder`: make it `async: true` if nothing reads its output synchronously. Check `test_repo_recorder.py` and the wrap receipt first.
-- `staged_review_guard`: return before any git call unless the command contains `git commit`. A cheap string check in the launcher, or at the top of the script before its imports, would do it.
-- `session_orientation`: find what took 209s in the worst case. A network fetch in the sibling sweep is the likely suspect; it should be time-boxed.
-
-Re-measure with the same transcript scan and record before and after in the CHANGELOG. This is a local change: commit, then stop before the push.
-
-## B131. Old `afk/` branches pile up on origin after their PRs are merged or closed
-`Sonnet 5` · effort `medium` · `HITL/Auto` · added `2026-11-09` · issue `#168`
-Seen 2026-11-07: 22 `origin/afk/*` branches while only 6 PRs were open, the oldest from 2026-09-27 (`afk/2026-09-27-99-handover`, `afk/fix-red-tests`, `afk/ubuntu-ci-counts` and the September/October numbered ones). By 2026-11-09 every afk/ PR was merged, so all of them are leftovers. PRs are squash-merged, so `git branch -r --merged` cannot be trusted to say which landed. **Do:** for each branch, look up its PR with `gh pr list --head <branch> --state all`; list merged / closed-unmerged / no PR. Delete the merged ones on his yes (deleting a remote branch is destructive; a closed-unmerged one may hold unlanded work, so name those separately). Then decide whether the firing or the merge should delete the branch itself (GitHub's "automatically delete head branches" setting is one option, his to switch on).
-
 ## B130. No notion of a work package: related items scatter, and the refill picks unrelated work before the package is closed
 `Opus` · effort `high` · `HITL/Plan` · added `2026-11-05` · issue `#153`
 Reported 2026-11-05 by the user, about the previous week: when several related tasks went into the backlog, the agent and cairn steered him to unrelated items instead of closing off the one work package. Cause, as far as the mechanism goes: `BACKLOG.md` is unordered by design, the Queue is capped at 5, and the wrap's refill chooses by judgement with nothing that says "these belong together, finish them first". The case that raised it: a pentest remediation (one external deadline, a retest window, many findings).
 Workaround given that day, no code change: file the package as ONE backlog item and ONE Queue slot whose brief is the checklist (one row per sub-task with a status), so "do 1" keeps returning to the package until it is closed. Sub-tasks are not separate backlog items.
 To decide here: whether that workaround should simply be the documented rule (cheapest), or whether items get an optional `package:` field that the refill and the orientation respect (pull the rest of an open package before anything else; show "package X: 3 of 7 open" on one line). Rejected so far: GitLab milestones as the grouping, because nothing in cairn reads them, so they would not change what the next session offers. Check against how `sync_backlog.py` maps items to issues before adding a field.
-
-## B129. Release bookkeeping for #139, #140 and #130
-`Sonnet 5` · effort `medium` · `HITL/Auto` · added `2026-11-02` · issue `#154`
-Moved here 2026-11-02 from `superbole/claude-inbox` #16 (closed with a pointer to this item), so the 30-minute `claude-inbox-check` stops listing it. Sheldon approved it on 29 Oct. The inbox task refused it then because it pushes to main and was meant for an attended session. **Run it attended, in this checkout on NB5.**
-
-State on 29 Oct: #140 (B111) was squash-merged as `731cb46` and #139 (B9) as `099c10c`, on top of `e63b75a` (v1.68.0). #137 is closed as a duplicate of #136. #139's 4 follow-ups are noted on #109 (B98). Measured 2026-11-02: `plugin.json` is still 1.68.1, there is no v1.69.0 tag, and the checkout is level with origin. B111 no longer has a heading here, so check whether its close already landed. B116 still exists.
-
-1. `git pull --ff-only` on main.
-2. `BACKLOG.md`: close B111 (#133). Mark B9 (#56) part-done: `--root` and the root-source line landed in #139, and the rest stays with B98/#109. Remove B116 (#137, a duplicate of B114/#136).
-3. `README.md`, around line 204: change `python plugins/cairn/tools/check_install.py` to `python3 plugins/cairn/tools/check_install.py` (`py -3` on Windows), as noted in #130's PR body. Add `README.md` to the `test_skill_calls.py` Section 5 scan if it passes cleanly.
-4. CHANGELOG entries for #139 and #140, and bump both `plugin.json` files to 1.69.0. Rebuild `cairn.mdc` if the release step does that. Fold in anything merged since (#143 is the B102 replay PR from 2026-11-02) if its bookkeeping has not landed. Added 2026-11-09: #157 (B9 report root) and #158 (B91 test env) changed the payload and are merged unreleased; their CHANGELOG lines are already in the 2026-11-08 entry, so the release only needs the version.
-5. Run the tests, commit, and push to main without force. CI must be green.
-6. Run `sync_backlog.py` once so the unnumbered items get issue numbers and #133 closes. If it hangs (#138), stop and check GitHub for duplicates before retrying.
-
-Ask Sheldon before any reset or force-push. **Why it matters:** `workspace` Queue item 4 (idle `claude-inbox-check` sessions) is blocked on this checkout being wrapped.
 
 ## B128. A wrap that skips the backlog sync, and does not ask, is unfinished
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-11-02` · issue `#152`
@@ -144,10 +71,6 @@ Sheldon, 2026-11-02, reviewing #143. A gap written only under "What it chose not
 ## B124. File the scheduled-review findings that were left for the reviewer
 `Opus 5` · effort `high` · `HITL/Auto` · added `2026-11-02` · issue `#145`
 Sheldon, 2026-11-02, after merging #143. He asked whether a Cursor cloud agent should harvest findings left in scheduled-review comments. No. D43: cloud agents are not oriented, and this job writes `BACKLOG.md` and issues. An unoriented pass will re-file items that already exist (#118's "session's own project is not checked" is already B108). Read 2026-11-02 from the GitHub API. Use the last word in each thread. No fix was pushed, and the rest was left for the reviewer, on #102, #103, #105, #118, #119, #125, and the fifth review on #126. #125's two holes and #131's doc mismatch were fixed in later commits. #126's later review of `a052c1c` says not to tighten those tests further. #139 leaves "the new first output line breaks positional parsers" open, and a later firing called the same PR looks-right with 2 low findings. #140 and #143 have no review comments. For each leftover, search `BACKLOG.md` and file only the ones with no item. Checkpoint: show that list and stop before adding the items.
-
-## B122. "Did not finish cleanly" fires on commits made on ANOTHER machine, so a user who always wraps still sees it
-`Opus` · effort `high` · `HITL/Plan` · added `2026-10-29` · issue `#146`
-**Reported 2026-10-29 by Sheldon, on SBOLE-NB5 in `workspace`:** the orientation said *"The last session on this machine didn't finish cleanly: 12 commits since the last wrap"*. He says it happens regularly, it makes him nervous, and he tries never to end a session without a wrap. **Cause (read in `hooks/reentry_state.py` `unwrapped_commits`, line ~431):** the count is `git rev-list <sha in .claude/.last_wrap>..HEAD`. The marker is per machine, but HEAD is the shared branch, so every commit pulled from another machine counts as "unwrapped" here. That day NB1 had committed and pushed (a wrap, plus a scheduled-task change) while NB5 held the older marker, so NB5 reported NB1's wrapped work as an unfinished session. **Not verified:** how many of the 12 were NB1's and how many NB5's own; check with `git log --format='%h %an %s' <marker>..HEAD` against the machine names. **Why it matters:** the warning is the one thing that makes him doubt a clean state, and a user who does everything right sees it anyway, so it stops carrying information. **Decide first:** (a) count only commits this machine made, which needs the machine id in the marker or the commit trailer; (b) count only commits since the marker that are NOT reachable from a wrap commit on any machine, so pulling a wrapped session clears it; (c) when a pull brings in a wrap commit, advance the marker. (b) or (c) is probably right; (a) needs a trailer on every commit. **Out of scope:** the separate "item opened, never wrapped" box, which is measured differently (`hooks/item_open.py`). Touches the same code as `dirty_tree_warning.py:144` and `session_orientation.py:790`, so fix both messages together. **Also holds the louder Stop warning that B44 declined to build (2026-11-08, D56).** Do not make that warning louder until this count stops including the other machine's commits.
 
 ## B121. The rules reach Claude Code and Cursor but not OpenCode, or any other harness
 `Opus` · effort `high` · `HITL/Plan` · added `2026-10-28` · issue `#147`
@@ -192,6 +115,10 @@ close never mentions it.
 **Ruled out:** moving due watches into the Queue automatically (the Queue is a deliberate cap of 5 and a watch is a
 trigger, not a priority). **Evidence:** this session's transcript, wrap close of 2026-10-27 (`workspace`, CAIRN SET be71f8fcbf89).
 
+**Absorbed B152 (#196) at the 2026-11-29 triage.** Its entry, verbatim:
+
+His point at the 2026-11-09 wrap: the close named an item for another repo and machine ("bsr-tools ... on NB1") without saying where to run it, so he could not act on it. **Ask:** when the next item belongs to another repo, the handle and the Queue line name the folder (Windows or WSL path) and the machine, and say "open a session there". **Second half:** the close should give **today's** next when the Queue's top item is for a later day. **Related:** B114 and B116 (the handle only ever names a Queue item, even when DUE watches are the better next thing). Do together with them so the handle is designed once.
+
 ## B104. A wrap where NEXT.md needs no edit can never reach `CAIRN SET`, and `archive_guard` then blocks archiving
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-10-02` · issue `#117`
 **Found live 2026-10-02 in `workspace` on SBOLE-NB5.** The session started 1 behind, pulled
@@ -224,6 +151,7 @@ reason to (the B87 case). Read D4, D21 and `skills/wrap/references/incidents.md`
 
 ## B11. A baseline keyed only by session id does not survive a crash-and-resume
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-06` · issue `#9`
+**Absorbed B6's baseline half (2026-11-29, D71).** A `/clear` starts a new session id. The `SessionStart` matcher is `startup|resume`, so nothing is stamped, and `session_orientation.main()` returns on `clear` before `stamp_baseline`. Add `clear` to the matcher only together with lineage (brief Q2 A), never as a fresh stamp. **First step:** in a CLI session, `/clear` once, then read the new transcript's first lines and the hook's env `CLAUDE_CODE_SESSION_ID`, and see whether either still carries the old id. No `/clear` transcript exists on DeepThought (all 375 searched 2026-11-29). Open question carried over from B6: should a `clear` also count as a re-entry for the relay tier?
 Groomed 2026-11-28: brief merged; stage 2 waits for his answers to the brief's questions.
 Was `agent-reentry` B106 (migrated 2026-09-23). **Half of it shipped:** v1.57.0's `CAIRN UNKNOWN` is
 the "distinct token for blindness" this item asked for. The fix that remains is (2) below.
@@ -252,7 +180,7 @@ an honest "cannot tell" into a false `skipped` or a false `NOT DUE`.
 **Related:** B10, B6 (`/clear` gives a new id and no stamp — the same mechanism, a different trigger).
 
 ## B12. `sync_backlog.py` silently DROPS a fields-line token it cannot parse, and reports success
-`Opus 5` · effort `high` · `HITL/Auto` · added `2026-09-09` · issue `#10`
+`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-09` · issue `#10`
 Was `agent-reentry` B141 (migrated 2026-09-23). **Caused real data loss, invisibly.** Four new items
 were written with ASCII hyphens as field separators instead of the middot `·` the parser splits on.
 The sync rewrote the file, could not see `AFK/Auto`/`HITL/Auto` as a field, and emitted a canonical
@@ -273,7 +201,7 @@ compare tokens to be emitted against tokens read, and if a recognised field woul
 and name the item. A rewrite that loses a field must never be reported as a change count.
 
 ## B20. The disclosure checker cannot see gitignored files, and every `.pyc` embeds the username
-`Opus 5` · effort `high` · `HITL/Auto` · added `2026-09-09` · issue `#18`
+`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-09` · issue `#18`
 Was `agent-reentry` B140 (migrated 2026-09-23). Running the tests creates `__pycache__/`, and **every
 `.pyc` embeds the absolute path of its source** — verified by reading the bytes (byte 5052 of one
 `.pyc` holds `C:\Users\<username>\Projects\...`). That is one of the GENERIC patterns
@@ -333,8 +261,9 @@ in the suite. **Also decide:** is a brief pointer into a *different* repo allowe
 pointer went dead when that clone was deleted), or must briefs be copied in?
 
 ## B27. Third-party text reaches session context unmarked — label at `pull()`, neutralise at the printer
-`Opus 5` · effort `high` · `HITL/Auto` · added `2026-09-06` · issue `#25`
+`Opus 5` · effort `high` · `HITL/Auto` · added `2026-09-06` · issue `#25` · queued
 Brief: [briefs/untrusted-text-boundary.md](briefs/untrusted-text-boundary.md)
+**2026-11-29, a new route (v1.76.0):** `hooks/prs.py` prints open PR titles in the orientation, and anyone can open a PR on a public repo. A title is one line printed after `0. Review`, so it cannot start a line. Cover it with the rest.
 Was `agent-reentry` B102 (migrated 2026-09-23); decision row **D10**. **Live now: this repo is public
 and its issues sync.** File content prints into the same stream as the `[to the agent]` lines the
 agent is told to obey, separated only by a two-space indent nothing checks. `sync_backlog.pull()`
@@ -516,7 +445,8 @@ the allocation, not only the bytes. **Why a hash, not a lock:** no lifetime, no 
 **Groomed 2026-11-08 (#165): [brief](docs/briefs/B34-afk-ready.md).** Its Q1 (measure the harness first) is answered by D57 above. Q2 and Q3 are still open; if Q3 is A, B87 also covers part (3).
 
 ## B35. Every tracked project gets the FULL file set, blank if need be — not just `NEXT.md`
-`Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-04` · issue `#33`
+`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-04` · issue `#33`
+**2026-11-28 triage: re-tiered `AFK/Auto` for stage 1,** because D59 to D62 answered all four questions. It unblocks B32, B37 and the INBOX half of B99.
 Was `agent-reentry` B57 (migrated 2026-09-23). Operator: *"All projects should get all the .md files
 necessary for the plugin to work! Even if those files are blank."* Only `NEXT.md` is guaranteed; the
 rest are created lazily. **Why lazy is wrong:** absence carries two meanings — a missing `NEXT.md`
@@ -801,38 +731,6 @@ there (a 14.x endpoint). Token scope was measured as `api`, so scope is not the 
 `--yes` unsupported (would hang, not fail), `issue note` on a closed issue, `#` in label colours. Any
 fix belongs in `GitLabHost`, not callers. **Related:** B7 (the same write path failing on WSL + `gh.exe`).
 
-## B3. "Commits since the last wrap" ignores wraps made on another machine
-`Opus 5` · effort `high` · `HITL/Auto` · added `2026-09-23` · issue `#3`
-`reentry_state.unwrapped_commits()` counts `rev-list <.last_wrap>..HEAD`, and `.claude/.last_wrap`
-is gitignored — so it only knows wraps made on the machine reading it. A wrap on one machine,
-pulled to another, makes the second raise **"THE LAST SESSION DID NOT FINISH CLEANLY — N commits
-since the last wrap"** (`session_orientation.py` ~l.709, `dirty_tree_warning.py` ~l.146) about
-work that was wrapped properly.
-
-**Observed 2026-09-23, `workspace` on SBOLE-NB5:** 12 commits flagged. NB5's marker said `6b4fdaa`;
-NB1 had since wrapped twice (`df5378f`, `323d835`, each with a CHANGELOG entry and a `NEXT.md`
-rewrite), and the rest were committed inbox/backlog captures. Reconciling it cost a session's
-first round of work and found nothing wrong.
-
-**Proposed fix:** count from the NEWER of the local marker and the newest commit reachable from
-HEAD that is wrap-shaped — touches both `CHANGELOG.md` and `NEXT.md`, or subject starts `wrap:`.
-`last_commit_is_wrap_shaped()` already sits beside it and only looks at HEAD; generalise it to
-"newest such commit" (`git log -1 --format=%H -- CHANGELOG.md` intersected with `NEXT.md`, scoped
-by `_scope(root)`).
-
-**Ruled out:**
-- **Tracking the marker in git** — every wrap would commit it, and two machines wrapping the same
-  day conflict on it. The gitignore is deliberate (`reentry_state.py` docstring).
-- **Changing `wrap_receipt.py`** — not needed. The receipt is the verdict and keys to the session
-  baseline, not this count; this is only the orientation's nudge. Leave the receipt alone.
-
-**Accepted risk:** a session that commits CHANGELOG + NEXT.md together without running `/cairn:wrap`
-reads as wrapped here. That commit IS the substance of a wrap, and the receipt still catches the
-missing steps, so the D4 false-wrap failure does not recur through this path.
-
-**Why it matters:** this box also carries uncommitted-file warnings. Firing it on every machine
-switch — his normal NB1↔NB5 pattern — trains him to skip it (the cry-wolf boundary, `item_open.py`).
-
 ## B4. A merged feature branch reads as in-sync, so the orientation shows a stale NEXT.md silently
 `Opus 5` · effort `high` · `HITL/Auto` · added `2026-09-23` · issue `#4`
 The divergence banner compares HEAD to `@{u}`. A checkout left on a feature branch after its MR
@@ -852,31 +750,6 @@ say *"this branch is merged; <default> is N ahead — switch?"*. Offer, never sw
 **Ruled out:** comparing to the default branch always — an unmerged feature branch is legitimately
 behind master, and warning on every one would be wallpaper. The ancestor test is what makes it
 specific to the merged-and-forgotten case.
-
-## B6. `/clear` starts a new session with no baseline, so its wrap reads `CAIRN UNKNOWN`
-`Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-23` · issue `#6`
-**Root cause, measured 2026-09-23 on NB5 (CLI, WSL, `bsr-tools`):** `/clear` gives the session a
-**new `session_id`** (a new transcript file, `8116a414…`, whose first entry is the `/clear` itself)
-but cairn stamps no baseline for it, on two layers:
-1. `hooks/hooks.json` — the `SessionStart` matcher is `startup|resume`, so the hook never runs on
-   `source: clear`.
-2. `hooks/session_orientation.py` `_is_reentry_moment()` — even if it did run, `main()` returns on
-   `clear`/`compact` **before** `wrap_receipt.stamp_baseline(root)`.
-
-So every receipt taken after a `/clear` is `CAIRN UNKNOWN`, even when the whole wrap ran (the
-`bsr-tools` session this was found in: CHANGELOG, NEXT.md, commit and push all verifiably happened,
-receipt `UNKNOWN`, then the next session opened with "did not finish cleanly"). **Not WSL- or
-CLI-specific:** it happens anywhere `/clear` is used. The session started from the project dir, so
-this is not B5 or the parent-dir case.
-
-**Also wrong:** `skills/wrap/SKILL.md` (the model-switch table) says `/clear` "keeps the session's
-identity". The transcript shows a new session id.
-
-**Likely fix (decide in Plan):** add `clear` to the matcher, and in `main()` stamp the baseline for a
-`clear` source **silently** (no relay, since the 2026-08-22 incident about relaying the queue
-mid-session still applies), then return. `compact` keeps its session id, so it stays excluded. Open
-question: should a `clear` also count as a re-entry for relay purposes, since the context really is
-empty afterwards?
 
 ## B5. The wrap receipt cannot verdict a sibling repo — hit 3x in one legitimate multi-repo session
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-23` · issue `#5`
@@ -963,8 +836,22 @@ file, both the dry run and the real run went ahead and filed an issue for the se
 the host before anything flags it. **Add to the fix:** `sync_backlog.py` refuses, the same way it refuses
 unparseable headings, when `duplicates()` is non-empty, before any host call.
 
+**Absorbed B144 (#186) at the 2026-11-29 triage.** His call settles the "decide" above: rename the marker (read the old name, write the new). Its entry, verbatim:
+
+In `hooks/backlog_file.py`, `<!-- next-id (quoted): N -->` is a floor: `read_next_id_marker()` returns N, `next_id()` returns max(items, marker, origin) + 1, and `write()` stores the highest id spent. So `next-id (quoted): 167` means B167 is taken and B168 is next. The name reads the other way.
+
+On 2026-11-23 an agent read it as "next free", called the sync's 167 an off-by-one and hand-edited it to 168 (reverted). An earlier hand edit in the same repo left it at 165 when the highest item was B164, which suggests the same misreading. The over-read is harmless (the floor only rises and wastes an id); an under-read would reuse an id.
+
+Fix (user's call: "the name needs to be improved"): rename the marker to say what it holds, e.g. `last-id` or `highest-id-used`. Read the old and new names, write only the new one, so files on every machine migrate on their next sync. A comment under the old name is not enough.
+
+Ruled out: changing its meaning, because existing files on several machines rely on the floor semantics (B75, B80).
+
+Moved from the user's work `workspace` backlog (B168 there).
+
+**Absorbed B147 (#183) at the 2026-11-29 triage, as evidence, not a bug:** in ai-coach on 2026-11-22 the sync wrote `next-id: 346` after B346 was filed. That is correct under the floor reading, and the report expected "highest + 1", the same misreading the rename fixes.
+
 ## B71. Wrap: act on sync_backlog dangling-citation warnings inline; prefer gh/glab for cross-repo backlog items
-added `2026-09-26` · issue `#69`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-09-26` · issue `#69`
 Two related findings from an ai-coach wrap session (2026-09-26), both about how an agent
 should behave when cairn-relevant work surfaces from inside a *different* project's session.
 
@@ -990,28 +877,7 @@ printed in, not logged as a note — unless the fix is genuinely ambiguous (mult
 targets, or the citation's meaning is unclear), in which case *that* ambiguity is what gets
 surfaced, not the mechanical fact that something needs fixing.
 
-### 2. Cross-repo backlog additions should go through gh/glab, not a local edit
-
-The above surfaced a broader question: when a session working in project A notices something
-that belongs in project B's (e.g. cairn's own) `BACKLOG.md`, editing B's file locally means a
-checkout, a commit, and a push from a session that has no other reason to be in that repo —
-and risks exactly the concurrent-edit collision the whole system exists to prevent, just
-against the *tooling's own* repo instead of a project repo. This is live right now: cairn is
-being edited on NB1 while this finding came from a DeepThought session in ai-coach.
-
-`sync_backlog.py` already has the reconciliation path for this — an issue that exists on the
-host but isn't yet in `BACKLOG.md` is pulled in and marked `inbound` on that repo's own next
-wrap. So the round-trip already exists; it's just not named as the default.
-
-**Proposed fix:** document in `rules/CLAUDE.md` or `skills/wrap/SKILL.md`: when a session
-notices a backlog-worthy item for a DIFFERENT project (including cairn itself) than the one
-it is working in, file it via `gh issue create` / `glab issue create` against that repo,
-never by editing its `BACKLOG.md`/`NEXT.md` locally. Local edits to a project's own re-entry
-files stay reserved for sessions actually working in that project (or, for cairn specifically,
-actual plugin development — editing rules/skills/hooks, which needs a real checkout anyway).
-
-This issue itself was filed this way, from the ai-coach session that found it, as a live
-instance of the proposed rule.
+Part 2 (cross-repo backlog items go through gh/glab) moved to B99 at the 2026-11-29 triage.
 
 ## B73. Offer "do N covers N, M" when a queue item can run other queued AFK items as its own lanes
 `Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-26` · issue `#74`
@@ -1117,7 +983,7 @@ that is not in the team's organisation, and whether auto-refresh needs the Curso
 `superbole/cairn`. Blocked on nothing; start from `README.md`'s "Using it from Cursor".
 
 ## B83. Make the wrap receipt measurable in Cursor (today it reads `CAIRN UNKNOWN`)
-`Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-27` · issue `#83` · queued
+`Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-27` · issue `#83`
 **From B57 (v1.65.0), `plugins/cairn/cursor/gaps.md`.** The receipt's baseline is keyed by session id
 (B72: never machine-global). Cursor gives hooks a `session_id`, but the agent's shell, where
 `wrap_receipt.py --record` runs, had no session variable (checked 2026-09-26). So every Cursor wrap
@@ -1159,14 +1025,6 @@ Manual stall in a row (2026-09-06, 2026-09-25, 2026-09-27).
    user-facing.
 **Ruled out:** `defaultMode` in the project file (D39: `auto` is ignored there). Push notifications as
 the reminder (blocked on the work account). A cloud routine (GitHub blocked on the work account).
-
-## B86. Team install for colleagues who use Claude Code only
-`Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-28` · issue `#93` · queued
-Brief: [briefs/claude-team-install.md](briefs/claude-team-install.md). Took B81's Queue slot 2026-09-28.
-**He said, 2026-09-28:** he knows of no colleague who uses only Cursor, but several who use only
-Claude Code. One person can already install cairn from the marketplace (README). What is missing is
-a way to hand it to a team without walking each person through it, and a check of what a colleague
-who is not the maintainer actually gets on first run. B81 (the Cursor-only version) stays in the backlog.
 
 ## B87. When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-28` · issue `#94` · queued
@@ -1269,7 +1127,7 @@ Accepted with #88 (B75), not queued. A test that writes the checkout the suite i
 **Narrowed 2026-11-07 (#158).** `run_tests.py` no longer passes the session variables to test children, so a leak via `project_root()` is blamed. Still ignored: a test that names the checkout path itself, or `chdir`s to it. Left open for that residue.
 
 ## B92. sync_backlog: an interrupted run re-files items it already created, and pull then re-imports the duplicates
-added `2026-09-29` · issue `#98`
+`Opus` · effort `high` · `AFK/Auto` · added `2026-09-29` · issue `#98`
 **Found 2026-09-29 in `ai-coach`.** `tools/sync_backlog.py` was started from the Bash tool. That shell's sandbox made network calls slow, so the call hit its 180s timeout and was stopped. By then it had already created GitHub issues #217 and #218 for B174/B175, but it never wrote `issue #N` back into `BACKLOG.md`. The next run, from PowerShell, saw two items with no issue and filed them again as #219/#220. On a later sync, the pull step imported #217/#218 as new items B177/B178, duplicating both.
 
 **Why it matters:** an interrupted sync duplicates work, and the next wrap re-imports the duplicates as inbound items. Those look like someone else filed them.
@@ -1332,21 +1190,56 @@ whether a `#watching` anchor opens at the heading in the desktop app's file pane
 hook can print `NEXT.md:<line of the heading>`, computed at print time.
 **Ruled out:** asking agents to write links by hand. That is the rule that failed here.
 
-## B98. `sync_backlog.py` run from a sibling repo silently syncs the SESSION's project
-`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-30` · issue `#109` · queued
-**Triaged from INBOX.md at the 2026-10-01 wrap.** Captured verbatim:
-
-(2026-09-30, moved from workspace B71 / workspace issue #69, where it was wrongly parked) **`sync_backlog.py` run from a sibling repo silently syncs the SESSION's project.** From a workspace session, `cd ~/Projects/inflow && sh <root>/hooks/run.sh tools/sync_backlog.py --dry-run` printed `DRY RUN against SBole/workspace`: `main()` uses `reentry_state.project_root()`, which prefers `CLAUDE_PROJECT_DIR`, then the session stamp (B72), and only then the cwd. A real run would have synced workspace's 70-item backlog while the agent believed it was syncing inflow's; the one output line naming the target is easy to skim past. **Worse:** the workaround `CLAUDE_PROJECT_DIR=<repo>` RE-STAMPS the session root (`_resolve_project_root` calls `_stamp_session_root`), so every later cairn tool in the session (`check_repos.py`, `wrap_receipt.py`) resolves to the sibling unless the var is passed again. **Same family:** `staged_review_guard.py` did not count `git -C <repo> diff --cached` as reading the staged diff; only `cd <repo> && git diff --cached` cleared it. Not a glab/GitLab issue: with the var set, the sync targeted and filed correctly. Fix direction: repo-acting tools take the git toplevel of the cwd when it differs from the stamped root (or refuse and name both); an env override must not overwrite the stamp.
-
 ## B99. Rule gap: nothing says where a finding for ANOTHER repo goes
 `Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-30` · issue `#110`
 **Triaged from INBOX.md at the 2026-10-01 wrap.** Captured verbatim:
 
 (2026-09-30, Sheldon agreed) **Rule gap: nothing says where a finding for ANOTHER repo goes.** `rules/CLAUDE.md` says no project is tracked from a hub on another's behalf, but not how to file a cross-repo finding, so the item above got parked in workspace's own backlog. Proposed rule for `rules/CLAUDE.md` (mechanism, not profile: identical on every machine): a finding that belongs to another repo goes into THAT repo's `INBOX.md` (commit + push there, explicit pathspec), never the current repo's backlog. The profile's machine-gated rule (watch goes to the machine's workspace hub) stays as the one exception. Prefer INBOX over filing an issue directly, because INBOX gets triaged into a full item; see next bullet.
 
-## B100. An issue the OWNER files directly is never triaged
-`Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-30` · issue `#111`
-**Triaged from INBOX.md at the 2026-10-01 wrap.** Captured verbatim:
+**Absorbed B71 part 2 (#69) at the 2026-11-29 triage.** It proposed `gh issue create` for a cross-repo finding, which conflicts with the INBOX rule above. B32's design settles it: append to the target's `INBOX.md`, and file an issue only when that repo is not cloned here. Its text, verbatim:
+
+**2.** Cross-repo backlog additions should go through gh/glab, not a local edit
+
+The above surfaced a broader question: when a session working in project A notices something
+that belongs in project B's (e.g. cairn's own) `BACKLOG.md`, editing B's file locally means a
+checkout, a commit, and a push from a session that has no other reason to be in that repo —
+and risks exactly the concurrent-edit collision the whole system exists to prevent, just
+against the *tooling's own* repo instead of a project repo. This is live right now: cairn is
+being edited on NB1 while this finding came from a DeepThought session in ai-coach.
+
+`sync_backlog.py` already has the reconciliation path for this — an issue that exists on the
+host but isn't yet in `BACKLOG.md` is pulled in and marked `inbound` on that repo's own next
+wrap. So the round-trip already exists; it's just not named as the default.
+
+**Proposed fix:** document in `rules/CLAUDE.md` or `skills/wrap/SKILL.md`: when a session
+notices a backlog-worthy item for a DIFFERENT project (including cairn itself) than the one
+it is working in, file it via `gh issue create` / `glab issue create` against that repo,
+never by editing its `BACKLOG.md`/`NEXT.md` locally. Local edits to a project's own re-entry
+files stay reserved for sessions actually working in that project (or, for cairn specifically,
+actual plugin development — editing rules/skills/hooks, which needs a real checkout anyway).
+
+This issue itself was filed this way, from the ai-coach session that found it, as a live
+instance of the proposed rule.
+
+## B100. Intake: every item is tiered, deduped and routed when it arrives, so the backlog never needs a big triage pass
+`Opus` · effort `high` · `HITL/Plan` · added `2026-09-30` · issue `#111` · queued
+**Widened 2026-11-29 into the intake package,** after the full triage (`docs/backlog-triage.md`, CHANGELOG 2026-11-29). His words that day: do it now, "otherwise we risk losing what we've learnt here and having to pay school fees for it again". The triage was expensive, and nearly everything it fixed came in through one door. Fix the door, and what is left is a small re-rank that a signal triggers (B113), not a big pass.
+
+**Measured in that triage, 106 items:**
+- **16 of the 17 items with no model, effort or attendance were pulled from GitHub issues** by `sync_backlog --pull`: B71, B92, B105, B108, B109, B126, B127, B133, B135, B136, and B144 to B149 (sync commits `c818508`, `e82e1c6`, `6e9c01c`, `13d2bad`, `23d5823`, `efcfb40`). They were filed from other repos, cloud sessions, scheduled reviews or his phone. All have author `superbole`, so none was marked `inbound`, and nothing ever showed them as untriaged. That is the original finding below.
+- **2 duplicates.** B116 was the sync re-importing a copy of B114's own issue (its body ended `_Synced from BACKLOG.md (item B114)_`), which is the B92 family. B3 and B122 were the same bug, filed a month apart by sessions that never searched.
+- **1 wrong home:** B135 was ai-coach's own hook code. **1 non-bug:** B147 misread the `next-id` marker (B67).
+- **10 groomed briefs ended with questions for him** (B11, B31, B32, B33, B34, B36, B38, B40, B45, B52), and nothing in `NEXT.md` surfaced them until the 2026-11-29 Decisions line.
+
+**The package, four parts, one plan:**
+1. **Pulled items arrive untriaged, and surface like INBOX bullets** (the original ask, below). An item with no attendance field is listed at session start with the inbox, whoever filed it, and triaged into fields, a brief, or a Queue/Watching/Decisions slot. Options as below. Also print a per-repo count of untriaged items in the backlog line ("N untriaged"), so the stale backlogs that already exist in other repos show which ones need a one-off pass.
+2. **Search before filing.** Before a new `## Bn.` is written, by hand, by the wrap or by the pull, check titles and key paths against the open items and offer a merge instead. For the pull, B92's fix shape covers its own re-import: adopt an issue whose body carries the `Synced from BACKLOG.md (item Bn)` footer instead of importing it.
+3. **Route on arrival.** Triage asks "is this code in this repo?" (a grep for the named files or functions) before accepting an item moved from elsewhere. B135 would have been caught.
+4. **A groom that ends in questions writes a Decisions line** in `NEXT.md` in the same commit, pointing at the brief. A brief waiting on him with no line in front of him is the state he cannot hold.
+
+**Stops at the plan.** Parts 1 and 2 touch `sync_backlog.py` and the orientation hook. Parts 3 and 4 are rules in the wrap and next skills (and the groom prompt in `docs/running-a-batch.md`), and a rule alone has failed before (D4), so the plan must say what checks each one. **Related:** B92, B67, B113, B133, B12. **Prior decisions:** D4, D5.
+
+**The original entry,** triaged from INBOX.md at the 2026-10-01 wrap:
 
 (2026-09-30, Sheldon asked) **An issue the OWNER files directly is never triaged.** `sync_backlog.py --pull` appends any unseen open issue as a bare BACKLOG item (no model/effort/attendance, no brief), and the orientation flags it only when `inbound` (author != owner). Issues he files himself, from his phone say, land silently as unjudged items. They should get INBOX treatment: surfaced at session start as un-triaged captures and triaged into a full item (fields, brief, or a Queue/Watching/Decisions slot), same as an INBOX bullet. Options: pull them into `INBOX.md` instead of BACKLOG, or mark pulled items `untriaged` and have the orientation list them with the inbox.
 
@@ -1363,7 +1256,8 @@ hook can print `NEXT.md:<line of the heading>`, computed at print time.
 (2026-10-01, NB5 session) **After the B93 purge, every other clone still holds the purged history, and nothing stops it being pushed back.** NB5's `main` showed "49 ahead, 57 behind". `git log --cherry-mark main...origin/main` showed every local commit had a same-subject twin on origin, and `git diff main aff0839` was only the 6 purged lines ("France trip", `plans/2026-10-trip.md`). Fixed on NB5 by `git reset --hard origin/main`; he ran it, because the agent's `reset --hard` is denied. **Per machine:** NB1 and DeepThought must each run the same reset before ANY push from their cairn clone, unless that clone did the purge itself (the B93 CHANGELOG entry doesn't say which machine did). A `git pull` there merges the old history back in, and the next push republishes it. File one watch per hub (NB1 → `SBole/workspace`, DeepThought → `superbole/workspace`); this session couldn't, because reads outside `cairn` are blocked. **Mechanism gap (this repo):** the divergence banner says "sort out git", which reads as "pull". It should spot a history rewrite on origin (local-only commits that all have patch-equivalent or same-subject twins on origin) and say "origin was rewritten: reset to origin/main, do not pull or push", never offer a merge. Related: B87.
 
 ## B105. Remove work email from commit history and prevent it in future commits
-added `2026-10-02` · issue `#116`
+`Sonnet` · effort `medium` · `HITL/Auto` · added `2026-10-02` · issue `#116`
+**Still leaking, 2026-11-28 triage:** 8 of the last 30 commits on `main` (all of 2026-11-27 and 2026-11-28, from `9e3a4fb` to `831eac6`) carry the work address, so at least one machine still commits with it and the GitHub push block is not on. DeepThought's `user.email` is the noreply address.
 Every commit on `main` and on the `afk/` branches is authored with a non-noreply organisational email address. Nothing scrubs commit metadata: `test_payload_clean` covers only tracked files.
 
 **Prevent (do now, on every machine)**
@@ -1387,7 +1281,7 @@ via Cairn on 2026-10-23, with "nothing to do on that yet". Today `cairn-afk-firi
 GitHub there. It also has to keep the rule that an AFK PR touches no shared file.
 
 ## B108. check_repos: say that the session's own project is not checked
-added `2026-10-23` · issue `#128`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-10-23` · issue `#128`
 Follow-up from #118 (B19), from both scheduled reviews.
 
 The output never says that the session's own project is excluded, so a count like "3 touched, 2 rows" can't be reconciled. #118's own hypothesis names this as the cause of the original incident.
@@ -1395,7 +1289,7 @@ The output never says that the session's own project is excluded, so a count lik
 Suggested fix: add a one-line footer, such as `(this session's project <name> is not checked here)`. Small related gaps: two named forms of one repo, and a named path that is also a `--known` root, both fold silently. `add()` already returns False in those cases, so they could be counted into the header note too.
 
 ## B109. check_repos: same-name protection misses worktree and subdirectory sessions
-added `2026-10-23` · issue `#127`
+`Opus` · effort `high` · `AFK/Auto` · added `2026-10-23` · issue `#127`
 Follow-up from #118 (B19), from both scheduled reviews.
 
 `check_repos.py` matches the session's project by `project_root().resolve().name`. In a worktree session (for example `b19-xyz`) or a subdirectory session, a lone `cairn` row therefore stays bare, which is the original incident shape one level up.
@@ -1415,28 +1309,6 @@ Not done in #125 because every signal tried gave false refusals. The `next-id` m
 Candidate signal: the id is at or below origin's highest and absent from origin's file. It misses only
 when the bad heading was already pushed. **Needs B67's decision on what the marker means first.**
 
-## B112. Put the open `afk/` PRs in front of him: a Queue line at session start and one review page per batch
-`Opus 5` · effort `high` · `HITL/Plan` · added `2026-10-26` · issue `#134` · queued
-Raised 2026-10-26 in the W6 pass. Asked to run three `gh pr merge` commands, he pointed out that this
-merges without anyone reading the PRs, which defeats the review, and that the review should be
-presented to him. Today the only reminder is W6, a dated watch he has to notice, and the review means
-reading three PR bodies and diffs on GitHub.
-
-Proposed, agreed in chat as the direction:
-1. The session-start hook prints **"0. Review N open afk/ PRs"** above Queue item 1, with links,
-   whenever `afk/` PRs are open on the project's host, and nothing when none are. Read it from the
-   issue-host cache if possible, so orientation makes no extra network call.
-2. The attended review builds **one page per batch**, a card per PR: what it does in two lines, the
-   calls made on his behalf first (they need his yes), the reviewer's verdict after reading the dossier
-   against the diff plus anything measured, CI, and the link. `docs/running-a-batch.md` already asks
-   for this page; no firing makes it.
-3. The merge stays his (`gh pr merge` is denied, D39). He presses Squash and merge per card.
-4. Bookkeeping follows in the same session. W6 then shrinks to that.
-
-Evidence for the review step itself: on 2026-10-26 a review with Cursor found two real bugs in #125
-(a fence the file leaves open, a newline in a title) that four scheduled reviews and an attended pass
-had missed. Fixed in `8d332c7` before the merge.
-
 ## B113. Queue order has no written criteria, and a repo nobody opens is never re-sorted
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-10-26` · issue `#135`
 Captured in `INBOX.md` on 2026-10-26 by a session in `workspace` that was building its portfolio status page,
@@ -1450,30 +1322,6 @@ Proposed: (1) a one-line "why first" on Queue item 1, so the order states its re
 `git log -1 -L '/^## Queue/,/^## [A-Z]/:NEXT.md' -s`, and flags it on its own side meanwhile
 (`scripts/portfolio-status.ps1`, its W31 Monday review). HITL/Plan because N and where the warning shows are his
 call, and (2) overlaps the existing 30-day staleness flag on watches.
-
-## B116. The wrap's `Next:` handle only ever names a Queue item, even when DUE watches are the better next thing
-`HITL` · added `2026-10-28` · issue `#137`
-**Opus 5** · effort **high** · **HITL/Plan**
-
-**Found live 2026-10-27 in `workspace` on SBOLE-NB1.** The session opened with 10 DUE NOW watches and a
-2-item Queue. He asked to "check W32" (a due watch); it was done and wrapped. The close then said
-*"Next: Queue item 1 (airtool PROD recovery), needs a fresh Opus session"*, although 9 more watches were due and several
-were cheap, `Sonnet`, `HITL/Auto` and runnable on this very machine (W30 `run on NB1`, W25, W2). He asked:
-*"shouldn't Cairn be pointing us at doing the next watch rather?"*
-**Why it happens.** `skills/wrap` step 9 says "what's next, with model, effort and attendance/mode" and step 7 defines
-the Queue as "actionable RIGHT NOW", so the handle is read off the Queue alone. A DUE watch is by definition
-startable today (that is the watch test), but nothing tells the close to compare the two lists. Watches that name a
-machine (`run on NB1`) are the strongest case: the agent is already on that machine and is the only session that can do them.
-**Questions for the design, not answers:** (1) should the handle prefer a DUE watch that is runnable on this machine
-over a Queue item that needs a different tier, or only list it beside the Queue item? (2) Does a `HITL` Queue item
-that stops at every server change (as item 1 here does) rank below a cheap `AFK`-able watch? (3) The Queue is capped at 5 and
-sorted by priority; a due watch has no priority field, so ranking needs one or a rule (machine match, then age).
-(4) The same blind spot probably exists in `/cairn:next`'s "do N" invitation: it offers "check Wn" but the
-close never mentions it.
-**Ruled out:** moving due watches into the Queue automatically (the Queue is a deliberate cap of 5 and a watch is a
-trigger, not a priority). **Evidence:** this session's transcript, wrap close of 2026-10-27 (`workspace`, CAIRN SET be71f8fcbf89).
-
-_Synced from `BACKLOG.md` (item B114) by the reentry plugin._
 
 ## B117. Weekend burn heartbeat: a dead-man's check from another machine
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-10-28` · issue `#148`
@@ -1510,7 +1358,7 @@ more work (prompt rule added 2026-10-28, unenforced). **Ruled out:** telling him
 (it is the thing he cannot hold). **Related:** B84, B117, W12.
 
 ## B126. set_session_title(session_id: "self") is refused in cloud sessions
-added `2026-11-02` · issue `#142`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-02` · issue `#142`
 Found 2026-10-31 in a Claude Code cloud session (cairn 1.68.0, superbole/bikeabout).
 
 The rules and `skills/next/SKILL.md:180` say `set_session_title(session_id: "self")` renames the current session (verified 2026-08-20 in the desktop app, see `skills/wrap/references/incidents.md:236`). In a cloud session it fails with:
@@ -1522,7 +1370,7 @@ Passing the session's real id worked.
 **Fix:** where the rules and skills say `"self"`, add the fallback: if `"self"` is refused, use the current session's real id (in the cloud the agent can get it; in the desktop app `list_sessions` excludes the current session, which is why `"self"` exists). Record the cloud result beside the 2026-08-20 incident so the two harnesses' behaviour is both on file.
 
 ## B127. Cloud sessions trip every first-run message, every session (profile template seed, rules install)
-added `2026-11-02` · issue `#141`
+`Opus` · effort `high` · `HITL/Auto` · added `2026-11-02` · issue `#141`
 Found 2026-10-31 running cairn 1.68.0 in a Claude Code cloud session on superbole/bikeabout (installed by the environment setup script: `claude plugin marketplace add superbole/cairn` + `claude plugin install cairn@superbole`; test PR superbole/bikeabout#42).
 
 A cloud session starts on a fresh container every time, so every "first run on this machine" path in the SessionStart hooks fires in **every** cloud session:
@@ -1537,7 +1385,7 @@ A cloud session starts on a fresh container every time, so every "first run on t
 **Ruled out (not bugs):** `check_repos.py` printing `No record` after an Edit inside the project (the recorder only records writes OUTSIDE the project, by design); a `push_check.py` ALERT after a deliberate push (the agent ran the held-push check on a non-held push); `staged_review_guard` blocking stage+commit in one call (correct).
 
 ## B133. /cairn:closeout — a coordinator-run backlog close-out (proven on ai-coach, 206→125 issues)
-added `2026-11-09` · issue `#164`
+`Opus` · effort `high` · `HITL/Plan` · added `2026-11-09` · issue `#164`
 Proven on `forge-ai-coach`, 2026-11-04 to 11-07: **206 open issues down to 125, 11 revs deployed (314–324), with little of Sheldon's time.** His verdict: *"this has worked very well to kill a lot of issues without too much of my time"*, plus *"How do we do this again?"* This issue is the playbook until it becomes a skill (`/cairn:closeout`), and it lists the cairn defects the run exposed.
 
 #### The shape
@@ -1570,42 +1418,8 @@ Proven on `forge-ai-coach`, 2026-11-04 to 11-07: **206 open issues down to 125, 
 
 A `/cairn:closeout` skill that turns the above into steps: starting the coordinator, the Wave 0 brief and the refute stage (the scripts are in `forge-ai-coach` `dev/workflows/backlog_verification.js` and `watch_audit.js`), the wave-plan template with a collision table, the child-brief template, the sync-after-merge rule, the pacing rule and the dated pause watch. The ai-coach run's artefacts, for reference: `docs/sweeps/2026-11-04_wave_plan.md`, `logs/backlog_verify/STATE.md` (gitignored), and NEXT.md W135.
 
-## B135. The auto-push hook fires on every Bash commit, not just after a deploy
-added `2026-11-09` · issue `#160`
-Moved from superbole/forge-ai-coach B144 (it is a cairn plugin change, not an ai-coach one). The ai-coach entry, verbatim:
-
-`Sonnet 5` · effort `medium` · `HITL/Auto` · added `2026-09-07` · issue `#188`
-`.claude/settings.json`'s `PostToolUse` block declares two `git push` hooks gated
-`"if": "Bash(flyctl deploy*)"` and `"if": "PowerShell(flyctl deploy*)"` — *"Pushing to remote
-after deploy..."*. Observed twice on 2026-09-07, in the rev 265 session, with **no deploy in
-either tool call**: `git commit` alone left `git ls-remote origin main` already at the new SHA,
-and `git reflog show refs/remotes/origin/main` reads `update by push` for both. No git hook
-exists (`.git/hooks/` holds only `.sample` files) and no `push.*` config is set, so the
-`PostToolUse` entry is the only candidate and its `if` predicate is not gating what it says.
-
-**Why it matters beyond tidiness.** The reentry attendance contract says an `AFK` item *"commits
-locally and STOPS before the push"*, and an `HITL` item stops where it needs Sheldon. Rev 265 was
-run as `HITL/Auto` and the push was deliberately held — he was told a decision point existed
-before the code left the machine, and it did not. **An agent cannot honour a held push against a
-hook that fires after its own tool call.** Either the `if` is fixed, or the contract for this
-repo has to say the push is automatic; a rule that the harness silently overrides is worse than
-no rule. Logged in `~/.claude/MISTAKES.md` (2026-09-07).
-
-Check the `if` key is a supported predicate in this Claude Code version at all before assuming a
-syntax error — if it is silently ignored on an unrecognised key, every conditional hook in that
-file is unconditional, including the two `predeploy_*` ones, and `predeploy_staleness_check.py`
-is the blocking one that B138 is already about.
-
-**2026-11-05 verification:** proposed already fixed but a refuter disagreed, so it stays open: Refuted.
-The symptom survives on a narrower path. postdeploy_push.py:20-22 pushes whenever _is_deploy_command() is
-true. That function (predeploy_staleness_check.py:224-227) is true for ANY command naming 'flyctl deploy'
-unless it starts with git/grep/rg, and its own self-test asserts 'cd x && flyctl deploy' -> True (:241).
-So a commit like `cd <repo> && git commit -m "... flyctl deploy ..."` triggers the push. On a clean tree
-ahead of origin (an AFK held-push state) nothing blocks it first, so held commits get pushed. Re-scoped to
-that path: only an actual deploy command may trigger the push.
-
 ## B136. From a git worktree, sync_backlog and wrap_receipt act on the MAIN checkout
-added `2026-11-09` · issue `#155`
+`Opus` · effort `high` · `AFK/Auto` · added `2026-11-09` · issue `#155`
 Found 2026-11-06 in ai-coach (Wave 1 session T1, worktree .claude/worktrees/silly-varahamihira-621809).
 
 - tools/sync_backlog.py, run with cwd = the worktree, read and rewrote the MAIN checkout's BACKLOG.md, not the worktree's. It read the file at start and wrote at the end (~5+ min of host calls later). The main checkout was fast-forwarded in between, so the write reverted 8 'closed' stamps another session had merged (issues #113 #114 #194 #215 #224 #251 #253 #281 stayed open, and the file un-closed them). That is a lost update even without worktrees: the read-modify-write spans the whole network phase.
@@ -1613,24 +1427,8 @@ Found 2026-11-06 in ai-coach (Wave 1 session T1, worktree .claude/worktrees/sill
 
 Fix shapes: resolve the project root with git rev-parse --show-toplevel from cwd, not --git-common-dir. In sync_backlog, re-read the file just before writing and apply only its own changes (drop closed items, add issue numbers), or refuse if the file changed since the read. The same project's predeploy guard has the same root bug (ai-coach B260, issue #301 there).
 
-## B144. BACKLOG.md next-id marker holds the highest id used, but its name says next
-added `2026-11-28` · issue `#186`
-`Sonnet` · effort `medium` · `AFK/Auto`
-
-In `hooks/backlog_file.py`, `<!-- next-id (quoted): N -->` is a floor: `read_next_id_marker()` returns N, `next_id()` returns max(items, marker, origin) + 1, and `write()` stores the highest id spent. So `next-id (quoted): 167` means B167 is taken and B168 is next. The name reads the other way.
-
-On 2026-11-23 an agent read it as "next free", called the sync's 167 an off-by-one and hand-edited it to 168 (reverted). An earlier hand edit in the same repo left it at 165 when the highest item was B164, which suggests the same misreading. The over-read is harmless (the floor only rises and wastes an id); an under-read would reuse an id.
-
-Fix (user's call: "the name needs to be improved"): rename the marker to say what it holds, e.g. `last-id` or `highest-id-used`. Read the old and new names, write only the new one, so files on every machine migrate on their next sync. A comment under the old name is not enough.
-
-Ruled out: changing its meaning, because existing files on several machines rely on the floor semantics (B75, B80).
-
-Moved from the user's work `workspace` backlog (B168 there).
-
 ## B145. A land step for children (/cairn:land), so a child need not wrap
-added `2026-11-28` · issue `#185`
-`Opus` · effort `high` · `HITL/Plan`
-
+`Opus` · effort `high` · `HITL/Plan` · added `2026-11-28` · issue `#185`
 Decided 2026-11-23 in a repo that runs a day-parent rhythm: child sessions *land* their item (user-facing docs, CHANGELOG, NEXT, BACKLOG, MISTAKES, one commit, no push, no receipt) and the day wraps once at the end, because a full `/cairn:wrap` per child was a large share of the week's tokens (about 18 wraps that week).
 
 Today the land steps live only in that repo's child-brief template, and its end-of-day skill writes each landed repo's `.claude/.last_wrap` by hand after pushing, so the next session does not report "did not finish cleanly". That is a stopgap: it stamps a marker no receipt checked.
@@ -1645,7 +1443,7 @@ Name: "land" is the user's choice of word, over a second meaning of "wrap".
 Moved from the user's work `workspace` backlog (B165 there).
 
 ## B146. SessionStart hook prints full due-watch bodies: ~4.7K tokens per session in busy projects
-added `2026-11-28` · issue `#184`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#184`
 **Found by:** workspace session on SBOLE-NB1, W79 usage investigation (2026-11-22). Full numbers: `docs/usage/2026-11-16-nb1-overhead.md` in the work `workspace` repo (not on GitHub).
 
 **What:** The SessionStart hook prints each due watch's full dated history on every session start. In the `workspace` project that was 27.6 KB (~6.9K tokens); 18.7 KB (~4.7K tokens) was the 11 due-now watch bodies. In bfm and cairn the same hook output is only ~10.3 KB (~2.6K tokens).
@@ -1660,12 +1458,8 @@ added `2026-11-28` · issue `#184`
 
 **Done when:** the hook output for a project with 10+ due watches is under ~12 KB and "check Wn" still shows the full body.
 
-## B147. sync_backlog.py wrote next-id 346 while B346 already existed
-added `2026-11-28` · issue `#183`
-In ai-coach on 2026-11-22, BACKLOG.md had `<!-- next-id (quoted): 345 -->` and a session added B345 and B346 by hand. `tools/sync_backlog.py` filed both (#382, #383 in superbole/forge-ai-coach) and rewrote the marker to `next-id (quoted): 346`, which is already taken. Fixed by hand to 347 in ai-coach 5b9372f. Expected: next-id = highest Bn in the file + 1. Untraced: whether it increments the old marker by one per run instead of recomputing from the file.
-
 ## B148. Fan-out: child side findings and 'keep open' notes are lost, and CAIRN SET cannot see it
-added `2026-11-28` · issue `#181`
+`Opus` · effort `high` · `HITL/Plan` · added `2026-11-28` · issue `#181`
 #### What happened (ai-coach, 2026-11-19)
 
 A parent session ran 15 AFK child sessions (one backlog item each), merged their branches, closed the items and wrapped. `wrap_receipt.py --record` printed `CAIRN SET`. Afterwards the user asked whether one child's side finding had been captured. It had not, and reading all 15 full reports found five losses:
@@ -1690,7 +1484,7 @@ A parent session ran 15 AFK child sessions (one backlog item each), merged their
 Related: #164 (close-out coordinator), #155.
 
 ## B149. sync_backlog.py run on its own fails in a new repo: it never ensures the labels
-`AFK` · added `2026-11-28` · issue `#180`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#180`
 **Found 2026-11-19, first sync of a brand-new repo (superbole/route-browser).**
 
 `sync_backlog.py --root <repo>` was run directly, not through `/cairn:wrap`. Both items failed with
@@ -1716,10 +1510,6 @@ Found in the workspace day-parent trial (workspace B137 xv, 2026-11-13). A child
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-11-28` · issue `#195`
 Session-report on NB5, 24 Oct to 7 Nov 2026: 657M tokens, 96.7% of them cache reads. `/cairn:wrap` used 14.9% of the total (445 calls) and cairn's scheduled runs 10.0% (9 runs of 8 to 10M tokens each). **That is token share, not cost share:** cache reads are cheap, so the share overstates the bill. Related data point, 2026-11-23: a wrap cost about 3.7M tokens a time on the work account (see the day-parent decision in B148's neighbourhood, where children land and the day wraps once). **Ask:** find what the wrap re-reads per call (NEXT.md, BACKLOG.md, CHANGELOG.md, briefs, skill references) and whether steps can read less, for example grep for the heading instead of reading the file. Measure with `tools/measure_context.py` before changing anything; stops at a plan. The scheduled runs' 8 to 10M each is a separate question for the same pass.
 
-## B152. The close's `Next:` line for another repo or machine must say where to run it
-`Opus 5` · effort `high` · `HITL/Plan` · added `2026-11-28` · issue `#196`
-His point at the 2026-11-09 wrap: the close named an item for another repo and machine ("bsr-tools ... on NB1") without saying where to run it, so he could not act on it. **Ask:** when the next item belongs to another repo, the handle and the Queue line name the folder (Windows or WSL path) and the machine, and say "open a session there". **Second half:** the close should give **today's** next when the Queue's top item is for a later day. **Related:** B114 and B116 (the handle only ever names a Queue item, even when DUE watches are the better next thing). Do together with them so the handle is designed once.
-
 ## B154. `archive_reviews.py`'s "pointing at nothing" report is mostly noise
 `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#198`
 Found on the 2026-11-28 dry run of the tool from #188. Of 12 hits, about 9 are not missing dossiers: `docs/review/orientation.md`, `recorder.md`, `isolation.md`, `timesheet.md` and `orchestrator-notes.md` are names in code comments that never existed as files; `docs/review/user-guide.md` is a standing reference that stays; `CHANGELOG.md:380` is a `lane-{a,b,c}` glob. One looks real and pre-existing: `plugins/cairn/skills/next/references/incidents.md:545` points at `docs/review/archive/2026-09-05-orientation.md`, which does not exist (fix that pointer by hand). **Ask:** filter names that appear only in code comments and glob patterns, or mark them as such in the report, so the real dangling pointers stand out.
@@ -1736,3 +1526,19 @@ other subprocess call in the plugin passes `reentry_state.NO_WINDOW`, and withou
 console window can flash on Windows. It fires once per archive, not per tool call, so the
 B137 AFK run (held commit `9c41cb0`, dossier `cairn-B137-dossier.md` on DeepThought) left it
 alone. Fix: pass `creationflags=NO_WINDOW` like the other hooks. One line.
+
+## B160. Does cairn work in Cowork?
+`Opus` · effort `high` · `HITL/Auto` · added `2026-11-29` · issue `#208`
+**Asked 2026-11-29** while planning B86: does the plugin work in the desktop app's Chat or Cowork? Nobody has tested either.
+**Chat: no, so it is out of scope.** The support article "Use plugins in Claude" (support.claude.com 13837440) says hooks "run in Cowork and Claude Code, not in chat". The platform-support table (claude.com/docs/plugins/platform-support) lists Hooks as "Ignored" in Chat. The third-party Desktop page (claude.com/docs/third-party/claude-desktop/extensions) disagrees: it says Chat runs hooks from Desktop 1.52386.0. Chat also has no project folder with a `NEXT.md`, which is what everything here reads.
+**Cowork: unknown.** Hooks "Load" there (platform table), and the 3P page says they run on the host, not in Cowork's VM. No page says whether SessionStart fires, whether its stdout reaches the agent's context, whether `~/.claude/CLAUDE.md` (the rules block) is read, or whether `CLAUDE_PLUGIN_ROOT` is set. Skills and commands load there (`/plugin-name:command`).
+**Install route matters:** a plugin installed from the Claude Code CLI "stays on that machine and isn't added to your account", so it never reaches Chat or Cowork. Only plugins added through the claude.ai account sync, and only toward Claude Code (v2.1.273+). Testing Cowork needs cairn added to the account, which is not something the marketplace install does.
+**The test:** add cairn to the account, open a Cowork session on a folder with a `NEXT.md`, and see whether the queue is relayed and whether `/cairn:wrap` can run `hooks/run.sh`. Record the result in the README's "For a team" section, which currently says "Cowork is untested".
+
+## B161. Does the "profile is still the template" nudge fire every session?
+`Opus` · effort `high` · `HITL/Auto` · added `2026-11-29` · issue `#209`
+Found by the B86 first-run trace (2026-11-29). Because `rules/CLAUDE.md` carries no `@`-import of its own, `install_rules.py:175-181` appends an always-loaded instruction: "If it is missing or still the seeded template, say so once and offer to fill it in." Nothing can track "once" across sessions, so a colleague who never fills in the profile may be offered it at the start of every session. That is an inference from the code, not observed. Nothing in `session_orientation.py` prints a template warning of its own (checked). **Check:** on a machine with the seeded template, open two sessions in a `NEXT.md` project and see whether the offer comes back. **If it does:** a breadcrumb in `reentry-state` recording that the offer was made (the archive offer in `archive_offer.py` has the same shape), or ask once and record a decline in the profile itself. Matters for B86's aim: a stranger shouldn't be nagged into manual setup.
+
+## B162. `test_issue_host.py` fails on any machine missing `gh` or `glab`, though both are optional
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · issue `#210`
+Found 2026-11-29 on DeepThought, during B86's full-suite run: 46/47 pass, and the one failure is `test_issue_host.py` §8c, "glab is findable by the real probe on this machine" (`plugins/cairn/tools/test_issue_host.py:372-378`). It fails the same on a clean `HEAD`, so it is not B86's. DeepThought has `gh` and no `glab`. The test skips only when `CI=true` and otherwise fails "loudly if a CLI goes missing", on purpose. But the README calls both CLIs **optional**, and §8c's own header records a machine (2026-09-05) that had both. So any contributor or colleague without `glab` gets a red suite, and a red that is always there teaches people to ignore red. **Fix:** skip with a printed `SKIP glab not installed` whenever the probe finds nothing, CI or not. Keep the "really exists on disk" check for when it is found. Or fail only if this machine's `MACHINES.md` entry says it should have `glab`, which nothing records today, so the skip is the simpler fix. **The same applies to `gh`** (`:364-370`, same shape): it passes here only because DeepThought has `gh`, so a GitLab-only colleague fails that check instead. Each CLI should skip on its own when absent; neither is required.

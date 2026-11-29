@@ -30,6 +30,10 @@
         "matcher": "git",
         "command": "sh \"${CURSOR_PLUGIN_ROOT}/hooks/run.sh\" staged_review_guard.py --harness cursor",
         "timeout": 20
+      },
+      {
+        "command": "sh \"${CURSOR_PLUGIN_ROOT}/hooks/run.sh\" shell_write_guard.py --harness cursor",
+        "timeout": 20
       }
     ],
     "stop": [

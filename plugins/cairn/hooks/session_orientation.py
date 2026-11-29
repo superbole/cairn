@@ -71,6 +71,11 @@ try:                                    # the SYNC layer — GitHub Issues, from
 except Exception:
     issues_backlog = None               # type: ignore[assignment]
 
+try:                                    # open and due PRs — B112/B157, cache only
+    import prs
+except Exception:
+    prs = None                          # type: ignore[assignment]
+
 try:                                    # the WRAP RECEIPT layer — B87, the CAIRN token
     import wrap_receipt
 except Exception:
@@ -147,6 +152,7 @@ except Exception:
     pass
 
 _SESSION_ID = ""         # filled by _is_reentry_moment(); see its docstring
+_RECEIPT_NOTE = None     # a non-alarm receipt line, when it is the only finding (B6)
 _CURSOR_VERSION = ""     # same, from a Cursor `sessionStart` payload; read by cursor_drift
 
 # `--harness cursor` (B57): run from Cursor's `cursor/hooks.json` or its `cairn-orient` skill.
@@ -759,14 +765,20 @@ def _left_behind_warning(root: Path) -> list[str] | None:
     # Silent until this project has recorded at least one receipt (`receipt_used`), so no
     # repo is nagged for not yet using a mechanism it has never used — the same opt-in
     # discipline as `archive_offer.py`'s NEVER_ASKED gate.
-    cairn = None
+    global _RECEIPT_NOTE
+    cairn, alarm = None, False
     if wrap_receipt is not None:
         try:
-            cairn = wrap_receipt.orientation_line(root)
+            cairn, alarm = wrap_receipt.orientation_line(root, with_level=True) or (None, False)
         except Exception:
             cairn = None     # a breadcrumb is never worth failing an orientation over
 
-    if not changes and not unwrapped and orphan is None and cairn is None:
+    if not changes and not unwrapped and orphan is None and (cairn is None or not alarm):
+        # B6 (v1.75.0): an `UNKNOWN` receipt, or "HEAD arrived by a pull", is the ONLY thing
+        # here and neither says anything went wrong. It is printed as one plain line, never
+        # under "DID NOT FINISH CLEANLY" and never as a reason to relay first -- the rules
+        # call relaying `UNKNOWN` as `OPEN` a bug, and the box title did exactly that.
+        _RECEIPT_NOTE = cairn
         return None
 
     out: list[str] = []
@@ -1118,8 +1130,11 @@ def main() -> None:
     # Computed HERE rather than at its print site further down, because the relay tier needs
     # it: being behind origin means another machine has work this one doesn't, which outranks
     # anything they typed. It still PRINTS first, in its own box.
+    # Only in a project that opted in (B86). B71 let this banner through an empty Queue, and a
+    # project with no NEXT.md has an empty Queue too, so every repo on the machine got a
+    # `git fetch` and, when ahead/behind/offline, a RELAY FIRST box -- the README promises silence.
     try:
-        diverged = _divergence_warning(root)
+        diverged = _divergence_warning(root) if (root / "NEXT.md").is_file() else None
     except Exception:
         diverged = None             # offline, no remote, git missing — never block
 
@@ -1152,8 +1167,12 @@ def main() -> None:
     # measured 2026-08-25, this hook costs ~826 tokens of context whether or not anything is
     # relayed, and the relay itself is ~150 output tokens. The cost was never tokens.)
     queue_n = sum(1 for ln in nxt if _QUEUE_ITEM_RE.match(ln))
+    try:                             # B112/B157 — open and unbooked PRs, cache + local git only
+        pr_lines = prs.orientation_lines(root) if (prs and nxt) else []
+    except Exception:
+        pr_lines = []               # never fail an orientation over a PR list
     urgent = bool(due or items or diverged or left_behind or siblings_behind
-                  or _machine_mismatch or _sched_alerts)
+                  or _machine_mismatch or _sched_alerts or pr_lines)
     live = bool(queue_n or decisions)
 
     # STARVED — an empty Queue on top of a non-empty backlog (v1.17.0). Until now this
@@ -1283,6 +1302,9 @@ def main() -> None:
         for ln in left_behind:
             print(f"  {ln}")
         print()
+    elif _RECEIPT_NOTE:
+        print(f"  {_RECEIPT_NOTE}")
+        print()
 
     # Which machine this is, before anything that might say "run on <machine>". Deliberately NOT
     # in the silence path above: a project with no NEXT.md has no queue to misread, and staying
@@ -1345,7 +1367,8 @@ def main() -> None:
     if urgent:
         print("[to the agent] RELAY FIRST — something below is time-sensitive (due watch, "
               "inbox, git divergence — this repo's own or a sibling's — an unfinished last "
-              "session, or a queue item marked for a different machine). Open your first "
+              "session, open or unbooked PRs, or a queue item marked for a different "
+              "machine). Open your first "
               "reply with it, before answering whatever they asked.")
     elif live:
         print("[to the agent] ANSWER FIRST, THEN RELAY — nothing below is time-sensitive. "
@@ -1373,6 +1396,11 @@ def main() -> None:
         print("=" * 68)
         print("  WHERE YOU LEFT OFF  —  NEXT.md")
         print("=" * 68)
+        for ln in pr_lines:
+            print(f"  {ln}")
+        if pr_lines:
+            print('  Say "do 0" to review them and do the bookkeeping.')
+            print()
         for ln in nxt:
             print(f"  {ln}")
         print()
