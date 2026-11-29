@@ -26,7 +26,10 @@ def check(name, got, want):
         fails.append(name)
 
 
-with tempfile.TemporaryDirectory(prefix="shell-guard-", ignore_cleanup_errors=True) as tmp:
+# Not under /tmp off Windows: the hook exempts /tmp and /var/tmp outright, so a sibling "repo"
+# there reads as inside and every [outside, asks] case went silent on Linux CI.
+with tempfile.TemporaryDirectory(prefix="shell-guard-", ignore_cleanup_errors=True,
+                                 dir=None if NT else Path.home()) as tmp:
     base = Path(tmp).resolve()
     proj, sib, added, scratch, temp, home = (base / n for n in
                                              ("proj", "sib", "added", "scratch", "t", "home"))
@@ -137,8 +140,11 @@ with tempfile.TemporaryDirectory(prefix="shell-guard-", ignore_cleanup_errors=Tr
         ("[IO.File]::WriteAllText", "[IO.File]::WriteAllText('{t}\\x.txt', 'hi')"),
         ("here-string then write", "$s = @'\nnot > {t}\\fake\n'@\nSet-Content {t}\\x.txt $s"),
     ]:
-        check(f"PS {label}  [inside, silent]", decision(t.format(t=PW), "PowerShell"), None)
-        check(f"PS {label}  [outside, asks]", decision(t.format(t=OW), "PowerShell"), "ask")
+        # Off Windows `proj\x.txt` is one filename beside proj, so it asks (safely, but wrongly
+        # for this case): give pwsh on Linux the separator its users type.
+        sep = (lambda c: c) if NT else (lambda c: c.replace("\\", "/"))
+        check(f"PS {label}  [inside, silent]", decision(sep(t.format(t=PW)), "PowerShell"), None)
+        check(f"PS {label}  [outside, asks]", decision(sep(t.format(t=OW)), "PowerShell"), "ask")
 
     print("\n4. reads and hidden targets stay silent")
     for label, cmd, tool in [
