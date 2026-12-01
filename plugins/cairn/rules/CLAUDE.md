@@ -325,10 +325,14 @@ Zero-effort ad-hoc capture; a bullet is the whole protocol. Each one becomes a `
 backlog entry, then clear the file. The `UNTRIAGED` backlog items the orientation lists beside it
 are the same job: give each a fields line in that session.
 
-### `~/.claude/MISTAKES.md` and `~/.claude/CREDENTIALS.md` — global, exist on every machine
+### `~/.claude/logs/MISTAKES.md` and `~/.claude/logs/CREDENTIALS.md` — global, exist on every machine
 
-Both are created automatically (idempotent, silent after the first run) and live next to this
-file, not in any project. **This paragraph is the only reason an agent discovers either one exists
+Both are created automatically (idempotent, silent after the first run) and live in
+`~/.claude/logs/`, not in any project. **That folder is the one to add to `additionalDirectories`
+in the user-level `~/.claude/settings.json`** where writes outside the working directory are
+blocked; never add `~/.claude` itself, which holds `settings.json`. Until v1.81.0 both sat directly
+in `~/.claude/`; that path is now a pointer, and anything written to it is moved into `logs/` at
+the next session start (B164). **This paragraph is the only reason an agent discovers either one exists
 outside of `/cairn:wrap`** — before it was added (2026-09-01), a session that never ran `/wrap`
 had no way to learn `MISTAKES.md` was there, and the same mistake repeated inside a single session
 because nothing surfaced it sooner. Read both when the moment calls for them; don't wait for wrap.

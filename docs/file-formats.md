@@ -180,8 +180,14 @@ where the platform allows it; the start path itself never touches the network.
 
 ### `MISTAKES.md` — a running log, not a review
 
-`~/.claude/MISTAKES.md`, global (not per-project — the point is to compare across every project you
-touch, which a per-repo file can't do), auto-created by a hook alongside the `CLAUDE.md` rules sync.
+`~/.claude/logs/MISTAKES.md`, global (not per-project — the point is to compare across every project
+you touch, which a per-repo file can't do), auto-created by a hook alongside the `CLAUDE.md` rules
+sync. **It lives in `logs/` since v1.81.0 (B164)** so a machine that blocks writes outside the
+working directory can grant just that folder in `additionalDirectories`; `~/.claude` itself holds
+`settings.json` and must never be granted. The hook moves an older `~/.claude/MISTAKES.md` once,
+never over a file that already has content, and leaves a pointer stub there; anything an older
+plugin writes into the stub is moved into the real file at the next session start
+(`hooks/global_logs.py`, D87). `CREDENTIALS.md` moved the same way.
 `/cairn:wrap` appends to it, newest-first, one entry per mistake caught that session:
 
 ```
@@ -210,7 +216,8 @@ directly, so every session carries the pointer, not just the ones that happen to
 
 ### `CREDENTIALS.md` — an inventory, not a vault
 
-`~/.claude/CREDENTIALS.md`, global for the same reason as `MISTAKES.md` — a credential is used
+`~/.claude/logs/CREDENTIALS.md`, global for the same reason as `MISTAKES.md` (and in `logs/` for the
+same reason) — a credential is used
 across every project on a machine, not one repo — auto-created by the same hook pattern. Tracks,
 per secret:
 

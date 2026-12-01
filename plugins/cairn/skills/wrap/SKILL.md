@@ -247,7 +247,7 @@ prompts for permission even when every part is read-only). (B8)
    project state not derivable from the repo. Delete or fix memories this session proved wrong.
 
 6a. **`MISTAKES.md` — log any mistake made this session, agent's or theirs.** Global file at
-   `~/.claude/MISTAKES.md` (`CLAUDE_CONFIG_DIR` if set), not per-project — the point is spotting
+   `~/.claude/logs/MISTAKES.md` (`CLAUDE_CONFIG_DIR` if set; in `~/.claude/` itself before v1.81.0), not per-project — the point is spotting
    patterns across every project, so it is one file, not one per repo. **Log with the tool, one
    call per mistake; never read or edit the file yourself** (B139) — it knows the format, finds
    the top, creates the file with its header if missing, and works where writes outside the

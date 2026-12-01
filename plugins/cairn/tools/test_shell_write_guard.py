@@ -180,12 +180,20 @@ with tempfile.TemporaryDirectory(prefix="shell-guard-", ignore_cleanup_errors=Tr
     check("scratchpad is inside", decision(f"echo x > {scratch.as_posix()}/x"), None)
     check("temp dir is inside", decision(f"echo x > {temp.as_posix()}/x"), None)
     check("/tmp is exempt", decision("echo x > /tmp/x.txt"), None)
-    check("~/.claude/MISTAKES.md is exempt", decision("echo x >> ~/.claude/MISTAKES.md"), None)
-    check("~/.claude/CREDENTIALS.md is exempt", decision("echo x >> ~/.claude/CREDENTIALS.md"),
+    check("~/.claude/logs/MISTAKES.md is exempt", decision("echo x >> ~/.claude/logs/MISTAKES.md"),
           None)
-    check("MISTAKES.md.tmp prepend-and-move is exempt",
-          decision("cat - ~/.claude/MISTAKES.md > ~/.claude/MISTAKES.md.tmp && "
-                   "mv ~/.claude/MISTAKES.md.tmp ~/.claude/MISTAKES.md"), None)
+    check("~/.claude/logs/CREDENTIALS.md is exempt",
+          decision("echo x >> ~/.claude/logs/CREDENTIALS.md"), None)
+    check("logs/ MISTAKES.md.tmp prepend-and-move is exempt",
+          decision("cat - ~/.claude/logs/MISTAKES.md > ~/.claude/logs/MISTAKES.md.tmp && "
+                   "mv ~/.claude/logs/MISTAKES.md.tmp ~/.claude/logs/MISTAKES.md"), None)
+    check("making the logs/ folder itself is exempt", decision("mkdir -p ~/.claude/logs"), None)
+    check("the old ~/.claude/MISTAKES.md (a pointer stub since B164) asks",
+          decision("echo x >> ~/.claude/MISTAKES.md"), "ask")
+    check("the old ~/.claude/CREDENTIALS.md asks", decision("echo x >> ~/.claude/CREDENTIALS.md"),
+          "ask")
+    check("a sibling named like logs/ is not exempt", decision("echo x >> ~/.claude/logs2/x.md"),
+          "ask")
     check("Claude Code's auto-memory folder is exempt",
           decision("echo '- x' >> ~/.claude/projects/C--proj/memory/MEMORY.md"), None)
     check("...but another file there asks", decision("echo x >> ~/.claude/other.md"), "ask")

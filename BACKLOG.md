@@ -1,5 +1,5 @@
 # BACKLOG — cairn
-<!-- next-id: 164 -->
+<!-- next-id: 166 -->
 
 Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —
 the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.
@@ -8,9 +8,17 @@ Items marked `queued` are on the Queue right now and stay listed here until the 
 Where the repo has GitHub Issues, `tools/sync_backlog.py` mirrors this file to them; the
 file is the writer and Issues is the copy that survives a lost machine.
 
+## B166. `test_payload_clean.py` fails on `docs/decisions.md` D86, which names NB1 and NB5
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-12-01`
+Found 2026-12-01 by the full `run_tests.py` run for B164 (50/51 passed). The one failure is `test_payload_clean.py`: `docs\decisions.md:94 [a specific machine] 'NB1'` (three times) and `'NB5'` (once). Line 94 is the D86 row, added in `9323ee2` (the 2026-11-29 wrap that answered D85 and D86). The same line at `HEAD` (`f4e5b42`) holds the same names, so the failure predates B164 and is not caused by it; B164's D87 row names no machine. **Do:** reword D86 so it says "the second work laptop" / "the always-on work laptop" (or whatever the payload check accepts; read `test_payload_clean.py`'s machine pattern first), keeping the decision and its rejected option intact, then rerun the test. **Check too:** whether D85 or any other row added since the last clean run has the same problem (a run of the test is the check). **Why it matters:** this repo is public (D1), and the payload test is the guard that keeps his machine names out of it.
+
+## B165. Remove the old-path pointer stubs for `MISTAKES.md` and `CREDENTIALS.md` once every machine is on v1.81.0
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-12-01`
+B164 (v1.81.0, D87) moved both files to `~/.claude/logs/` and left a pointer stub at `~/.claude/MISTAKES.md` and `~/.claude/CREDENTIALS.md`. `hooks/global_logs.py` `migrate()` also moves any entry an older plugin wrote into the stub. That fallback is only needed while some install on a machine (Claude Code or Cursor) is older than v1.81.0, or while another repo's skill names the old path (workspace `.claude/skills/end-week/SKILL.md` line 41 did on 2026-12-01; repointing it is workspace B199's). **Do:** once NB1, NB5 and DeepThought all report v1.81.0 or later and the session-start line "Moved entries written to the old ..." has not appeared for two weeks, delete the stub in `migrate()` (keep the one-time move for fresh upgrades) or leave the stub and drop the stray merge; decide which and record it beside D87. **Not checked:** whether anything outside cairn and workspace reads the old paths.
+
 ## B164. Move `MISTAKES.md` and `CREDENTIALS.md` to `~/.claude/logs/`, so sessions under the write block can log
-`Opus` · effort `high` · `HITL/Auto` · added `2026-11-29` · issue `#214` · queued
-Brief: [briefs/logs-folder.md](briefs/logs-folder.md). Came from workspace `BACKLOG.md` B199 (found 2026-11-28): with `blockWritesOutsideWorkingDirectories` on, no workspace session can write `~/.claude/MISTAKES.md` (Edit refused; Bash writes outside blocked too), so the mistakes log stops growing and Friday's retro has nothing to read. His call 2026-11-28: a `~/.claude/logs/` folder; rejected a file-scoped allow rule and adding `~/.claude` itself as a working directory. Queued 2026-11-29 on his word ("let's schedule it") so it lands before Fri 4 Dec's `/end-week`. Stops once, at the PR: the `additionalDirectories` line on each machine is his to add.
+`Opus` · effort `high` · `HITL/Auto` · added `2026-11-29` · issue `#214` · closed `2026-12-01`
+Brief: [briefs/logs-folder.md](briefs/logs-folder.md). Came from workspace `BACKLOG.md` B199 (found 2026-11-28): with `blockWritesOutsideWorkingDirectories` on, no workspace session can write `~/.claude/MISTAKES.md` (Edit refused; Bash writes outside blocked too), so the mistakes log stops growing and Friday's retro has nothing to read. His call 2026-11-28: a `~/.claude/logs/` folder; rejected a file-scoped allow rule and adding `~/.claude` itself as a working directory. Queued 2026-11-29 on his word ("let's schedule it") so it lands before Fri 4 Dec's `/end-week`. Stops once, at the PR: the `additionalDirectories` line on each machine is his to add. **Closed 2026-12-01 in v1.81.0** (D87): `hooks/global_logs.py`, moved at session start, pointer stub at the old path; B165 removes the stub later.
 
 ## B159. The wrap's own later commits land after `.last_wrap`, so a clean wrap can still count as unwrapped
 `Opus` · effort `high` · `HITL/Plan` · added `2026-11-29` · issue `#207`

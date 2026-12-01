@@ -636,8 +636,8 @@ def _rationale_record(root: Path) -> Path | None:
 
 
 def _mistakes_path() -> Path:
-    base = os.environ.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude")
-    return Path(base) / "MISTAKES.md"
+    import global_logs                  # `<config>/logs/MISTAKES.md` since v1.81.0 (B164)
+    return global_logs.mistakes_path()
 
 
 def _mtime_after(path: Path, when: float) -> bool | None:
@@ -860,7 +860,7 @@ def steps(root: Path, base: dict | None, attrib: dict | None = None) -> dict:
                 else f"{record.name} untouched — legitimate when no decision was made")
 
     # --- step 6a: MISTAKES.md (conditional) ----------------------------------------------
-    # Deliberately still mtime-only, unlike every check above. `~/.claude/MISTAKES.md` lives
+    # Deliberately still mtime-only, unlike every check above. `~/.claude/logs/MISTAKES.md` lives
     # OUTSIDE the repo, so no `git pull` can touch it and B122 cannot reach here — mtime is
     # not a weak signal here, it is the only signal there is.
     mistakes = _mistakes_path()

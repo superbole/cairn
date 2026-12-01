@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create `~/.claude/CREDENTIALS.md` if it doesn't exist yet. Global, one file, plugin-installed.
+"""Create `~/.claude/logs/CREDENTIALS.md` if it doesn't exist yet. Global, one file, plugin-installed.
 
 WHY THIS EXISTS
 ---------------
@@ -11,8 +11,8 @@ of which machine holds it, how it's stored, and when it expires, so a rotation i
 off a file instead of a memory test.
 
 It has to be GLOBAL, not per-project, same reasoning as `ensure_mistakes_file.py`: a credential is
-used across every project on a machine, not scoped to one repo. Sits next to `MISTAKES.md` and the
-generated `CLAUDE.md`.
+used across every project on a machine, not scoped to one repo. Sits next to `MISTAKES.md` in
+`~/.claude/logs/` (moved there in v1.81.0; `global_logs.py` says why, and moves it).
 
 DESIGN RULES (same as ensure_mistakes_file.py)
 ------------------------------------------------
@@ -25,6 +25,9 @@ DESIGN RULES (same as ensure_mistakes_file.py)
 import os
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import global_logs                                          # noqa: E402
 
 HEADER = """# Credentials
 
@@ -57,22 +60,21 @@ started this file.
 
 
 def _config_dir() -> Path:
-    override = os.environ.get("CLAUDE_CONFIG_DIR", "").strip()
-    if override:
-        return Path(override).expanduser()
-    return Path.home() / ".claude"
+    return global_logs.config_dir()
 
 
 def ensure() -> str | None:
-    """Create `~/.claude/CREDENTIALS.md` with its header if absent. Returns a report line or None."""
-    target = _config_dir() / "CREDENTIALS.md"
+    """Move the file from `<config>/` to `<config>/logs/` once (B164, see global_logs.py), then
+    create it with its header if it is still absent. Returns a report line or None."""
+    moved = global_logs.migrate("CREDENTIALS.md", HEADER)
+    target = global_logs.credentials_path()
     if target.exists():
-        return None
+        return moved
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(HEADER, encoding="utf-8", newline="\n")
     except Exception:
-        return None
+        return moved
     return f"[to the agent] Created {target} -- this machine had none. Update it whenever a credential changes."
 
 

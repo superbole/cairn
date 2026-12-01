@@ -401,8 +401,8 @@ ran it by hand):
 |---|---|
 | `session_orientation.py` | Queue, due watches, inbox, wrap leftover, relay tier |
 | `install_rules.py` | Writes `~/.claude/CLAUDE.md` between markers |
-| `ensure_mistakes_file.py` | Creates `~/.claude/MISTAKES.md` if missing |
-| `ensure_credentials_file.py` | Creates `~/.claude/CREDENTIALS.md` if missing |
+| `ensure_mistakes_file.py` | Moves an old `~/.claude/MISTAKES.md` into `logs/` (B164), then creates `~/.claude/logs/MISTAKES.md` if missing |
+| `ensure_credentials_file.py` | Same for `~/.claude/logs/CREDENTIALS.md` |
 | `version_drift.py` | Repo vs installed vs rules-block (Claude plugin paths) |
 | `machine_identity.py` | `platform.node()` |
 | `item_open.py` | Read orphan "started an item, never wrapped" |
@@ -416,7 +416,7 @@ a dual-install machine) **and** install a Cursor always-on rule
 (`.cursor/rules/reentry.mdc` or `AGENTS.md`) from the same source. Two generated
 artifacts, one source (`rules/CLAUDE.md`). Do not fork the rules text.
 
-`MISTAKES.md` / `CREDENTIALS.md` should stay at `~/.claude/` even on Cursor-only
+`MISTAKES.md` / `CREDENTIALS.md` should stay at `~/.claude/logs/` even on Cursor-only
 machines so one log covers both harnesses when both exist. Create the directory
 if missing (the ensure scripts already do). Wrap on Cursor must append
 `MISTAKES.md`; the work-side `wrap` skill does not mention it.

@@ -17,19 +17,15 @@ record is the one thing in a repo that cannot be re-derived from the repo.
    Brief: [briefs/usage-summary-via-git.md](briefs/usage-summary-via-git.md) (`BACKLOG.md` B54)
    First because it has a date: Fri 4 Dec's `/end-week` must show NB1 beside NB5, and NB1 has to run it by Thursday evening. Stops at the plan for the fields and where it lives.
 
-2. **Move `MISTAKES.md` and `CREDENTIALS.md` to `~/.claude/logs/`** — Opus · high · HITL/Auto
-   Brief: [briefs/logs-folder.md](briefs/logs-folder.md) (`BACKLOG.md` B164)
-   Under the write block no workspace session can log a mistake, so Friday's retro has none to read. Stops at the PR: the settings line on each machine is his.
-
-3. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
+2. **When the checkout is behind, orient from origin's `NEXT.md`, and never start an item on a stale base** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B87
    Do B103 in the same plan: when origin was rewritten, the banner must say reset, not pull. An item that exists only on origin is declined until he pulls (D46).
 
-4. **Third-party text reaches session context unmarked** — Opus · high · HITL/Auto
+3. **Third-party text reaches session context unmarked** — Opus · high · HITL/Auto
    Brief: [briefs/untrusted-text-boundary.md](briefs/untrusted-text-boundary.md)
    Backlog B27. Live because this repo is public. v1.76.0 adds PR titles as one more route.
 
-5. **Make the wrap receipt measurable in Cursor via `CURSOR_CONVERSATION_ID`** — Opus · high · HITL/Plan
+4. **Make the wrap receipt measurable in Cursor via `CURSOR_CONVERSATION_ID`** — Opus · high · HITL/Plan
    Brief: `BACKLOG.md` B83
    The probe passed: the per-chat id is in the agent shell. Stops at the plan for how the receipt adopts it. Never stamp a baseline late (B11, B72).
 

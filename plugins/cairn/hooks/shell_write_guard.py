@@ -27,8 +27,9 @@ swap exists because prompts were noise; a guard that asks on ordinary commands b
 so every judgement call here goes towards silence.
 
 "Outside" is: not under the project dir, the hook's `cwd`, any `additionalDirectories` in the
-user, project or local settings file, the session scratchpad, or the temp dir. `MISTAKES.md` and
-`CREDENTIALS.md` in the config dir are exempt, because cairn tells agents to write both. The hook
+user, project or local settings file, the session scratchpad, or the temp dir. The config dir's
+`logs/` folder (`MISTAKES.md`, `CREDENTIALS.md`, B164) is exempt, because cairn tells agents to write
+there. The hook
 payload carries `cwd` and `scratchpad_dir` but no added directories (measured against the hooks
 docs, 2026-11-29), so a directory added only with `--add-dir` or in the app is not seen here.
 
@@ -491,9 +492,11 @@ def asks(payload: dict, force: bool = False):
         extra = (d.get("permissions") or {}).get("additionalDirectories") or []
         roots += [r for r in extra if isinstance(r, str)]
     roots = [x for x in (resolve(r, project) for r in roots if r) if x and x != EXEMPT]
-    # The two files cairn tells agents to write, plus any sibling that starts with their name: with
-    # Edit blocked there, a prepend is `cat > MISTAKES.md.tmp && mv ...` (measured; B139 replaces it).
-    exempt = tuple(_real(os.path.join(_config_dir(), f)) for f in ("MISTAKES.md", "CREDENTIALS.md"))
+    # `<config>/logs/`, the folder cairn tells agents to write (MISTAKES.md, CREDENTIALS.md and any
+    # later log, with their temp files). Since v1.81.0 (B164) the old `<config>/MISTAKES.md` and
+    # `CREDENTIALS.md` are pointer stubs and no longer exempt: a write there belongs in logs/.
+    logs = _real(os.path.join(_config_dir(), "logs"))
+    exempt = (logs + os.sep, logs + "/")
     # Claude Code's own auto-memory, `<config>/projects/<project>/memory/`: the system prompt tells
     # every agent to write there, and 26 of the first measurement's asks were exactly that.
     projects = _real(os.path.join(_config_dir(), "projects"))
@@ -501,7 +504,7 @@ def asks(payload: dict, force: bool = False):
     out = []
     for verb, raw, base in found:
         p = raw if verb.startswith("git ") else resolve(raw, base)
-        if not p or p == EXEMPT or p.startswith(exempt) or memory.match(p) \
+        if not p or p == EXEMPT or p == logs or p.startswith(exempt) or memory.match(p) \
                 or any(_under(p, r) for r in roots):
             continue
         out.append((verb, raw))

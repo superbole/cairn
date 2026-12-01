@@ -179,8 +179,9 @@ def list_targets(runner=None) -> tuple[list[str] | None, str | None]:
 def _credentials_path(override: str | None) -> Path:
     if override:
         return Path(override).expanduser()
-    base = os.environ.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude")
-    return Path(base) / "CREDENTIALS.md"
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "hooks"))
+    import global_logs                  # `<config>/logs/CREDENTIALS.md` since v1.81.0 (B164)
+    return global_logs.credentials_path()
 
 
 def _read_text(path: Path) -> str | None:
@@ -244,7 +245,7 @@ def report(targets: list[str], text: str | None, show_all: bool) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="check_credentials.py", description=__doc__.splitlines()[0])
     ap.add_argument("--credentials-file", default=None,
-                    help="path to CREDENTIALS.md (default: $CLAUDE_CONFIG_DIR or ~/.claude)")
+                    help="path to CREDENTIALS.md (default: logs/ in $CLAUDE_CONFIG_DIR or ~/.claude)")
     ap.add_argument("--all", action="store_true", dest="show_all",
                     help="also list non-dev-shaped targets by name, not just a count")
     ap.add_argument("--json", action="store_true", dest="as_json")

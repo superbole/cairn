@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create `~/.claude/MISTAKES.md` if it doesn't exist yet. Global, one file, plugin-installed.
+"""Create `~/.claude/logs/MISTAKES.md` if it doesn't exist yet. Global, one file, plugin-installed.
 
 WHY THIS EXISTS
 ---------------
@@ -11,8 +11,9 @@ pattern is worth building something to prevent. It is a log, not an analysis mec
 categorisation or review step yet, by design (2026-08-27).
 
 It has to be GLOBAL, not per-project, same reasoning as install_rules.py: the goal is to see
-patterns across every project the user touches, not just one. So it lives at `~/.claude/MISTAKES.md`
-next to the generated CLAUDE.md, and this hook's only job is to make sure the file exists with its
+patterns across every project the user touches, not just one. So it lives at
+`~/.claude/logs/MISTAKES.md` (in `~/.claude/` itself until v1.81.0; `global_logs.py` says why it
+moved, and moves it), and this hook's only job is to make sure the file exists with its
 header -- it never rewrites content, unlike install_rules.py's managed block. `/cairn:wrap`
 appends to it; this hook just guarantees the file and header are there on a fresh machine.
 
@@ -26,6 +27,9 @@ DESIGN RULES (same as install_rules.py)
 import os
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import global_logs                                          # noqa: E402
 
 HEADER = """# Mistakes
 
@@ -48,22 +52,21 @@ What happened, what it should have been instead, in a sentence or two.
 
 
 def _config_dir() -> Path:
-    override = os.environ.get("CLAUDE_CONFIG_DIR", "").strip()
-    if override:
-        return Path(override).expanduser()
-    return Path.home() / ".claude"
+    return global_logs.config_dir()
 
 
 def ensure() -> str | None:
-    """Create `~/.claude/MISTAKES.md` with its header if absent. Returns a report line or None."""
-    target = _config_dir() / "MISTAKES.md"
+    """Move the file from `<config>/` to `<config>/logs/` once (B164, see global_logs.py), then
+    create it with its header if it is still absent. Returns a report line or None."""
+    moved = global_logs.migrate("MISTAKES.md", HEADER)
+    target = global_logs.mistakes_path()
     if target.exists():
-        return None
+        return moved
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(HEADER, encoding="utf-8", newline="\n")
     except Exception:
-        return None
+        return moved
     return f"[to the agent] Created {target} -- this machine had none. /cairn:wrap appends to it."
 
 

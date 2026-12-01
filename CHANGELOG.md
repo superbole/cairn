@@ -3,6 +3,14 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-12-01 — v1.81.0: MISTAKES.md and CREDENTIALS.md move to `~/.claude/logs/` (B164, D87)
+
+**B164 closed** (local commit on NB1, child of the day parent; `/end-day` pushes). With the write block on, no session could write `~/.claude/MISTAKES.md`, so the log stopped growing (workspace B199). New `hooks/global_logs.py` is the one resolver for both paths, used by the two `ensure_*` hooks, `wrap_receipt.py` step 6a, `shell_write_guard.py`, `log_mistake.py` and `check_credentials.py`.
+- **Migration at session start.** Moves `<config>/NAME` to `<config>/logs/NAME` once, keeps the mtime, never over a file with content (both full: one line every session until merged), and leaves a pointer stub. Entries an older plugin writes into the stub are moved into the real file next start (D87: rejected a symlink and a fallback read). `global_logs.py --migrate` runs it by hand.
+- **Guard:** exempts `<config>/logs/`, no longer the two old paths. Rules, wrap step 6a, README, file-formats and the Cursor rule name the new path.
+- **His step on each machine:** add `~/.claude/logs` to `additionalDirectories` in the user-level `~/.claude/settings.json`. Never `~/.claude` itself.
+- New `test_global_logs.py`; `test_log_mistake`, `test_shell_write_guard` repointed. Stub removal filed as B165. Full suite 50/51: the one failure, `test_payload_clean.py` on the D86 row, predates this change (same line at `f4e5b42`); filed as B166.
+
 ## 2026-11-29 — v1.80.0: the shell-write guard denies on unattended runs (B163, D68)
 
 **B163 closed. `#213 merged`** (`44266ad`), built in a child session from [briefs/unattended-write-guard-deny.md](briefs/unattended-write-guard-deny.md) after he approved its plan. New `hooks/attendance.py` classifies a session as unattended when its transcript's first user entry is a scheduled trigger and nothing later was typed by him; `shell_write_guard.py` then answers `deny` with a reason on an outside write, and `ask` as before when he is there or the run can't be classified. Cursor keeps `ask`. 50/50 test files passed; CI green. Swept here: the child's worktree and local branch. **Not yet seen live:** NB5 still runs 1.79.0, and no unattended run has met the new guard. That check names NB5, so it is a watch in NB5's `workspace` hub, not here.

@@ -3,7 +3,7 @@
     python plugins/cairn/tools/test_log_mistake.py
 
 Every case runs under `tempfile.mkdtemp()` with `CLAUDE_CONFIG_DIR` pointed at it, set before the
-tool is imported, so the real `~/.claude/MISTAKES.md` is never touched. Sections:
+tool is imported, so the real `~/.claude/logs/MISTAKES.md` is never touched. Sections:
 
   1. fresh file: created with the header hook's own HEADER, entry after it, fenced example skipped
   2. existing file: new entry above the previous top entry, everything else byte-identical
@@ -39,11 +39,12 @@ def check(label, got, want):
 def sandbox(name):
     cfg = Path(tempfile.mkdtemp(prefix="logmistake-%s-" % name))
     os.environ["CLAUDE_CONFIG_DIR"] = str(cfg)
+    (cfg / "logs").mkdir()              # B164: the file lives in <config>/logs/
     return cfg
 
 
 def target(cfg):
-    return cfg / "MISTAKES.md"
+    return cfg / "logs" / "MISTAKES.md"
 
 
 OWN_HEADER = """# Mistakes
@@ -179,17 +180,17 @@ check("default --date is today",
 # --- 5. config dir, Windows paths, CRLF, BOM ---------------------------------------------------
 print("5. config dir and line endings")
 cfg = sandbox("override")
-check("target follows CLAUDE_CONFIG_DIR", log_mistake.target_path(), cfg / "MISTAKES.md")
+check("target follows CLAUDE_CONFIG_DIR, in logs/ (B164)", log_mistake.target_path(), cfg / "logs" / "MISTAKES.md")
 nested = cfg / "not yet" / "made"
 os.environ["CLAUDE_CONFIG_DIR"] = str(nested)
 log_mistake.log("r", "agent", r"Wrote to D:\data\out.txt by mistake.", date="2026-11-28")
-check("missing config dir is created", (nested / "MISTAKES.md").exists(), True)
+check("missing config dir is created", (nested / "logs" / "MISTAKES.md").exists(), True)
 check("a Windows path in --what is kept verbatim",
-      r"Wrote to D:\data\out.txt by mistake." in (nested / "MISTAKES.md").read_text(encoding="utf-8"), True)
+      r"Wrote to D:\data\out.txt by mistake." in (nested / "logs" / "MISTAKES.md").read_text(encoding="utf-8"), True)
 if os.name == "nt":
     os.environ["CLAUDE_CONFIG_DIR"] = str(cfg).replace("\\", "/")
     check("forward-slash Windows config path resolves to the same file",
-          log_mistake.target_path().resolve(), (cfg / "MISTAKES.md").resolve())
+          log_mistake.target_path().resolve(), (cfg / "logs" / "MISTAKES.md").resolve())
 
 cfg = sandbox("crlf")
 crlf = (OWN_HEADER + "\n" + TOP).replace("\n", "\r\n")
@@ -200,7 +201,8 @@ check("BOM kept", raw.startswith("\ufeff"), True)
 check("CRLF kept throughout, no bare LF", raw.replace("\r\n", "").count("\n"), 0)
 check("CRLF file: entry above the top entry",
       raw, "\ufeff" + (OWN_HEADER + "\n## 2026-11-28 -- r -- agent\nx\n\n" + TOP).replace("\n", "\r\n"))
-check("no temp file left behind", sorted(p.name for p in cfg.iterdir()), ["MISTAKES.md"])
+check("no temp file left behind", sorted(p.name for p in (cfg / "logs").iterdir()), ["MISTAKES.md"])
+check("nothing written to the old config-dir path", (cfg / "MISTAKES.md").exists(), False)
 
 # --- 6. the CLI --------------------------------------------------------------------------------
 print("6. CLI")

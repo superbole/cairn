@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepend one entry to `~/.claude/MISTAKES.md`, so no agent has to read the file to log a mistake.
+"""Prepend one entry to `~/.claude/logs/MISTAKES.md`, so no agent has to read the file to log a mistake.
 
     sh "<root>/hooks/run.sh" tools/log_mistake.py --repo <name> --who <category> \\
         --what "<what went wrong>" [--lesson "<what changes next time>"] \\
@@ -41,7 +41,8 @@ few times). The write itself goes to a temp file in the same folder and is moved
 with `os.replace`, so a reader never sees half a file. A narrow window between the last re-read
 and the replace remains; two sessions logging in the same millisecond is accepted as rare.
 
-Honours `CLAUDE_CONFIG_DIR` (default `~/.claude`), the same resolution as the header hook. Keeps
+Honours `CLAUDE_CONFIG_DIR` (default `~/.claude`) through `hooks/global_logs.py`, which every
+reader and writer of the file shares. Keeps
 the file's line endings (CRLF stays CRLF) and a UTF-8 BOM if it has one.
 """
 import argparse
@@ -55,6 +56,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "hooks"))
 
 import ensure_mistakes_file                                   # noqa: E402
+import global_logs                                            # noqa: E402
 
 FILENAME = "MISTAKES.md"
 BASE_CATEGORIES = ("agent", "user", "process")
@@ -69,11 +71,13 @@ class UsageError(Exception):
 
 
 def config_dir() -> Path:
-    return ensure_mistakes_file._config_dir()
+    return global_logs.config_dir()
 
 
 def target_path() -> Path:
-    return config_dir() / FILENAME
+    """`<config>/logs/MISTAKES.md` (B164). Never the old `<config>/MISTAKES.md`: that is a
+    pointer stub from v1.81.0, and an entry written there waits for the next session start."""
+    return global_logs.mistakes_path()
 
 
 def _one_line(text: str) -> str:
