@@ -3,6 +3,10 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-12-01 — D86 names no machine (B166)
+
+**B166 closed.** `docs/decisions.md` D86 named two of his laptops in its rejected-option cell, so `test_payload_clean.py` failed on the public set (on origin since `f4e5b42`). Reworded to "a second laptop" and "the always-on one"; the decision is unchanged. Payload check clean. No version bump: docs only.
+
 ## 2026-12-01 — v1.81.0: MISTAKES.md and CREDENTIALS.md move to `~/.claude/logs/` (B164, D87)
 
 **B164 closed** (local commit on NB1, child of the day parent; `/end-day` pushes). With the write block on, no session could write `~/.claude/MISTAKES.md`, so the log stopped growing (workspace B199). New `hooks/global_logs.py` is the one resolver for both paths, used by the two `ensure_*` hooks, `wrap_receipt.py` step 6a, `shell_write_guard.py`, `log_mistake.py` and `check_credentials.py`.

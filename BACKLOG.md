@@ -9,7 +9,8 @@ Where the repo has GitHub Issues, `tools/sync_backlog.py` mirrors this file to t
 file is the writer and Issues is the copy that survives a lost machine.
 
 ## B166. `test_payload_clean.py` fails on `docs/decisions.md` D86, which names NB1 and NB5
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-12-01`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-12-01` · closed `2026-12-01`
+**Closed 2026-12-01 (end of day, NB1):** D86's rejected-option cell reworded to "a second laptop" / "the always-on one"; decision and rejected option unchanged. `test_payload_clean.py`: 0 personal references in the public set. Only D86 was affected.
 Found 2026-12-01 by the full `run_tests.py` run for B164 (50/51 passed). The one failure is `test_payload_clean.py`: `docs\decisions.md:94 [a specific machine] 'NB1'` (three times) and `'NB5'` (once). Line 94 is the D86 row, added in `9323ee2` (the 2026-11-29 wrap that answered D85 and D86). The same line at `HEAD` (`f4e5b42`) holds the same names, so the failure predates B164 and is not caused by it; B164's D87 row names no machine. **Do:** reword D86 so it says "the second work laptop" / "the always-on work laptop" (or whatever the payload check accepts; read `test_payload_clean.py`'s machine pattern first), keeping the decision and its rejected option intact, then rerun the test. **Check too:** whether D85 or any other row added since the last clean run has the same problem (a run of the test is the check). **Why it matters:** this repo is public (D1), and the payload test is the guard that keeps his machine names out of it.
 
 ## B165. Remove the old-path pointer stubs for `MISTAKES.md` and `CREDENTIALS.md` once every machine is on v1.81.0
