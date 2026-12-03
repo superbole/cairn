@@ -3,6 +3,21 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-12-03 — v1.82.0: ten AFK fixes from the second private AFK week (B67, B162, B156, B149, B146, B154, B108, B142, B126, B29)
+
+Built by the Wed 22:30, Thu 04:00 and Thu 09:30 AFK firings, reviewed in workspace's W16 week-2 pass, squash-merged by Sheldon. All nine of #216 to #224 merged together passed the full suite before merge (51/51, no state-dir leak); CI green on `main`.
+- **B67 closed.** #224: the id floor marker is spelled `<!-- last-id: N -->` (BN is the highest id spent). `next-id` is still read and is rewritten on the next write. The sync refuses a file in which two items share an id, before any host call (D88). README updated; historical decision rows left as written.
+- **B162 closed.** #216: `test_issue_host.py` skips `gh` or `glab` checks when that CLI is absent, so a clean checkout is green.
+- **B156 closed.** #217: `archive_guard.py` and `backlog_file.foreign_refs()` spawn git with `NO_WINDOW`. CLI tools in `tools/` were left: they run from a terminal that already has a console.
+- **B149 closed.** #218: `sync_backlog.py --push` ensures the four labels first, so a sync outside a wrap can file issues.
+- **B146 closed.** #219: a due watch prints one line at session start (the fields line); its body is read on "check Wn". 37 KB down to 4.8 KB on a 12-watch fixture.
+- **B154 closed.** #220: `archive_reviews.py` drops glob hits and marks code-comment and standing-reference hits, so real dangling pointers stand out. The one real pointer it found is B167.
+- **B108 closed.** #221: `check_repos.py` names the session's own project as not checked, and counts folded duplicate paths.
+- **B142 closed.** #222: plugin citations of old agent-reentry ids are qualified (`agent-reentry B63`); MISTAKES category `yours` is `user` in `docs/file-formats.md`, matching `log_mistake.py`. D33's bare B63 left as written.
+- **B126 closed.** #223: when `set_session_title` refuses `"self"` (cloud sessions), pass the real session id. Rules, next and wrap skills; Cursor rule rebuilt.
+- **B29 closed.** #225: payload prose says "the plugin's own source repo" where it meant this project. Its first push was refused by the auto-mode safety check as sensitive; the diff was 7 comment lines and was pushed on his yes.
+- **Filed:** B167 (dangling pointer in `incidents.md:545`), B168 (`run_tests.py` hung 30+ min on one AFK run), B169 (two test files print FAIL and exit 0). **B91 re-tiered** to Opus · high · HITL/Plan: the AFK worker showed a fix needs writer attribution in `reentry_state`.
+
 ## 2026-12-01 — D86 names no machine (B166)
 
 **B166 closed.** `docs/decisions.md` D86 named two of his laptops in its rejected-option cell, so `test_payload_clean.py` failed on the public set (on origin since `f4e5b42`). Reworded to "a second laptop" and "the always-on one"; the decision is unchanged. Payload check clean. No version bump: docs only.

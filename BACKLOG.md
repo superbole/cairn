@@ -1,5 +1,5 @@
 # BACKLOG — cairn
-<!-- next-id: 166 -->
+<!-- last-id: 169 -->
 
 Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —
 the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.
@@ -30,7 +30,7 @@ Found 2026-11-29 on DeepThought while verifying B122's fix (closed in v1.75.0; r
 Found while building B138. The hooks docs (code.claude.com/docs/en/hooks, read 2026-11-29) say a hook that matches only `Bash` never fires where the PowerShell tool is the primary shell, and `hooks/hooks.json` registers `staged_review_guard.py` with `"matcher": "Bash"`, and the hook itself returns early unless `tool_name == "Bash"`. So on a Windows session that commits through PowerShell, `git add x; git commit` in one call and a commit with an unread staged diff both go through unguarded. B138's guard is registered on `Bash|PowerShell` and is the pattern to copy. **Do:** widen the matcher, accept `PowerShell` in the `tool_name` check, add PowerShell separators (`;` is already there; check `-and`/newlines and the `&` call operator) to `_AT_CMD`, and add PowerShell cases to `test_staged_review_guard_shapes.py`. **Not checked:** how often PowerShell commits actually happen: the 2026-11-29 measurement counted 1,008 PowerShell calls against 25,067 Bash calls across all local transcripts, but did not count commits among them.
 
 ## B142. Old `agent-reentry` ids are still cited for different items; the user category has two names
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#191`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#191` · closed `2026-12-03`
 Ids from the old `agent-reentry` numbering still sit in this repo and now name other items. "B38" in `plugins/cairn/hooks/issue_host.py` (lines 206, 244, 260) and `plugins/cairn/tools/check_install.py` (line 207) means the old gh-not-on-PATH fix, not this repo's B38 (evening wrap driver). "B62" in `plugins/cairn/hooks/wrap_receipt.py` (lines 35-36) and `plugins/cairn/skills/wrap/references/incidents.md`, and "B63" in `docs/decisions.md` D33 (also `check_install.py` lines 78, 371, 374), likewise. Fix: qualify each as `agent-reentry Bn` or repoint it. Also: the user category is called `yours` in `docs/file-formats.md` (line 191) but `user` everywhere else; pick one. Found by the 2026-11-28 batch review.
 
 ## B130. No notion of a work package: related items scatter, and the refill picks unrelated work before the package is closed
@@ -254,7 +254,7 @@ rules block"* while writing `reentry:begin`.
 the new marker's parser must stay one; never reintroduce a prefix search.
 
 ## B29. The payload still says `agent-reentry` in prose, in a repo called `cairn`
-`Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-09` · issue `#27`
+`Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-09` · issue `#27` · closed `2026-12-03`
 Was `agent-reentry` B137 (migrated 2026-09-23), which absorbed the still-open half of `agent-reentry`
 B125. **A quality problem, not a disclosure one** — the name is published by decision (D1, D25).
 Deferred during the seed because a wide editorial pass inside an irreversible commit was the wrong
@@ -773,7 +773,7 @@ future Claude Code adds per-platform commands. Rejected already (D31): a sh/Powe
 command string, because of CommandNotFound noise on every PowerShell hook call.
 
 ## B67. The `next-id` marker has two readings, and the parser and the people disagree
-`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-26` · issue `#65`
+`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-26` · issue `#65` · closed `2026-12-03`
 Found in the 2026-09-26 overnight batch's bookkeeping. `backlog_file.next_id()` returns
 `max(parsed, marker, origin) + 1`, so the code reads `<!-- next-id: N -->` as **the highest id already
 spent**. The name, and every hand edit, read it as **the next free id**: the 2026-09-25 wrap filed B64
@@ -1080,10 +1080,12 @@ rules. **Check B77 first:** any allowlist here must not widen what can push to `
 The per-checkout cleanup is `SBole/workspace` B69.
 
 ## B91. The leak detector ignores a new state dir for the suite checkout's own slug
-`Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-29` · issue `#99`
+`Opus` · effort `high` · `HITL/Plan` · added `2026-09-29` · issue `#99`
 Accepted with #88 (B75), not queued. A test that writes the checkout the suite is running in is ignored, because that checkout is a real worktree. Refusing to ignore that slug fails the suite whenever it runs inside a live worktree, which is how a batch re-runs its own lanes. An unrecognised name still fails the run. Do not close this by blaming every real worktree.
 
 **Narrowed 2026-11-07 (#158).** `run_tests.py` no longer passes the session variables to test children, so a leak via `project_root()` is blamed. Still ignored: a test that names the checkout path itself, or `chdir`s to it. Left open for that residue.
+
+**Re-tiered 2026-12-03 to HITL/Plan: no AFK fix exists.** The Thu 09:30 AFK worker stopped with nothing committed. Snapshotting the checkout's own state dir before each test and blaming new files does not work: the hooks of whatever session runs the suite write into that same dir (`staged_review.json`, `item_open.json`, `wrap_receipt.json`, `archive_offer*.json`, `last_exit.json`, `seen.json`), so a hook firing mid-test would fail the run. A real fix needs writer attribution, for example tests set a marker env var that every `reentry_state` write records. That is a design change to `reentry_state`, so it stops at the plan. The worker spent 34 s and 4 tool calls, so treat its reasoning as a read, not a proof (dossier archived under `.afk-worktrees/archive/2026-12-week2/` on DeepThought).
 
 ## B94. Map Claude family and effort onto Cursor and Grok model slugs
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-29` · issue `#101`
@@ -1208,7 +1210,7 @@ via Cairn on 2026-10-23, with "nothing to do on that yet". Today `cairn-afk-firi
 GitHub there. It also has to keep the rule that an AFK PR touches no shared file.
 
 ## B108. check_repos: say that the session's own project is not checked
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-10-23` · issue `#128`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-10-23` · issue `#128` · closed `2026-12-03`
 Follow-up from #118 (B19), from both scheduled reviews.
 
 The output never says that the session's own project is excluded, so a count like "3 touched, 2 rows" can't be reconciled. #118's own hypothesis names this as the cause of the original incident.
@@ -1285,7 +1287,7 @@ more work (prompt rule added 2026-10-28, unenforced). **Ruled out:** telling him
 (it is the thing he cannot hold). **Related:** B84, B117, W12.
 
 ## B126. set_session_title(session_id: "self") is refused in cloud sessions
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-02` · issue `#142`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-02` · issue `#142` · closed `2026-12-03`
 Found 2026-10-31 in a Claude Code cloud session (cairn 1.68.0, superbole/bikeabout).
 
 The rules and `skills/next/SKILL.md:180` say `set_session_title(session_id: "self")` renames the current session (verified 2026-08-20 in the desktop app, see `skills/wrap/references/incidents.md:236`). In a cloud session it fails with:
@@ -1370,7 +1372,7 @@ Name: "land" is the user's choice of word, over a second meaning of "wrap".
 Moved from the user's work `workspace` backlog (B165 there).
 
 ## B146. SessionStart hook prints full due-watch bodies: ~4.7K tokens per session in busy projects
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#184`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#184` · closed `2026-12-03`
 **Found by:** workspace session on SBOLE-NB1, W79 usage investigation (2026-11-22). Full numbers: `docs/usage/2026-11-16-nb1-overhead.md` in the work `workspace` repo (not on GitHub).
 
 **What:** The SessionStart hook prints each due watch's full dated history on every session start. In the `workspace` project that was 27.6 KB (~6.9K tokens); 18.7 KB (~4.7K tokens) was the 11 due-now watch bodies. In bfm and cairn the same hook output is only ~10.3 KB (~2.6K tokens).
@@ -1411,7 +1413,7 @@ A parent session ran 15 AFK child sessions (one backlog item each), merged their
 Related: #164 (close-out coordinator), #155.
 
 ## B149. sync_backlog.py run on its own fails in a new repo: it never ensures the labels
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#180`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#180` · closed `2026-12-03`
 **Found 2026-11-19, first sync of a brand-new repo (superbole/route-browser).**
 
 `sync_backlog.py --root <repo>` was run directly, not through `/cairn:wrap`. Both items failed with
@@ -1438,7 +1440,7 @@ Found in the workspace day-parent trial (workspace B137 xv, 2026-11-13). A child
 Session-report on NB5, 24 Oct to 7 Nov 2026: 657M tokens, 96.7% of them cache reads. `/cairn:wrap` used 14.9% of the total (445 calls) and cairn's scheduled runs 10.0% (9 runs of 8 to 10M tokens each). **That is token share, not cost share:** cache reads are cheap, so the share overstates the bill. Related data point, 2026-11-23: a wrap cost about 3.7M tokens a time on the work account (see the day-parent decision in B148's neighbourhood, where children land and the day wraps once). **Ask:** find what the wrap re-reads per call (NEXT.md, BACKLOG.md, CHANGELOG.md, briefs, skill references) and whether steps can read less, for example grep for the heading instead of reading the file. Measure with `tools/measure_context.py` before changing anything; stops at a plan. The scheduled runs' 8 to 10M each is a separate question for the same pass.
 
 ## B154. `archive_reviews.py`'s "pointing at nothing" report is mostly noise
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#198`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#198` · closed `2026-12-03`
 Found on the 2026-11-28 dry run of the tool from #188. Of 12 hits, about 9 are not missing dossiers: `docs/review/orientation.md`, `recorder.md`, `isolation.md`, `timesheet.md` and `orchestrator-notes.md` are names in code comments that never existed as files; `docs/review/user-guide.md` is a standing reference that stays; `CHANGELOG.md:380` is a `lane-{a,b,c}` glob. One looks real and pre-existing: `plugins/cairn/skills/next/references/incidents.md:545` points at `docs/review/archive/2026-09-05-orientation.md`, which does not exist (fix that pointer by hand). **Ask:** filter names that appear only in code comments and glob patterns, or mark them as such in the report, so the real dangling pointers stand out.
 
 ## B155. The wrap skill has no evals
@@ -1446,7 +1448,7 @@ Found on the 2026-11-28 dry run of the tool from #188. Of 12 hits, about 9 are n
 `AGENTS.md` says to run a changed skill's evals with skill-creator, but `plugins/cairn/skills/wrap/` holds only `SKILL.md` and `references/`; no eval suite exists anywhere in the repo (searched 2026-11-28 for `eval` paths). #197 changed the wrap skill's wording with nothing to run. **Ask:** decide what a wrap eval would check (the receipt token is quoted, steps run in order, the no-baseline note wording) and whether `claude plugin eval` or skill-creator runs it; plan first, do not build blind.
 
 ## B156. `archive_guard.py` spawns git without `CREATE_NO_WINDOW`
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#200`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-28` · issue `#200` · closed `2026-12-03`
 `plugins/cairn/hooks/archive_guard.py` `_toplevel()` (around line 75) calls
 `subprocess.run(["git", "rev-parse", "--show-toplevel"], ...)` with no `creationflags`. Every
 other subprocess call in the plugin passes `reentry_state.NO_WINDOW`, and without it a
@@ -1467,5 +1469,17 @@ alone. Fix: pass `creationflags=NO_WINDOW` like the other hooks. One line.
 Found by the B86 first-run trace (2026-11-29). Because `rules/CLAUDE.md` carries no `@`-import of its own, `install_rules.py:175-181` appends an always-loaded instruction: "If it is missing or still the seeded template, say so once and offer to fill it in." Nothing can track "once" across sessions, so a colleague who never fills in the profile may be offered it at the start of every session. That is an inference from the code, not observed. Nothing in `session_orientation.py` prints a template warning of its own (checked). **Check:** on a machine with the seeded template, open two sessions in a `NEXT.md` project and see whether the offer comes back. **If it does:** a breadcrumb in `reentry-state` recording that the offer was made (the archive offer in `archive_offer.py` has the same shape), or ask once and record a decline in the profile itself. Matters for B86's aim: a stranger shouldn't be nagged into manual setup.
 
 ## B162. `test_issue_host.py` fails on any machine missing `gh` or `glab`, though both are optional
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · issue `#210`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-11-29` · issue `#210` · closed `2026-12-03`
 Found 2026-11-29 on DeepThought, during B86's full-suite run: 46/47 pass, and the one failure is `test_issue_host.py` §8c, "glab is findable by the real probe on this machine" (`plugins/cairn/tools/test_issue_host.py:372-378`). It fails the same on a clean `HEAD`, so it is not B86's. DeepThought has `gh` and no `glab`. The test skips only when `CI=true` and otherwise fails "loudly if a CLI goes missing", on purpose. But the README calls both CLIs **optional**, and §8c's own header records a machine (2026-09-05) that had both. So any contributor or colleague without `glab` gets a red suite, and a red that is always there teaches people to ignore red. **Fix:** skip with a printed `SKIP glab not installed` whenever the probe finds nothing, CI or not. Keep the "really exists on disk" check for when it is found. Or fail only if this machine's `MACHINES.md` entry says it should have `glab`, which nothing records today, so the skip is the simpler fix. **The same applies to `gh`** (`:364-370`, same shape): it passes here only because DeepThought has `gh`, so a GitLab-only colleague fails that check instead. Each CLI should skip on its own when absent; neither is required.
+
+## B167. `incidents.md:545` points at a review file that was never committed
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-12-03`
+`plugins/cairn/skills/next/references/incidents.md:545` says "see `docs/review/archive/2026-09-05-orientation.md`". The B154 worker (Thu 04:00 AFK run, 2026-12-03) checked: that file is in no commit on any ref. B154's own body cited the same dangling pointer, and B154 is now closed, so this is the only record. Fix: drop the link and say in plain words what the sentence relied on (a separate, undecided watch-format design change), or point at whatever backlog item now holds that design question. `archive_reviews.py` should then report it no longer.
+
+## B168. `run_tests.py` hung for 30+ minutes with no output on one AFK run
+`Opus` · effort `high` · `AFK/Auto` · added `2026-12-03`
+In the Thu 04:00 AFK firing of 2026-12-03 (fired late, 07:33 to 08:24, right after the machine woke from suspend), the B149 worker ran `python plugins/cairn/tools/run_tests.py` and it printed nothing for over 30 minutes. Every later worker that night ran test files one at a time instead, and so did the B142 and B126 workers at 09:30. The per-file timeout is 300 s, so a single hung child should have been killed. Not reproduced: an attended run of the full suite on all nine merged PRs the same morning finished in 678 s, 51/51. Find out what can block the runner itself, not a test (a child that ignores the timeout, output buffering that only looks like a hang, or a lock held by a concurrent session's hooks), then make a hang visible: a heartbeat line, or the name of the file still running.
+
+## B169. Two test files print "FAIL" labels and still exit 0
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-12-03`
+The B146 worker (Thu 04:00 AFK run, 2026-12-03) saw `test_leak_patterns.py` and `test_scheduled_task_watch.py` print lines labelled "FAIL" while exiting 0, and did not look into it. Either the label is expected output for a negative case (then reword it so a reader of the log does not take it for a failure) or a failing check is not counted toward the exit code (then it is a hidden failure). Run each file, read every FAIL line, and fix whichever it is.
