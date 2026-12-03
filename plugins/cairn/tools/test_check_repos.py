@@ -69,6 +69,17 @@ try:
     check("main in sync with upstream", check_repos._unpushed(work), (0, None))
     commit(work, "m2")
     check("main 1 ahead of upstream", check_repos._unpushed(work), (1, None))
+
+    # B108: the footer names the session's own project; a duplicate named path is counted.
+    check("footer names own project", check_repos.own_project_footer("proj"),
+          "  (this session's project proj is not checked here)")
+    own = tmp / "ownproj"
+    own.mkdir()
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=str(own), CLAUDE_CONFIG_DIR=str(tmp / "cfg"))
+    out = subprocess.run((sys.executable, check_repos.__file__, str(work), str(work), "--no-recorded"),
+                         capture_output=True, text=True, env=env).stdout
+    check("main prints own-project footer", "project ownproj is not checked here" in out, True)
+    check("main counts folded duplicate", "1 path(s) folded into a row already listed" in out, True)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

@@ -137,8 +137,9 @@ check("names the sibling", "sibling" in out.stdout, True)
 check("reports it as not landed", "[!!]" in out.stdout or "have work" in out.stdout, True)
 check("says the recorder found it", "found by the recorder" in out.stdout, True)
 # B9: the `record root:` line names the project on purpose (which record was read); the
-# assertion is about the repo ROWS, so that one line is left out of the search.
-rows9 = "\n".join(ln for ln in out.stdout.splitlines() if not ln.startswith("record root:"))
+# assertion is about the repo ROWS, so that one line (and the B108 footer) is left out of the search.
+rows9 = "\n".join(ln for ln in out.stdout.splitlines() if not ln.startswith("record root:")
+                 and "is not checked here" not in ln)  # B108 footer names it
 check("does not check the project itself", "project" in rows9.replace(str(base), ""), False)
 check("B9: names the record's root, from env",
       any(ln.startswith("record root:") and ln.endswith("(from env)")
