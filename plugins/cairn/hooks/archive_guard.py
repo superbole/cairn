@@ -74,7 +74,8 @@ def _toplevel(cwd: str) -> Path | None:
     try:
         p = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd,
                            capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=10)
+                           errors="replace", timeout=10,
+                           creationflags=0x08000000 if os.name == "nt" else 0)  # NO_WINDOW
         out = p.stdout.strip() if p.returncode == 0 else ""
         return Path(out) if out else None
     except Exception:
