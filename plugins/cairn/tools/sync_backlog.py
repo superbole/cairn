@@ -9,7 +9,7 @@ the session-start path, it is allowed to be slow and allowed to print.
 **GitHub AND GitLab, since v1.34.0** (issue #11). Everything host-specific lives in
 `hooks/issue_host.py`; this file has no `gh` or `glab` in it and does not know which one ran.
 The host is detected from the git remote, so a work repo on `git2.example-corp.net` syncs exactly
-as `agent-reentry` does on `github.com` — before this, the whole work side of the portfolio was
+as the plugin's own source repo does on `github.com` — before this, the whole work side of the portfolio was
 permanently outside the sync layer while reporting, correctly, that nothing was lost.
 
 WHAT IT DOES, ALL DERIVED FROM THE FILE — there is no outbox to keep in step:
