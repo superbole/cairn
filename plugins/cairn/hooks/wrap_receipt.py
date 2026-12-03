@@ -32,7 +32,7 @@ It is not proof, and nothing here should be described as proof.
 
 WHY THE NEXT SESSION VERIFIES, AND NOT HIM
 --------------------------------------------
-A receipt only they could check is a receipt nobody checks — the same defect as B62
+A receipt only they could check is a receipt nobody checks — the same defect as agent-reentry B62
 (`MISTAKES.md` is written and never read). `session_orientation.py` verifies the last
 receipt at `SessionStart` and says so in the box they already reads, which is exactly where
 both false reports would have surfaced the next morning. No new habit is required of them.

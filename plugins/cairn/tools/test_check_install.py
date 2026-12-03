@@ -59,7 +59,7 @@ class _FakeHost:
 
 
 print("1. _locate_cli — on PATH, off PATH via issue_host's own probe, missing from both")
-# `_find_installed` is `issue_host.py`'s (B38, landed the same day as this file's B49 work) --
+# `_find_installed` is `issue_host.py`'s (agent-reentry B38, landed the same day as this file's B49 work) --
 # reused here rather than re-probing Windows install locations a second time. This section
 # pins the SEAM (check_install calls `issue_host._find_installed`), not that function's own
 # probe list, which is `test_issue_host.py`'s job.
@@ -214,7 +214,7 @@ with contextlib.redirect_stdout(buf):
 check("rc 1 — a genuine version mismatch, unaffected by a HEALTHY issue-host report", rc, 1)
 check("the issue-host section still printed", "auth      : OK" in buf.getvalue(), True)
 
-print("   5b2. STALE the other way (B63): rules NEWER than the plugin -- restart will not resync")
+print("   5b2. STALE the other way (agent-reentry B63): rules NEWER than the plugin -- restart will not resync")
 _set_config("1.60.0", "1.62.0")
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):

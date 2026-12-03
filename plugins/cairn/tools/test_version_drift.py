@@ -104,7 +104,7 @@ def main() -> int:
             contains("...and says NEW code, OLD rules", vd._rules_drift("1.32.0"), "OLD rules")
 
             print("\nB66: rules NEWER than installed -- the plugin is the old side, a restart will")
-            print("     NOT resync (D33/B63 keep-newer). Opposite wording from the case just above.")
+            print("     NOT resync (D33/agent-reentry B63 keep-newer). Opposite wording from the case just above.")
             stage(tmp / "e2", "1.31.0", BLOCK.format(v="1.32.0"))
             newer_msg = vd._rules_drift("1.31.0")
             contains("names both versions", newer_msg, "v1.32.0")
@@ -435,7 +435,7 @@ def main() -> int:
                   "OLD rules" in run_hook(), False)
 
             # install_rules runs FIRST and upgrades the staged v0.0.1 block to `live` (0.0.1 is
-            # older, so that is an ordinary write, not the B63 keep-newer refusal) -- so by the time
+            # older, so that is an ordinary write, not the agent-reentry B63 keep-newer refusal) -- so by the time
             # version_drift looks, the staged installed_plugins.json is still "0.0.1" but the rules
             # block it reads is now `live`. That is the RULES-NEWER shape (B66), not "OLD rules".
             stage(tmp / "l", "0.0.1", BLOCK.format(v="0.0.1"))

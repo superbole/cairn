@@ -196,7 +196,7 @@ plugin writes into the stub is moved into the real file at the next session star
 What happened, what it should have been instead, in a sentence or two.
 ```
 
-Three categories: **agent** (something the agent got wrong and had to be corrected), **yours** (a
+Three categories: **agent** (something the agent got wrong and had to be corrected), **user** (a
 misstep on your side, logged the same way — pattern data, not blame), **process** (the reentry
 system itself failed to prevent one). Skipped silently if nothing went wrong that session.
 

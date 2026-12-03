@@ -105,7 +105,7 @@ STALE_REFRESH_DAYS = 7
 # day to land before it reads as stuck.
 RELEASE_GRACE_HOURS = 24
 
-# THE ONE VERSION PARSER (B63). `install_rules` imports these to decide whether a write would roll
+# THE ONE VERSION PARSER (agent-reentry B63). `install_rules` imports these to decide whether a write would roll
 # the rules block BACK, and `tools/check_install.py` uses them to say which way a mismatch points.
 # Strict on purpose: dot-separated integers only. Anything else (`1.2.0-rc1`, `?`, an empty
 # string) parses to None, and None means "cannot tell the direction" -- which every caller must
@@ -341,7 +341,7 @@ def _rules_drift(installed_version: str | None) -> str | None:
         # not touch it. Worded like `check_install.py`'s matching STALE branch.
         return (f"⚠ {where}'s rules block is v{rules_version}, NEWER than the installed cairn "
                 f"plugin v{installed_version}. `install_rules` keeps a newer block rather than roll "
-                f"it back (B63), so a restart will NOT resync this — the plugin is the old side. "
+                f"it back (agent-reentry B63), so a restart will NOT resync this — the plugin is the old side. "
                 f"Update it: `claude plugin marketplace update superbole`, then `claude plugin "
                 f"update cairn@superbole`, restart.")
     return (f"⚠ the cairn plugin is v{installed_version} but {where}'s rules block is "

@@ -249,7 +249,7 @@ at_version("2.1.0")
 install_rules._install_block()
 check("old backup untouched", old_bak.read_text(encoding="utf-8"), "the old rolling copy\n")
 
-print("\n14. B63: a NEWER installed block and an OLDER plugin: refused, nothing written or backed up")
+print("\n14. agent-reentry B63: a NEWER installed block and an OLDER plugin: refused, nothing written or backed up")
 cfg = sandbox("newer")
 at_version("1.62.0")
 newer = ABOVE + block("1.62.0") + BELOW
@@ -271,7 +271,7 @@ report2, _ = install_rules._install_block()
 check("repeats next session (nothing else will fix it)", report2, report)
 check("still no backup after the repeat", backups(cfg), [])
 
-print("\n14b. B63: a newer LEGACY-header block is kept too (numeric compare, not string)")
+print("\n14b. agent-reentry B63: a newer LEGACY-header block is kept too (numeric compare, not string)")
 cfg = sandbox("newer-legacy")
 text = ABOVE + legacy_block("1.10.0") + BELOW          # "1.10.0" < "1.9.0" as strings; newer as versions
 write(cfg, text)
@@ -280,7 +280,7 @@ report, in_ctx = install_rules._install_block()
 check("refused", bool(report and "Did NOT update" in report and "v1.10.0" in report), True)
 check("file untouched", read(cfg), text)
 
-print("\n15. B63: an OLDER installed block and a NEWER plugin still upgrades, as today")
+print("\n15. agent-reentry B63: an OLDER installed block and a NEWER plugin still upgrades, as today")
 cfg = sandbox("older")
 at_version("1.60.0")
 write(cfg, ABOVE + block("1.60.0") + BELOW)
@@ -290,7 +290,7 @@ check("update reported", bool(report and "v1.60.0 → v1.62.0" in report), True)
 check("replaced", read(cfg), ABOVE + block("1.62.0") + BELOW)
 check("one backup", len(backups(cfg)), 1)
 
-print("\n16. B63: an UNPARSEABLE installed version falls through to today's write")
+print("\n16. agent-reentry B63: an UNPARSEABLE installed version falls through to today's write")
 cfg = sandbox("unparseable")
 text = ABOVE + "<!-- reentry:begin v9.0.0-rc1 -->\nold\n<!-- reentry:end -->\n" + BELOW
 write(cfg, text)
@@ -300,7 +300,7 @@ check("written and reported as an update",
       bool(report and "v9.0.0-rc1 → v1.62.0" in report), True)
 check("replaced", read(cfg), ABOVE + block("1.62.0") + BELOW)
 
-print("\n16b. B63: an unreadable plugin.json (`_plugin_version()` == '0') is no evidence either")
+print("\n16b. agent-reentry B63: an unreadable plugin.json (`_plugin_version()` == '0') is no evidence either")
 cfg = sandbox("sentinel")
 at_version("1.62.0")
 write(cfg, block("1.62.0"))
