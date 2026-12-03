@@ -203,7 +203,7 @@ check("no host call at all", calls, [])
 check("the file is untouched", (fx / "BACKLOG.md").read_text(encoding="utf-8"), one_item(dup, n=7))
 
 print("\n8. round trips")
-canon = ("# BACKLOG — fixture\n<!-- next-id: 5 -->\n\n"
+canon = ("# BACKLOG — fixture\n<!-- last-id: 5 -->\n\n"
          "Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —\n"
          "the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.\n\n"
          "Items marked `queued` are on the Queue right now and stay listed here until the work lands.\n"

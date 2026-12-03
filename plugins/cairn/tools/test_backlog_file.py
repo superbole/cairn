@@ -22,7 +22,7 @@ regenerate a file that would drop them (`force=True` is the documented escape ha
 `changelog_covers()` (B45) reads `CHANGELOG.md` for a dated entry naming a closed item.
 
 Sections 9-12, added 2026-09-06, cover the 2026-09-05 numbering incident and its fallout:
-B75 (`read_next_id_marker()` — a floor that survives a closed item being dropped from the file),
+B75 (`read_last_id_marker()` — a floor that survives a closed item being dropped from the file),
 B79 (`duplicate_ids()` — an offline, one-line assert that two items never silently share an id),
 B80 (`_origin_floor()` — `next_id()` also consults the last-fetched `origin/<branch>`, in a REAL
 throwaway git repo with a real remote, not a stub), and B85 (fenced code blocks can no longer
@@ -294,15 +294,15 @@ fx8b = fixture("bare-integer-alias-2")
 check("parsing the canonicalised file gives the same item back",
       backlog_file.parse(fx8b)[0]["n"], 30)
 
-print("\n9. B75 — the next-id marker is a floor that SURVIVES a closed item being dropped")
+print("\n9. B75 — the last-id marker is a floor that SURVIVES a closed item being dropped")
 fx9 = fixture("next-id-marker")
 items9 = [{"n": n, "title": f"Item {n}", "added": "2026-09-01", "text": ""}
           for n in (1, 2, 3, 10)]
 backlog_file.write(fx9, items9, "Test")
 raw9 = (fx9 / "BACKLOG.md").read_text(encoding="utf-8")
-check("write() stamps a next-id marker matching the current max",
-      "<!-- next-id: 10 -->" in raw9, True)
-check("read_next_id_marker() reads it back", backlog_file.read_next_id_marker(fx9), 10)
+check("write() stamps a last-id marker matching the current max",
+      "<!-- last-id: 10 -->" in raw9, True)
+check("read_last_id_marker() reads it back", backlog_file.read_last_id_marker(fx9), 10)
 check("next_id() is one past the marker (same as one past the parsed max, here)",
       backlog_file.next_id(fx9), 11)
 # Simulate exactly what a sync does: item 10 closes, then a later cycle drops it, leaving
@@ -311,7 +311,7 @@ check("next_id() is one past the marker (same as one past the parsed max, here)"
 backlog_file.write(fx9, [items9[0], items9[1]], "Test")   # only items 1 and 2 survive
 raw9b = (fx9 / "BACKLOG.md").read_text(encoding="utf-8")
 check("FIXED (B75): the marker does NOT drop back down to the new max (2)",
-      "<!-- next-id: 10 -->" in raw9b, True)
+      "<!-- last-id: 10 -->" in raw9b, True)
 check("FIXED (B75): next_id() still refuses to re-hand-out B10 or anything below it",
       backlog_file.next_id(fx9), 11)
 check("parse() itself still only sees the two items actually in the file",
@@ -322,10 +322,27 @@ fx9c = fixture("next-id-marker-legacy")
 (fx9c / "BACKLOG.md").write_text(
     "# BACKLOG — Test\n\n## B7. Pre-B75 item, no marker\nadded `2026-08-01`\n\nbody\n",
     encoding="utf-8")
-check("read_next_id_marker() is 0 for a file with no marker at all",
-      backlog_file.read_next_id_marker(fx9c), 0)
+check("read_last_id_marker() is 0 for a file with no marker at all",
+      backlog_file.read_last_id_marker(fx9c), 0)
 check("next_id() still falls back to max(parsed)+1 with no marker present",
       backlog_file.next_id(fx9c), 8)
+
+print("\n9b. B67 — the marker is spelled last-id; the old next-id spelling is still READ")
+# Same value either way (the highest id spent), only the name changed. A file on another
+# machine still carries `next-id`; it must keep its floor and migrate on its next write.
+fx9d = fixture("last-id-migration")
+(fx9d / "BACKLOG.md").write_text(
+    "# BACKLOG — Test\n<!-- next-id: 167 -->\n\n## B3. Survivor\nadded `2026-08-01`\n\nbody\n",
+    encoding="utf-8")
+check("the old `next-id` spelling is still read as the floor",
+      backlog_file.read_last_id_marker(fx9d), 167)
+check("...and next_id() is one past it (167 spent, 168 next)", backlog_file.next_id(fx9d), 168)
+backlog_file.write(fx9d, backlog_file.parse(fx9d), "Test")
+raw9d = (fx9d / "BACKLOG.md").read_text(encoding="utf-8")
+check("write() migrates it: the new spelling with the same value",
+      "<!-- last-id: 167 -->" in raw9d, True)
+check("...and the old spelling is gone", "next-id" in raw9d, False)
+check("the floor survives the migration", backlog_file.next_id(fx9d), 168)
 
 print("\n10. B79 — duplicate_ids() names ids that appear on more than one item, and")
 print("    summary_lines() surfaces it even when NOTHING is pullable (never silenced)")
@@ -448,7 +465,7 @@ fx12c = fixture("fenced-marker")
     "<!-- next-id: 9999 -->\n"
     "```\n", encoding="utf-8")
 check("FIXED (B85): a marker-shaped line inside a fence does not become the real floor",
-      backlog_file.read_next_id_marker(fx12c), 0)
+      backlog_file.read_last_id_marker(fx12c), 0)
 check("next_id() falls back to the real parsed max, not the fenced 9999",
       backlog_file.next_id(fx12c), 4)
 

@@ -474,6 +474,10 @@ prompts for permission even when every part is read-only). (B8)
      `⚠` line it prints before you finish**: merge, move, or say in one line why both stand. It
      also prints `⚠ pulled with no model, effort or attendance: …`; tier those in this wrap
      (step 8), and re-run the sync so the fields reach the issues.
+   - **Numbering a new item by hand: `<!-- last-id: N -->` means BN is already spent**, so the
+     new item is `B(N+1)`, or one past the highest `## Bn.` in the file if that is higher. Files
+     not yet synced since B67 still say `next-id`; it holds the same value, read it the same way.
+     The sync refuses a file where two items share an id.
    - **A groom that ends in questions needs a `## Decisions` line** naming its brief, written by
      the attended pass that books the groom (an unattended PR may not touch `NEXT.md`). The
      step 7 `--check` lists any brief whose `Qn.` questions are open with no line naming it.

@@ -91,8 +91,11 @@ _MODEL_LABEL = r"(?:Opus|Sonnet|Haiku|Fable)(?:\s+\d+(?:\.\d+)?)?"
 _MODEL_RE = re.compile(rf"`({_MODEL_LABEL})`", re.I)
 _BRIEF_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
-# B75/B80's floor marker: `<!-- next-id: 84 -->`. See `read_next_id_marker()` / `write()`.
-_NEXT_ID_MARKER_RE = re.compile(r"<!--\s*next-id:\s*(\d+)\s*-->")
+# B75/B80's floor marker: `<!-- last-id: 84 -->` = B84 is SPENT, B85 is next. See
+# `read_last_id_marker()` / `write()`. B67: it was spelled `next-id`, which people and agents
+# read as "next free" and so reused an id (2026-10-02) or hand-raised it by one (2026-11-23).
+# Both spellings are READ, only `last-id` is WRITTEN, so every file migrates on its next write.
+_LAST_ID_MARKER_RE = re.compile(r"<!--\s*(?:last|next)-id:\s*(\d+)\s*-->")
 
 def _strip_fences(lines: list[str]) -> list[str]:
     """Blank out every line inside a fenced code block (B85).
@@ -103,9 +106,9 @@ def _strip_fences(lines: list[str]) -> list[str]:
     Inbox counters use the same mask and do the opposite with that report. See
     `fence_scan.py`.
 
-    `_ITEM_RE`, `_NEXT_ID_MARKER_RE` and `_CHANGELOG_DATE_RE` all match on line-start
+    `_ITEM_RE`, `_LAST_ID_MARKER_RE` and `_CHANGELOG_DATE_RE` all match on line-start
     structure with no idea that markdown fences exist, so pasted command output quoting a
-    `## Bn.` heading (or a `next-id` marker, or a `## YYYY-MM-DD` CHANGELOG date) reads as
+    `## Bn.` heading (or a `last-id` marker, or a `## YYYY-MM-DD` CHANGELOG date) reads as
     real structure and silently moves the series — once, permanently, in the direction
     `next_id()`'s `max()` cannot undo. Every caller that scans for that kind of structure
     must scan THIS, never the raw lines.
@@ -677,9 +680,11 @@ def duplicate_ids(items: list[dict]) -> dict[int, list[str]]:
     (a merge, a pull, a shared machine), not at the moment of allocation; that is the
     honest limit and still the best value here (see BACKLOG.md B79).
 
-    Rejected — blocking on a duplicate: a sync must never fail the wrap (same reasoning as
-    B37/B45), and a duplicate is sometimes the correct transient state mid-merge; refusing
-    to run would strand the person fixing it.
+    B67 — `sync_backlog.py` now REFUSES (exit 0, nothing read or written) when this is
+    non-empty, before any host call. That reverses the original "rejected — blocking on a
+    duplicate": a session-start line came too late for a duplicate written mid-session, which
+    the sync then filed (2026-10-02). The refusal still never fails the wrap (B37/B45), and it
+    strands nobody: a duplicate is fixed by renumbering by hand, never by running a sync.
     Rejected — deduping automatically: choosing which item keeps the id needs the
     issue-creation timestamps this function does not have, and getting it backwards
     re-points published references. Report, do not resolve.
@@ -690,8 +695,11 @@ def duplicate_ids(items: list[dict]) -> dict[int, list[str]]:
     return {n: titles for n, titles in by_n.items() if len(titles) > 1}
 
 
-def read_next_id_marker(root: Path) -> int:
-    """The `<!-- next-id: N -->` floor, or 0 if the file is missing or carries none.
+def read_last_id_marker(root: Path) -> int:
+    """The `<!-- last-id: N -->` floor (the highest id ever spent), or 0 if none.
+
+    Also reads the pre-B67 spelling `<!-- next-id: N -->`, which held the SAME value (the
+    highest spent, not the next free); the rename only fixed the name.
 
     B75 — the floor that survives DELETION. `parse()` only ever sees items still in the
     file, so once a sync drops B69-B74 (closed → close the issue → drop the row) their
@@ -712,7 +720,7 @@ def read_next_id_marker(root: Path) -> int:
     except Exception:
         return 0
     clean = "\n".join(_strip_fences(text.splitlines()))
-    vals = [int(m.group(1)) for m in _NEXT_ID_MARKER_RE.finditer(clean)]
+    vals = [int(m.group(1)) for m in _LAST_ID_MARKER_RE.finditer(clean)]
     return max(vals) if vals else 0
 
 
@@ -755,7 +763,7 @@ def _origin_floor(root: Path, timeout: int = 5) -> int:
         return 0
     lines = _strip_fences(text.splitlines())
     ns = [int(m.group(1)) for ln in lines for m in [_ITEM_RE.match(ln)] if m]
-    ns += [int(m.group(1)) for m in _NEXT_ID_MARKER_RE.finditer("\n".join(lines))]
+    ns += [int(m.group(1)) for m in _LAST_ID_MARKER_RE.finditer("\n".join(lines))]
     return max(ns) if ns else 0
 
 
@@ -771,7 +779,7 @@ def next_id(root: Path) -> int:
     (two sessions racing before either has pushed) — a detector, not a preventer.
     """
     parsed_max = max((i["n"] for i in parse(root)), default=0)
-    floor = max(parsed_max, read_next_id_marker(root), _origin_floor(root))
+    floor = max(parsed_max, read_last_id_marker(root), _origin_floor(root))
     return floor + 1
 
 
@@ -826,17 +834,17 @@ def render(items: list[dict], project: str = "", next_id_floor: int | None = Non
     an agent that paraphrases their wording while "reformatting" is the same class of bug as
     a wrap rewriting NEXT.md from a stale copy in context.
 
-    `next_id_floor` (B75) is emitted as a `<!-- next-id: N -->` line right under the H1.
+    `next_id_floor` (B75) is emitted as a `<!-- last-id: N -->` line right under the H1.
     Left as the default `None`, it is derived from `items` alone (`max(n)`, or 0 for an
     empty file) — correct for a pure re-render of what `parse()` just gave back, which is
     what keeps the round-trip in `test_backlog_file.py` byte-for-byte. `write()` passes an
     EXPLICIT value instead: the max of this same derivation and whatever marker was on the
     file being overwritten, which is what lets the floor survive a closed item being
-    dropped from `items` (see `read_next_id_marker()`).
+    dropped from `items` (see `read_last_id_marker()`).
     """
     floor = next_id_floor if next_id_floor is not None else max(
         (it["n"] for it in items), default=0)
-    out = [f"# BACKLOG — {project}".rstrip(), f"<!-- next-id: {floor} -->", ""]
+    out = [f"# BACKLOG — {project}".rstrip(), f"<!-- last-id: {floor} -->", ""]
     out += [
         "Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —",
         "the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.",
@@ -913,7 +921,7 @@ def write(root: Path, items: list[dict], project: str = "", force: bool = False)
     # lower than it. This is what lets the floor survive a closed item being dropped from
     # `items` between one write and the next — `items` alone can only ever tell you the
     # highest number CURRENTLY present, and a sync deliberately removes closed ones.
-    floor = max(read_next_id_marker(root),
+    floor = max(read_last_id_marker(root),
                 max((it["n"] for it in items), default=0))
     # newline="\n" on purpose: this file is edited from a phone, a laptop and a Cursor
     # checkout, and letting Windows translate line endings on every wrap turns a one-item
