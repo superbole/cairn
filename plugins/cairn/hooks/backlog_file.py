@@ -646,7 +646,8 @@ def foreign_refs(root: Path, item: dict, limit: int = 8, timeout: int = 5) -> li
 
     def git(*args):
         return subprocess.run(["git", "-C", str(root), *args], capture_output=True,
-                              text=True, encoding="utf-8", errors="replace", timeout=timeout)
+                              text=True, encoding="utf-8", errors="replace", timeout=timeout,
+                              creationflags=0x08000000 if sys.platform == "win32" else 0)  # NO_WINDOW
     try:
         if files:
             r = git("ls-files")
