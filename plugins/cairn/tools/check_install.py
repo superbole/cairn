@@ -8,7 +8,7 @@ WHY THIS EXISTS
 ---------------
 There are three versions, and they can disagree in two independent ways:
 
-    repo `plugin.json`                      what has been shipped   (agent-reentry only)
+    repo `plugin.json`                      what has been shipped   (the plugin's own source repo only)
     `installed_plugins.json`                what is downloaded      (machine-global)
     `<!-- reentry:begin v<N> -->` in `~/.claude/CLAUDE.md`
                                             WHAT IS ACTUALLY IN FRONT OF THE AGENT
@@ -39,7 +39,7 @@ on 2026-09-03 one machine had no `gh` at all, so `agent-reentry`'s own backlog s
 silent no-op there for as long as the machine had the plugin, and the only ways to find out were
 to run a wrap and read a skip line, or have an agent notice in passing.
 
-So this file also answers, for the project it is run FROM (not `agent-reentry` specifically —
+So this file also answers, for the project it is run FROM (not the plugin's own source repo specifically —
 whatever project's directory you are standing in when you run it): which issue host the `origin`
 remote implies (`issue_host.detect`), whether that host's CLI is reachable — **on PATH**, or
 found in a known install location but **off PATH**, which needs a different fix than reinstalling
@@ -144,7 +144,7 @@ def _rules_state(config: Path) -> tuple[str, str | None]:
 
 
 def _repo_version(start: Path) -> tuple[str | None, Path | None]:
-    """Walk up for agent-reentry's manifest. None everywhere else, which is correct, not a failure."""
+    """Walk up for the plugin's own manifest. None everywhere else, which is correct, not a failure."""
     for root in (start, *start.parents):
         manifest = root / "plugins" / "cairn" / ".claude-plugin" / "plugin.json"
         if manifest.is_file():

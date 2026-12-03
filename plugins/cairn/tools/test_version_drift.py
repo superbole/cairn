@@ -6,7 +6,7 @@ WHAT IS ACTUALLY WORTH PROTECTING HERE. The comparison itself is one `!=`. Two p
 it are the reason B41 existed at all, and both are invisible from the outside:
 
   1. THE RULES CHECK IS NOT SCOPE-GUARDED. Repo-vs-installed needs `plugins/cairn/.claude-plugin/
-     plugin.json` and so is correctly silent outside `agent-reentry`. Installed-vs-rules needs no
+     plugin.json` and so is correctly silent outside the plugin's own source repo. Installed-vs-rules needs no
      repo, and the rules it is about are loaded in EVERY project — so if a later session "tidies"
      the two checks under one guard, the warning vanishes from the fifteen repos where it matters
      and stays only in the one where it doesn't. That reads as working.
@@ -140,7 +140,7 @@ def main() -> int:
             stage(tmp / "h", None, BLOCK.format(v="1.31.0"))
             silent("no installed version -> silent", vd._rules_drift(None))
 
-            print("\nSCOPE: the rules check fires OUTSIDE agent-reentry; the repo check does not")
+            print("\nSCOPE: the rules check fires OUTSIDE the plugin's own source repo; the repo check does not")
             stage(tmp / "i", "1.32.0", BLOCK.format(v="1.31.0"))
             not_a_plugin_repo = tmp / "some-other-project"
             not_a_plugin_repo.mkdir(parents=True, exist_ok=True)

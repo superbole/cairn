@@ -249,7 +249,7 @@ check("a project with no NEXT.md stays completely silent, drift or not",
       run_bare.stdout.strip(), "")
 
 # ...and any OTHER opted-in project, not just this repo, does get the line -- the check is not
-# scoped to agent-reentry the way version_drift is.
+# scoped to the plugin's own source repo the way version_drift is.
 elsewhere = _SANDBOX / "some-other-project"
 elsewhere.mkdir()
 subprocess.run(["git", "init", "-q"], cwd=str(elsewhere), capture_output=True, **NW)
