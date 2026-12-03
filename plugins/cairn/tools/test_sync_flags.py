@@ -1083,5 +1083,26 @@ finally:
     (issue_host.IssueHost._run, issue_host.detect, lb.project_root,
      lb.project_root_source) = saved20
 
+print("\n21. B149: --push ensures the labels itself, so a sync outside a wrap cannot skip it")
+_calls21 = []
+_base21 = fake_run(_calls21)
+
+
+def _run21(self, *args, **kw):
+    if args[:2] == ("label", "list"):
+        _calls21.append(tuple(args))
+        return json.dumps([]), ""
+    return _base21(self, *args, **kw)
+
+
+_orig_fr = fake_run
+fake_run = lambda calls, cli="gh": _run21
+try:
+    rc21, calls21, _ = run(["--push", "--root", "."])
+finally:
+    fake_run = _orig_fr
+_made21 = sorted({c[2] for c in _calls21 if c[:2] == ("label", "create")})
+check("push creates the four labels first", _made21, ["afk", "backlog", "displaced", "hitl"])
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)

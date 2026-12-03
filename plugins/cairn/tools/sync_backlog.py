@@ -55,6 +55,7 @@ try:
     import backlog_file
     import fence_scan
     import issue_host
+    import label_backlog
     from reentry_state import project_root, project_root_source
 except Exception as exc:                                    # pragma: no cover
     print(f"backlog sync skipped: cannot import the plugin's own modules ({exc})")
@@ -922,6 +923,13 @@ def main(argv: list[str] | None = None) -> int:
     ids_before = {it["n"] for it in items}
     unfiled_before = {it["n"] for it in items if not it.get("issue")}
     if do_push:
+        # B149: a sync outside a wrap (new repo, child merged, "sync them") never ran the
+        # wrap's label step, so every add-label failed. Ensure is idempotent; say nothing
+        # unless it actually created or failed something.
+        if not dry:
+            ens = label_backlog.ensure(host, repo)
+            if "created" in ens or "FAILED" in ens or "not checked" in ens:
+                log.append("  · " + ens)
         log += push(host, items, root, repo, remote, just_closed, dry)
     if do_pull:
         log += pull(root, items, owner, remote, just_closed, dry)
