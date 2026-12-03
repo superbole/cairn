@@ -270,6 +270,11 @@ def _labels(records: list[dict], project: str | None = None) -> list[str]:
             else r["name"] for r in records]
 
 
+def own_project_footer(project: str) -> str:
+    """B108: the session's own project is never a row; say so, so row counts reconcile."""
+    return "  (this session's project %s is not checked here)" % project
+
+
 def render(records: list[dict], project: str | None = None) -> str:
     """`project` is the session's own project's basename (never a row), for `_labels`."""
     lines = []
@@ -327,8 +332,10 @@ def main() -> int:
             return True
         return False
 
+    n_dup = 0                   # B108: named paths folded into an earlier named path / --known root
     for p in args.paths:
-        add(Path(p))
+        if not add(Path(p)):
+            n_dup += 1
     n_named = len(targets)
     named_keys = set(seen)
     n_both = 0                  # B19: recorded repos that were ALSO named, folded into one row
@@ -343,7 +350,8 @@ def main() -> int:
     n_recorded = len(targets) - n_named
     if args.known:
         for root in known_roots():
-            add(root)
+            if not add(root) and keyof(root) in named_keys:
+                n_dup += 1
 
     if not targets:
         # B39/B67/B72: an empty record is NOT a clean bill of health. It is at least
@@ -400,6 +408,8 @@ def main() -> int:
         # can be reconciled with what was passed instead of looking like a dropped repo.
         if n_both:
             header += " (%d named path(s) also in the record, checked once)" % n_both
+        if n_dup:                                           # B108
+            header += " (%d path(s) folded into a row already listed)" % n_dup
         print(header)
         # B9: say which project's record this was read from. No cwd warning: the record is
         # the SESSION's, so a shell that has drifted into another repo is not evidence of a
@@ -416,6 +426,8 @@ def main() -> int:
         except Exception:
             project = None
         print(render(records, project))
+        if project:                                         # B108
+            print(own_project_footer(project))
         if bad:
             # The whole point of the check: the entry must not claim what is not true.
             print("\nDo NOT write a CHANGELOG entry saying this work landed until "
