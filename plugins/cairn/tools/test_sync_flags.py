@@ -283,6 +283,39 @@ check("…and force=True is the documented escape hatch",
       _raises(lambda: backlog_file.write(fix, backlog_file.parse(fix), "workspace",
                                          force=True)), None)
 
+print("\n7b. B67 - two items sharing an id are REFUSED, before any host call")
+# The 2026-10-02 collision: an agent read the floor marker as "next free" and wrote a second
+# `## B103.`; both the dry run and the real run then filed an issue for it.
+import io                                              # noqa: E402
+import contextlib                                      # noqa: E402
+
+fix7b = Path(tempfile.mkdtemp())
+dup7b = ("# BACKLOG — fixture\n<!-- next-id: 103 -->\n\n"
+         "## B103. The one already filed\n"
+         "`Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-30` · issue `#114`\n\nbody\n\n"
+         "## B103. The new one that reused the id\n"
+         "`Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-10-02`\n\nbody\n")
+(fix7b / "BACKLOG.md").write_text(dup7b, encoding="utf-8")
+for argv7b in ([], ["--dry-run"]):
+    calls7b = []
+    saved7b = (issue_host.IssueHost._run, issue_host.detect, sb.project_root)
+    issue_host.IssueHost._run = fake_run(calls7b)
+    issue_host.detect = lambda root, override="": (
+        issue_host.GitHubHost(Path("."), "github.com"), "")
+    sb.project_root = lambda: fix7b
+    out7b = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out7b):
+            rc = sb.main(argv7b)
+    finally:
+        (issue_host.IssueHost._run, issue_host.detect, sb.project_root) = saved7b
+    tag = " ".join(argv7b) or "real run"
+    check(f"[{tag}] the sync exits 0 and says REFUSED, naming B103",
+          (rc, "REFUSED" in out7b.getvalue(), "B103" in out7b.getvalue()), (0, True, True))
+    check(f"[{tag}] and made NO host call at all", calls7b, [])
+    check(f"[{tag}] the file is byte-for-byte untouched",
+          (fix7b / "BACKLOG.md").read_text(encoding="utf-8"), dup7b)
+
 print("\n8. B45 - the CHANGELOG gate has THREE states, and they do not behave the same")
 # `uncovered` (there IS a CHANGELOG.md and nothing in it names the item) defers the whole
 # close-and-drop. `no-changelog` (the project has none at all) does NOT - blocking there is a
@@ -749,6 +782,8 @@ check("CRLF bodies (how GitHub stores them) are demoted and normalised to LF",
       cb("a\r\n## 2. Second\r\nb\r\n"), "a\n#### 2. Second\nb")
 check("a quoted next-id marker no longer reads as a marker",
       cb("see <!-- next-id: 999 --> here"), "see <!-- next-id (quoted): 999 --> here")
+check("B67: a quoted last-id marker (the new spelling) is defused too",
+      cb("see <!-- last-id: 999 --> here"), "see <!-- last-id (quoted): 999 --> here")
 check("...a marker inside a fence is left alone (the reader already ignores fenced text)",
       cb("~~~\n<!-- next-id: 999 -->\n~~~"), "~~~\n<!-- next-id: 999 -->\n~~~")
 check("an unclosed ``` fence is closed with the same marker",
@@ -784,7 +819,7 @@ try:
     log72 = sb.pull(fix72, its72, "example-user", remote72)
     backlog_file.write(fix72, its72, "fixture")
     after72 = backlog_file.parse(fix72)
-    floor72 = backlog_file.read_next_id_marker(fix72)
+    floor72 = backlog_file.read_last_id_marker(fix72)
     next72 = backlog_file.next_id(fix72)
 finally:
     backlog_file._origin_floor = saved72
@@ -838,7 +873,7 @@ try:
     log72b2 = sb.pull(fix72b, after72b, "example-user", remote72b)
     backlog_file.write(fix72b, after72b, "fixture")
     second72b = (fix72b / "BACKLOG.md").read_text(encoding="utf-8")
-    floor72b = backlog_file.read_next_id_marker(fix72b)
+    floor72b = backlog_file.read_last_id_marker(fix72b)
 finally:
     backlog_file._origin_floor = saved72b
 check("all three pulled, the owner's two included", len(log72b), 3)
@@ -890,7 +925,7 @@ def sync72c(head, remote):
         lg2 = sb.pull(fx, after, "example-user", remote)
         backlog_file.write(fx, after, "fixture")
         second = (fx / "BACKLOG.md").read_text(encoding="utf-8")
-        floor = backlog_file.read_next_id_marker(fx)
+        floor = backlog_file.read_last_id_marker(fx)
         unparsed = backlog_file.unparsed_headings(fx)
     finally:
         backlog_file._origin_floor = saved

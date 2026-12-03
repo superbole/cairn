@@ -118,6 +118,12 @@ must never fail over the backlog. Now the wrap writes the file (always, everywhe
 `tools/sync_backlog.py` reconciles with Issues whenever `gh` works. Everything the sync does is
 derived from the file, so there is no outbox to drift and an offline session loses nothing.
 
+The line under the H1, `<!-- last-id: N -->`, is the id floor: **BN is the highest id ever spent,
+so the next item is B(N+1).** It only goes up, so it survives a closed item being dropped from the
+file. Until B67 it was spelled `next-id` with the same meaning, which read as "next free" and
+reused an id; the old spelling is still read and is rewritten as `last-id` on the next write. A sync
+refuses, before any host call, a file in which two items share an id.
+
 A fields line is rebuilt from the fields the parser knows. A segment split on ` · ` that matches no known field is kept and moved to the end of the line (v1.68.1). A line with no middot may use ` - `, ` – ` or ` — ` as separators; it is read field by field and always written back with ` · `. A sync that would still drop a word refuses and names the item (v1.78.0, B12).
 
 **Untriaged** is not a field: it is an open, unqueued item missing a model, an effort or an attendance. One added in the last 30 days is listed at session start beside `INBOX.md`, triggers RELAY FIRST and counts against the receipt's `inbox` step; an older one only counts in the backlog line (v1.79.0, B100).

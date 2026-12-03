@@ -81,7 +81,8 @@ is frozen and read-only.
 1. Read the private backlog in full before moving anything. It is long; the point is the split, not
    speed.
 2. Move in batches by theme, not in id order — related items share a decision.
-3. **Ids restart here.** `BACKLOG.md`'s `<!-- next-id: N -->` marker is the id floor and only ever
+3. **Ids restart here.** `BACKLOG.md`'s `<!-- last-id: N -->` marker (the highest id spent;
+   `next-id` before B67) is the id floor and only ever
    goes up; let `tools/backlog_file.py` assign, and never hand-write an id to match the old one.
    A migrated item gets a new id and says in its body what it was called before.
 4. An item that lands on this repo's Queue needs a brief **here**. If its old brief is publishable,

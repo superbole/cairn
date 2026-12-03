@@ -519,10 +519,11 @@ def push(host, items: list[dict], root: Path, repo: str,
 # first line, which would put it at column 0 as an item heading. And `\s` (not `[ \t]`) because
 # `_ITEM_RE`'s `\s+` also accepts a no-break space, which text pasted from a web page carries.
 _HEADING_RE = re.compile(r"^(\s*)(#{1,6})(?=\s|$)")
-# The text the B75 floor marker needs. `_NEXT_ID_MARKER_RE` is `<!--\s*next-id:\s*(\d+)\s*-->`,
-# run over the WHOLE file, so its `\s*` spans a line break: rewriting `next-id:` itself (not
-# only `<!-- next-id:`) also defuses a marker split across two lines.
-_MARKER_WORD_RE = re.compile(r"next-id:")
+# The text the B75 floor marker needs. `_LAST_ID_MARKER_RE` is
+# `<!--\s*(?:last|next)-id:\s*(\d+)\s*-->` (both spellings, B67), run over the WHOLE file, so its
+# `\s*` spans a line break: rewriting `last-id:` / `next-id:` itself (not only `<!-- last-id:`)
+# also defuses a marker split across two lines.
+_MARKER_WORD_RE = re.compile(r"(last|next)-id:")
 
 
 def _contain_body(text: str) -> str:
@@ -538,8 +539,9 @@ def _contain_body(text: str) -> str:
       - every heading-shaped line, at any indent, is demoted by two levels (`#` -> `###`,
         `##` -> `####`, capped at six), so no line of a body can reach the `##` level items and
         `_ITEMISH_RE` live on, even after a later strip moves it to column 0;
-      - `next-id:` becomes `next-id (quoted):`, so `read_next_id_marker()` cannot match a quoted
-        `<!-- next-id: N -->`, even one split across lines, and a quote cannot move the floor;
+      - `last-id:` (or the old `next-id:`) gains ` (quoted)` before its colon, so
+        `read_last_id_marker()` cannot match a quoted `<!-- last-id: N -->`, even one split
+        across lines, and a quote cannot move the floor;
       - an UNCLOSED fence gets its closing line. `_strip_fences()` fences an unclosed block to
         EOF, so without this every item pulled after this one is invisible to `parse()`, and
         the next `write()` would delete it without `unparsed_headings()` noticing.
@@ -556,7 +558,7 @@ def _contain_body(text: str) -> str:
             if m:
                 level = min(len(m.group(2)) + 2, 6)
                 ln = m.group(1) + "#" * level + ln[m.end():]
-            ln = _MARKER_WORD_RE.sub("next-id (quoted):", ln)
+            ln = _MARKER_WORD_RE.sub(r"\1-id (quoted):", ln)
         out.append(ln)
     closer = _fence_closer(lines)
     if closer:
@@ -580,10 +582,10 @@ def _contain_title(title: str) -> str:
     One line: `str.splitlines()` is how `backlog_file` reads the file, so every break it
     recognises (`\\n`, `\\r`, `\\v`, `\\f`, `\\x1c`-`\\x1e`, `\\x85`, `\\u2028`, `\\u2029`) is
     collapsed to a space. Otherwise a title `Hello` + newline + `## 1. Stolen` writes a line of
-    its own, item 1 takes the issue number, and the real item has none. And a quoted `next-id:`
+    its own, item 1 takes the issue number, and the real item has none. And a quoted `last-id:`
     marker is defused, as in a body, because the reader takes the max over the whole file."""
     one = " ".join(p.strip() for p in (title or "").splitlines() if p.strip())
-    return _MARKER_WORD_RE.sub("next-id (quoted):", one)
+    return _MARKER_WORD_RE.sub(r"\1-id (quoted):", one)
 
 
 def pull(root: Path, items: list[dict], owner: str,
@@ -864,6 +866,22 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     items = backlog_file.parse(root)
+
+    # B67, the third pre-flight refusal. Two `## Bn.` headings with the same n map to ONE
+    # issue number, so a sync files an issue for the second and the two ids are then tangled
+    # on the host. Seen 2026-10-02: an agent read the floor marker as "next free", wrote a
+    # second `## B103.`, and both the dry run and the real run filed it. `duplicate_ids()`
+    # (B79) only fed the session-start line, which runs before a mid-session duplicate exists.
+    # Refusing is safe here, unlike at session start: a sync is not how anyone fixes a dup.
+    dups = backlog_file.duplicate_ids(items)
+    if dups:
+        print(f"backlog sync REFUSED: {len(dups)} id(s) in BACKLOG.md belong to more than one "
+              f"item, and a sync would file or update the wrong issue. Nothing was read or "
+              f"written. Renumber the newer item to the next free id (or ask an agent to), "
+              f"then re-run:")
+        for n, titles in sorted(dups.items()):
+            print(f"  · B{n}: " + " / ".join(t[:50] for t in titles))
+        return 0
 
     # A WARNING, not a looser `_CLOSED_RE` (B30). An undated `closed` marker parses as
     # `closed=None` — indistinguishable from an item that was never closed — so it would
