@@ -121,6 +121,20 @@ check("reports a pointer at nothing", "NEXT.md:3: docs/review/never-was.md" in o
 check("reports a bare old name", "NEXT.md:4: bare old name lane-a-2020-05-05.md" in out)
 check("exactly those two", "pointing at nothing, fix by hand: 2\n" in out)
 
+print("3b. B154: glob hits vanish; comment and reference-name hits are marked, not dropped")
+repo = fixture()
+push(repo)
+write(repo, "NEXT.md", "glob docs/review/lane-{a,b}-x.md and docs/review/x*.md\n"
+                       "real docs/review/never-was.md\nguide docs/review/readme.md\n")
+write(repo, "tool.py", "# see docs/review/recorder.md\n")
+commit(repo)
+push(repo)
+code, out = run(repo)
+check("glob not reported", "lane-{a,b}" not in out and "x*.md" not in out)
+check("md hit stays unmarked", "NEXT.md:2: docs/review/never-was.md\n" in out)
+check("reference name marked", "NEXT.md:3: docs/review/readme.md  [standing reference" in out)
+check("code-file hit marked", "tool.py:1: docs/review/recorder.md  [in a code file" in out)
+
 print("4. --accepted takes only what the shas last changed, pushed or not")
 repo = fixture()
 write(repo, "docs/review/2026-01-01-0000-late.md", "late\n")
