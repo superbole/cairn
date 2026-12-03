@@ -1509,9 +1509,11 @@ def main() -> None:
         noun = "watch is" if len(due) == 1 else "watches are"
         print(f"  ⏰ DUE NOW — {len(due)} {noun} ready to check")
         print("-" * 68)
+        # B146: ONE line per due watch -- the title/fields line only (model, effort,
+        # attendance/mode, added, check after). The dated body is read on demand ("check Wn"),
+        # not paid for on every session start and resume; 11 bodies were ~4.7K tokens.
         for _trigger, entry in due:
-            for ln in entry:
-                print(f"  {ln}")
+            print(f"  {entry[0]}")
         print()
         # Name the watch that is ACTUALLY due. This was hardcoded to "W1", which is an
         # example everywhere except the one case that matters — when something other than

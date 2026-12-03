@@ -104,6 +104,8 @@ Do not renumber.
 3. **A DUE watch gets its own line**, with its **model, effort and attendance/mode** and an
    explicit invitation (*"W1 is ready to check today"*) — it is the one thing they could not have worked out for themselves.
    Watches that aren't due collapse to a single line, or drop if the reply is already long.
+   The hook prints only a due watch's title/fields line; its full body is in `NEXT.md` under
+   `## Watching`. On "check Wn", read that entry from disk before acting.
 
 3a. **A STALE watch (`⚠ waiting 47d on: …`) — the age is time since `added`, so it says nobody has
    LOOKED, not that the trigger never fired** (B44). **Offer to find out whether it fired FIRST**, then
