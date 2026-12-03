@@ -190,7 +190,8 @@ Do not renumber.
    leave, which is the whole reason the field exists.
 
 7. **Name the session after the item, in the same reply that starts it.** `set_session_title` with
-   `session_id: "self"` renames the current session.
+   `session_id: "self"` renames the current session. If it is refused (cloud sessions: "must be a session id from
+   `list_sessions`"), pass the current session's real id instead.
 
    - **You cannot READ the current title** — `get_session` rejects it, `list_sessions` excludes it.
      At session start it is an auto-title unless their first message named the session. **Rename it.**

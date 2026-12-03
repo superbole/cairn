@@ -560,7 +560,7 @@ prompts for permission even when every part is read-only). (B8)
      this `cwd` whose title carries no information — "Hello", "do 1", "test", "Untitled", a bare
      date, or an `Item N` prefix. Infer from `CHANGELOG.md`, recent commits, or
      `search_session_transcripts`. **Their own titles always win.**
-   - **Rename THIS session — `set_session_title(session_id: "self", …)`.** It works.
+   - **Rename THIS session — `set_session_title(session_id: "self", …)`.** It works in the desktop app; if a cloud session refuses `"self"`, pass its real id.
 
      **You cannot READ the current title** — `get_session` rejects it and `list_sessions` excludes
      it. Writing is possible, reading is not, so the junk-title test above **cannot be applied
