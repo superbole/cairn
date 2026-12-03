@@ -203,7 +203,7 @@ def _known(kind: str) -> set[str]:
 
 
 def _install_probe_paths(cli: str) -> list[Path]:
-    """Where `gh`/`glab` actually land on Windows when installed but NOT on PATH (B38).
+    """Where `gh`/`glab` actually land on Windows when installed but NOT on PATH (agent-reentry B38).
 
     Verified against a real machine, 2026-09-05: `gh` at
     `C:\\Program Files\\GitHub CLI\\gh.exe` (the MSI/winget layout) and `glab` at
@@ -241,7 +241,7 @@ def _install_probe_paths(cli: str) -> list[Path]:
 def _find_installed(cli: str) -> str:
     """First existing path for `cli` outside PATH, or `""` if none of the probe spots have it.
 
-    This is the B38 fix: `_run` used to read a bare `FileNotFoundError` as "not installed"
+    This is the agent-reentry B38 fix: `_run` used to read a bare `FileNotFoundError` as "not installed"
     with no search behind it — the B20 failure (asserting absence rather than checking for
     it) in a new spot. A missing CLI and a CLI one PATH entry away raise the exact same
     exception; only a search tells them apart.
@@ -257,7 +257,7 @@ def _find_installed(cli: str) -> str:
 
 def _not_on_path_message(cli: str) -> str:
     """The sentence `_run` prints for a `FileNotFoundError` — never claims non-existence
-    (B38): "not installed" sent a reader off to install something already on the machine,
+    (agent-reentry B38): "not installed" sent a reader off to install something already on the machine,
     on the one Windows box where `gh` was on the PATH of every OTHER shell but this one.
     """
     found = _find_installed(cli)

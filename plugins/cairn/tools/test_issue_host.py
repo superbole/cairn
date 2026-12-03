@@ -325,7 +325,7 @@ built = ib._build("repo-owner/notes", "someone-else",
 check("another owner's repo makes it inbound", built["issues"][0]["inbound"], True)
 check("the cache records which host it came from", built["host"], "GitLab")
 
-print("\n8. B38 — a missing CLI SEARCHES known Windows spots before saying 'not installed'")
+print("\n8. agent-reentry B38 — a missing CLI SEARCHES known Windows spots before saying 'not installed'")
 
 saved_probe = ih._install_probe_paths
 try:

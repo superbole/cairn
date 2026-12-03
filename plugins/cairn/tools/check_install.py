@@ -75,7 +75,7 @@ try:                                    # B26: the block finder + digest, never 
     import install_rules
 except Exception:                       # hooks/ missing -- the digest line says so, never crashes
     install_rules = None
-try:                                    # the ONE version parser (B63), shared with install_rules
+try:                                    # the ONE version parser (agent-reentry B63), shared with install_rules
     from version_drift import compare_versions
 except Exception:                       # hooks/ missing -- no direction, the old wording stands
     def compare_versions(a, b):         # type: ignore[misc]
@@ -204,7 +204,7 @@ def _locate_cli(cli: str) -> tuple[str, str]:
 
     "off-path" is the case `shutil.which` cannot tell apart from "missing" on its own, and it
     needs a DIFFERENT remedy (fix PATH, don't reinstall). The off-PATH search itself is
-    `issue_host._find_installed` (B38, landed 2026-09-05 in the same batch as this file's own
+    `issue_host._find_installed` (agent-reentry B38, landed 2026-09-05 in the same batch as this file's own
     B49 work) -- that function already exists, is already tested against this machine's real
     `gh`/`glab` locations, and probes the exact Windows install layouts a second list here
     would only have to keep in sync with by hand. Reused, not reimplemented -- this is the
@@ -368,10 +368,10 @@ def main() -> int:
         print("        on this machine. Not the same as up to date. Start a Claude Code session.")
         rc = 1
     elif rules != installed and compare_versions(rules, installed) == 1:
-        # B63: install_rules now KEEPS a newer block rather than rolling it back, so "restart and
+        # agent-reentry B63: install_rules now KEEPS a newer block rather than rolling it back, so "restart and
         # it resyncs" -- the remedy below -- is false in this direction. The plugin is what is old.
         print(f"STALE — the loaded rules are v{rules}, NEWER than the installed plugin v{installed}.")
-        print("        install_rules keeps a newer block rather than roll it back (B63), so a")
+        print("        install_rules keeps a newer block rather than roll it back (agent-reentry B63), so a")
         print("        restart will not resync it. Update the plugin: `claude plugin marketplace")
         print("        update superbole`, then `claude plugin update cairn@superbole`, restart,")
         print("        re-run this.")

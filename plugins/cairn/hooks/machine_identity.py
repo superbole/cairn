@@ -36,7 +36,7 @@ uses `reentry` is a checkout beside the others). Three places were considered:
   * A `machines:` block in each project's `NEXT.md` -- rejected. The mapping (which hostname is
     LAPTOP1) is a fact about the FLEET, constant across every project; putting it in NEXT.md means
     retyping the same three rows in every one of the ~9 tracked projects, and it drifts the moment
-    one copy is edited and the others are not -- exactly the failure B63 and B65 already describe
+    one copy is edited and the others are not -- exactly the failure agent-reentry B63 and B65 already describe
     for other per-repo copies of one global fact.
   * An optional per-project file -- same objection, one file instead of one heading.
   * A GLOBAL file, one per machine, outside every repo -- chosen. `~/.claude/MACHINES.md`, same

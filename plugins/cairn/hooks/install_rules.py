@@ -33,7 +33,7 @@ DESIGN RULES
     and a hook that eats a hand-written note is worse than a hook that ships nothing.
   - Idempotent. Same version already installed → do nothing, print nothing, touch nothing.
   - Back up before EVERY modification, one file per outgoing state, never overwritten (B25).
-  - Never roll a NEWER block back (B63). An older plugin copy that still runs refuses, writes
+  - Never roll a NEWER block back (agent-reentry B63). An older plugin copy that still runs refuses, writes
     nothing, and says so -- the version marker, not a body diff, decides which block is newer.
   - Find the block STRUCTURALLY — whole lines, a version, one block — and refuse when it is
     ambiguous. A prefix search once let text above the block be swallowed by it (B25).
@@ -52,7 +52,7 @@ try:                                    # the PROFILE layer — see ensure_profi
 except Exception:                       # pragma: no cover - absent copy must never break an install
     ensure_profile_file = None          # type: ignore[assignment]
 
-try:                                    # the ONE version parser (B63) -- shared with check_install
+try:                                    # the ONE version parser (agent-reentry B63) -- shared with check_install
     from version_drift import compare_versions
 except Exception:                       # pragma: no cover - absent copy must never break an install
     def compare_versions(a, b):         # type: ignore[misc]
@@ -239,7 +239,7 @@ def _find_block(text: str) -> tuple[int, int, str] | None:
 def _refusal(target: Path, reason: str, consequence: str) -> str:
     """Every "wrote nothing on purpose" line, in ONE voice: what was refused, why, what follows.
 
-    Shared by the MalformedBlock refusal (B25) and the downgrade refusal (B63) so the agent reads
+    Shared by the MalformedBlock refusal (B25) and the downgrade refusal (agent-reentry B63) so the agent reads
     the same shape for both, and so B26's change summary has one voice to match.
     """
     return (f"[to the agent] Did NOT update the cairn rules block in {target}: {reason}. The file "
@@ -343,7 +343,7 @@ def _install_block() -> tuple[str | None, bool]:
     if installed == version and existing[start:end] == block:
         return None, True               # already current — the common case, silent by design
 
-    # B63: never roll a NEWER block back. Seen 2026-09-25 on a work laptop: a v1.60.0 installer and a
+    # agent-reentry B63: never roll a NEWER block back. Seen 2026-09-25 on a work laptop: a v1.60.0 installer and a
     # v1.62.0 one both ran the same day and the orientation printed "Updated … v1.62.0 → v1.60.0",
     # a rollback reported as an update. Harmless while every version wrote the same body; the first
     # release that changes the body would have had an older process silently put the old rules

@@ -1067,7 +1067,7 @@ refuses to end an unwrapped session (that is B40/B43, and addresses *not wrappin
 reason above.
 
 **Why the NEXT session verifies rather than them.** A receipt only they could check is one nobody
-checks — the same defect as B62 (`MISTAKES.md` is written and never read). `session_orientation.py`
+checks — the same defect as agent-reentry B62 (`MISTAKES.md` is written and never read). `session_orientation.py`
 reads the last receipt at `SessionStart`, gated on the project having ever recorded one, so no repo
 is nagged about a mechanism it has never used.
 
