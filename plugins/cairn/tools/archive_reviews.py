@@ -171,11 +171,17 @@ def plan(root, shas=None, upstream="origin/main"):
                    if posixpath.basename(s) != posixpath.basename(d)}
         for i, line in enumerate(out.split("\n"), 1):
             for m in MENTION.finditer(line):
-                if line[m.end():m.end() + 1] == "<" or m.group(0).endswith("*"):
+                if line[m.end():m.end() + 1] == "<" or re.search(r"[*{]", m.group(0)):
                     continue                    # a placeholder or a glob, not a pointer
                 ref = m.group(0).rstrip(".,!?")
                 if ref.rstrip("/") not in (INBOX, ARCHIVE) and not exists(ref):
-                    dangling.append(f"{new}:{i}: {ref}")
+                    # Marked, not dropped (B154): a real dangling pointer must still show.
+                    note = ""
+                    if posixpath.basename(ref).lower() in REFERENCE:
+                        note = "  [standing reference name, not a dossier]"
+                    elif not old.endswith(".md"):
+                        note = "  [in a code file: probably a comment, not a pointer]"
+                    dangling.append(f"{new}:{i}: {ref}{note}")
             for was, now in renamed.items():
                 # the old bare name, not as the tail of a longer name or of a path
                 if re.search(r"(?<![\w/-])" + re.escape(was) + r"(?![\w-])", line) \
