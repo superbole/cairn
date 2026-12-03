@@ -103,5 +103,31 @@ check("shown list capped at MAX_INBOX_ITEMS", len(items7), so.MAX_INBOX_ITEMS)
 check("total reflects every real bullet", total7, so.MAX_INBOX_ITEMS + 3)
 
 
+print("\n8. B146 -- a due watch prints ONE line (fields kept), the body stays on disk")
+import subprocess                                             # noqa: E402
+r8 = Path(tempfile.mkdtemp(prefix="b146-due-"))
+subprocess.run(["git", "init", "-q"], cwd=str(r8), capture_output=True)
+body = "".join(f"  - 2026-11-{d:02d} long dated history line {d} " + "x" * 90 + "\n"
+               for d in range(1, 21))
+watches = "".join(
+    f"**W{n}. Watch number {n}** — `Opus` · effort `high` · `AFK/Auto` "
+    f"· added `2026-10-01` · check after `2026-10-15`\n{body}\n" for n in range(1, 13))
+(r8 / "NEXT.md").write_text(
+    "# NEXT\n\n## Queue\n\n1. **Item** — Sonnet · medium · AFK/Auto\n\n"
+    "## Watching\n\n" + watches + "---\n\nAim: test.\n", encoding="utf-8")
+env8 = dict(os.environ, CLAUDE_PROJECT_DIR=str(r8), CLAUDE_CONFIG_DIR=str(_SANDBOX / "cfg"),
+            PYTHONIOENCODING="utf-8")
+out8 = subprocess.run([sys.executable, str(HOOKS / "session_orientation.py")],
+                      input=b'{"source":"startup"}', capture_output=True, env=env8,
+                      cwd=str(r8)).stdout.decode("utf-8", "replace")
+check("12 due watches announced", "12 watches are ready to check" in out8)
+check("every title/fields line is printed",
+      all(f"**W{n}. Watch number {n}**" in out8 and "added `2026-10-01`" in out8
+          for n in range(1, 13)))
+check("no dated body line is printed", "long dated history" in out8, False)
+check('"check W1" invitation kept', 'Say "check W1"' in out8)
+check("hook output for 12 due watches under 12 KB", len(out8.encode("utf-8")) < 12000, True)
+print(f"     (hook output: {len(out8.encode('utf-8'))} bytes)")
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)
