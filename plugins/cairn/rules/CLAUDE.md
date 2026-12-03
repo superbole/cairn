@@ -352,7 +352,7 @@ because nothing surfaced it sooner. Read both when the moment calls for them; do
 
 The session list is how past work gets found, and auto-titling names a session after the first
 message — so real work ends up filed under "Hello", "do 1" or "Reentry next".
-`set_session_title` **CAN rename the current session** — pass `session_id: "self"`. Naming takes
+`set_session_title` **CAN rename the current session** — pass `session_id: "self"` (if refused, as in cloud sessions, pass the real session id). Naming takes
 two halves; neither is the user's to do:
 
 - **Rename the CURRENT session yourself** — once when an item starts (`/cairn:next` step 7, a

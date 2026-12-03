@@ -252,6 +252,8 @@ into a native executable and corrupted this exact payload on its first live run.
 of this step before 2026-08-22 asserted the opposite, and four files built a manual hand-off on top
 of that — so every wrap handed them a rename it could have done itself.
 
+**Cloud sessions refuse `"self"`, 2026-10-31.** Error: *"session_id must be a session id from list_sessions (session_… or cse_…)"*; the session's real id worked. The desktop app is the reverse: `list_sessions` excludes the current session, which is why `"self"` exists. The rules and steps 7 / 8b now say to fall back to the real id.
+
 **Reading the current title is impossible.** Verified 2026-08-22: `get_session` rejects both
 `"self"` and the current id (*"Session self not found"*), and `list_sessions` excludes the current
 session. Writing works, reading does not — so any rule that conditions on "is the current title
