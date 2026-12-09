@@ -37,8 +37,8 @@ with tempfile.TemporaryDirectory(prefix="staged-guard-", ignore_cleanup_errors=T
         subprocess.run(("git", "-c", "user.name=t", "-c", "user.email=t@t", *args), cwd=repo,
                        capture_output=True, env=env, **NW)
 
-    def guard(command, cwd=repo):
-        payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash",
+    def guard(command, cwd=repo, tool="Bash"):
+        payload = {"hook_event_name": "PreToolUse", "tool_name": tool,
                    "tool_input": {"command": command}, "cwd": str(cwd)}
         return subprocess.run((sys.executable, str(HOOK)), input=json.dumps(payload), cwd=cwd,
                               capture_output=True, text=True, env=env, **NW).returncode
@@ -71,6 +71,16 @@ with tempfile.TemporaryDirectory(prefix="staged-guard-", ignore_cleanup_errors=T
     check("re-staging after a read needs a new read", (guard("git diff --cached"),
                                                        guard("git add a.txt"),
                                                        guard("git commit -m x")), (0, 0, 2))
+
+    print("2b. PowerShell tool (B158)")
+    ps = lambda c, **k: guard(c, tool="PowerShell", **k)
+    check("PS: add; commit in ONE call is refused", ps("git add a.txt; git commit -m x"), 2)
+    check("PS: add -and commit is refused", ps("git add a.txt -and git commit -m x"), 2)
+    check("PS: & git add; & git commit is refused", ps("& git add a.txt; & git commit -m x"), 2)
+    check("PS: add on one line, commit on the next is refused", ps("git add a.txt\ngit commit -m x"), 2)
+    check("PS: commit with an unread staged diff is refused", (ps("git add a.txt"), ps("git commit -m x")), (0, 2))
+    check("PS: diff --cached then commit is allowed", (ps("git diff --cached"), ps("git commit -m x")), (0, 0))
+    check("PS: git named only inside a string is allowed", ps('Write-Output "run git commit later"'), 0)
 
     print("\n3. nothing staged")
     git("commit", "-q", "-m", "x")
