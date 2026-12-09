@@ -421,6 +421,9 @@ def main() -> int:
                 env = dict(os.environ, CLAUDE_PROJECT_DIR=str(repo))
                 return subprocess.run(
                     [sys.executable, str(HOOKS / "session_orientation.py")],
+                    # B168: the hook reads its payload from stdin until EOF; an inherited
+                    # agent-shell stdin never closes, and the stuck reader stalls the shell.
+                    stdin=subprocess.DEVNULL,
                     cwd=repo, env=env, capture_output=True, text=True, **NW).stdout
 
             # The hook calls install_rules FIRST, and that writes THIS checkout's rules into the

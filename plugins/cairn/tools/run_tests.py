@@ -114,6 +114,17 @@ child's cwd (`tools/`, never a project root), whose slug matches no real root an
 The ignore rule is untouched. What it cannot catch: a test that hands the checkout's path to
 `state_dir()` itself, or `chdir`s to the checkout root first -- the same name a concurrent hook
 would produce, so a name-level diff cannot tell them apart.
+
+A SILENT 30-MINUTE HANG (B168, 2026-12-09). Three things combined. (1) Children inherited this
+runner's stdin, which under an agent shell is a pipe that never closes, so a test that starts a
+hook without `input=` left the hook blocked reading it. (2) On Windows a process blocked reading
+a synchronous pipe blocks every OTHER process that shares that handle at startup -- measured:
+a bare `python -c "print(...)"` and `git --version` both hung behind one reader, and both ran with
+`</dev/null`. So one stuck reader, orphaned by a timeout kill, stalled every later test file and
+any later command from the same shell. (3) `subprocess.run(timeout=)` on Windows waits without a
+limit after the kill for the output pipes to close, and stdout to a pipe is block-buffered, so
+nothing at all was printed. Children now get DEVNULL, the post-kill drain is bounded, stdout is
+line-buffered, and each file is announced before it runs.
 """
 import hashlib
 import json
@@ -378,17 +389,33 @@ def run_one(path):
     Returns (status, output, elapsed_seconds) where status is one of "ok", "FAIL", "TIMEOUT".
     TIMEOUT means the runner never got an answer within TIMEOUT seconds -- an absent result,
     not a negative one -- and must never be folded into "FAIL" (B73).
+
+    B168: stdin is DEVNULL, never inherited -- see the module docstring. And not
+    `subprocess.run(timeout=)`: on Windows it kills the child, then waits with NO limit for the
+    output pipes to close, so a grandchild still holding them kept the runner blocked long
+    after TIMEOUT. The drain after the kill is bounded here instead.
     """
     argv = (sys.executable, str(path)) + ((str(ROOT),) if _explicit_root else ())
     start = time.perf_counter()
     try:
-        proc = subprocess.run(
-            argv, cwd=TOOLS, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT,
+        proc = subprocess.Popen(
+            argv, cwd=TOOLS, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
             env=_child_env(),
         )
+        try:
+            stdout, stderr = proc.communicate(timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            try:
+                stdout, stderr = proc.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                stdout, stderr = "", ("[run_tests] a process this test started still holds its "
+                                      "output pipe after the kill; its output is abandoned.\n")
+            raise subprocess.TimeoutExpired(argv, TIMEOUT, stdout, stderr)
         elapsed = time.perf_counter() - start
         status = "ok" if proc.returncode == 0 else "FAIL"
-        return status, proc.stdout + proc.stderr, elapsed
+        return status, stdout + stderr, elapsed
     except subprocess.TimeoutExpired as exc:
         elapsed = time.perf_counter() - start
         out = (exc.stdout or "") + (exc.stderr or "")
@@ -402,6 +429,7 @@ def run_one(path):
 
 
 def main(argv):
+    sys.stdout.reconfigure(line_buffering=True)    # B168: a captured run shows rows as they land
     tests = discover()
     if not tests:
         print("no test_*.py files found under %s" % TOOLS)
@@ -416,6 +444,7 @@ def main(argv):
     for path in tests:
         before = _snapshot_state_dir()
         temp_before = _snapshot_temp_dir()
+        print("run   %s ..." % path.name)       # B168: a hang names the file still running
         status, output, elapsed = run_one(path)
         after = _snapshot_state_dir()
         temp_after = _snapshot_temp_dir()

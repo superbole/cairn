@@ -291,5 +291,36 @@ if worktrees:                          # only meaningful inside a git checkout (
     blamed, ignored = rt._classify_new_entries([rt._slug_for(own)], [], worktrees)
     check("the checkout's own slug is still ignored", (blamed, len(ignored)), ([], 1))
 
+# B168. A child must never inherit the runner's stdin: under an agent shell it is a pipe that
+# never closes, and a test that reads it blocks until the timeout. Hold such a pipe open as
+# this process's stdin and check that a reading child still sees EOF at once.
+import time                                            # noqa: E402
+_saved_timeout, rt.TIMEOUT = rt.TIMEOUT, 20
+reader = TMP / "probe_stdin.py"
+reader.write_text("import sys\nprint('eof', len(sys.stdin.read()))\n", encoding="utf-8")
+_r, _w = os.pipe()
+_saved_stdin = os.dup(0)
+os.dup2(_r, 0)
+try:
+    status, output, _ = rt.run_one(reader)
+finally:
+    os.dup2(_saved_stdin, 0)
+    for fd in (_r, _w, _saved_stdin):
+        os.close(fd)
+check("B168: a child reading stdin sees EOF, not the runner's open pipe",
+      (status, output.strip()), ("ok", "eof 0"))
+
+# B168. A grandchild that keeps the output pipe open must not hold the runner past TIMEOUT.
+rt.TIMEOUT = 3
+holder = TMP / "probe_holder.py"
+holder.write_text("import subprocess, sys, time\n"
+                  "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])\n"
+                  "time.sleep(60)\n", encoding="utf-8")
+t0 = time.perf_counter()
+status, _, _ = rt.run_one(holder)
+check("B168: a grandchild holding the pipe cannot stretch the timeout",
+      (status, time.perf_counter() - t0 < 20), ("TIMEOUT", True))
+rt.TIMEOUT = _saved_timeout
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)
