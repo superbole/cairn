@@ -542,7 +542,7 @@ step now state that and **ask for the check** rather than naming an outcome.
 
 **Not built: a machine-checkable predicate per watch** (a command or grep the hook could actually
 run), which is the fix that would let the threshold mean what it originally claimed. It changes the
-`NEXT.md` watch format and is a separate, undecided design change — see `docs/review/archive/2026-09-05-orientation.md`.
+`NEXT.md` watch format and is a separate, undecided design change that no backlog item holds yet.
 
 ---
 
