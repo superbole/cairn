@@ -94,6 +94,20 @@ prompts for permission even when every part is read-only). (B8)
    - **A child session in its own worktree skips this whole wrap's shared files** (D76): commit,
      push the branch or open the PR, report and stop.
 
+1c. **The file set (B35, D59).** Every member project carries `INBOX.md`, `BACKLOG.md`,
+   `CHANGELOG.md` and a rationale record beside `NEXT.md`. Report what is missing — it writes
+   nothing:
+
+   ```bash
+   sh "<root>/hooks/run.sh" tools/ensure_project_files.py
+   ```
+
+   If it lists anything `missing`, **ask once, in one sentence**, whether those files go blank into
+   this wrap's commit, and include its `BACKLOG.md` note (the next sync imports the open issues,
+   D61). On a yes, run it again with `--create` and stage the paths it prints in step 4. On a no,
+   or with nobody to ask (`AFK`), create nothing and carry on. The answer is theirs: in a shared
+   repo, colleagues see these files.
+
 2. **`CHANGELOG.md` — the only place session narrative goes.** Append a dated entry at the TOP
    (newest-first), creating the file if absent:
 
@@ -113,8 +127,8 @@ prompts for permission even when every part is read-only). (B8)
 2a. **The rationale record — log any decision this session MADE.** `CHANGELOG.md` records what
    shipped; this records **why, and what was rejected**. Append to the project's record
    (`docs/decisions.md`, or whatever it already uses — `agent-reentry` keeps two, as
-   `skills/*/references/incidents.md`). Create it only if the session actually produced a decision;
-   an empty file is noise.
+   `skills/*/references/incidents.md`). Do not create it just to have one; a blank one comes only
+   from step 1c's file set, on their yes.
 
    - **One row per decision, and name the rejected option and what it cost.** The rejected
      alternative is the half a later session cannot reconstruct, and the half that stops the same
@@ -529,9 +543,10 @@ prompts for permission even when every part is read-only). (B8)
      `BACKLOG.md`, not Issues. It is on disk, it is current, and it works on a train. **Do not
      delete what you pull**; mark it `queued`.
    - **No `BACKLOG.md` in this project yet?** Create it — the first displaced item is reason
-     enough. A project that already has issues seeds the file from them: write an empty one
-     (`sh "<root>/hooks/run.sh" backlog_file.py` documents the shape) and run
-     `sync_backlog.py --pull`.
+     enough. A project that already has issues seeds the file from them: write an empty one and
+     run `sync_backlog.py --pull`. Step 1c's `--create` writes the empty one; if they declined the
+     set there, its blank shape is `backlog_file.render([], <project name>)` — copy that, never a
+     hand-written version of it.
    - **Refresh the session-start issues cache** if the issue list changed, so the next session's
      inbound warning is current without a network call. **One command, either host:**
 

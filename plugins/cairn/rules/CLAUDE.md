@@ -180,6 +180,13 @@ If the answer is yes, write `NEXT.md` with the `## Queue` and `## Watching` list
 per item, exactly as described here — `## Decisions` only gets added once the project actually has
 one. There is nothing to install — the hook is already running and will find it next session.
 
+**A member carries the full file set, blank if need be:** `NEXT.md`, `INBOX.md`, `BACKLOG.md`,
+`CHANGELOG.md` and the rationale record (B35). Then a missing file means one thing: never filled
+in. Right after writing a new `NEXT.md`, run
+`sh "<root>/hooks/run.sh" tools/ensure_project_files.py --create` and commit
+all of them together; an existing member gets the missing ones at its next wrap, on a yes.
+Blank means no bullets and no example entries: a scanner counts those as real.
+
 **Do not solve a problem by copying this system into a project.** Fix it in the plugin's own source
 repo, bump its version, and reinstall.
 

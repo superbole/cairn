@@ -791,5 +791,24 @@ commit(r14, "book")
 check("booked this session is ran", sweep_step({"prs": [merged14]})["state"], "ran")
 
 
+print("\n15. A blank CHANGELOG.md created in the wrap is not the changelog step (B35)")
+r15 = new_repo("b35-blank-changelog")
+(r15 / "CHANGELOG.md").unlink()
+commit(r15, "no changelog yet")
+stamp_marker(r15)
+wrap_receipt.stamp_baseline(r15)
+sys.path.insert(0, str(HOOKS.parent / "tools"))
+import ensure_project_files                                  # noqa: E402
+(r15 / "CHANGELOG.md").write_text(ensure_project_files.CHANGELOG, encoding="utf-8")
+commit(r15, "chore: blank set")
+st15 = states(r15)[0]["changelog"]
+check("the blank file is skipped, not ran", st15["state"], "skipped")
+check("and the detail says it holds no entry", "no dated entry" in st15["detail"])
+(r15 / "CHANGELOG.md").write_text(ensure_project_files.CHANGELOG
+                                  + "\n## 2026-12-10 — first\n\nDid a thing.\n", encoding="utf-8")
+commit(r15, "chore: wrap")
+check("a dated entry added: ran", states(r15)[0]["changelog"]["state"], "ran")
+
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)
