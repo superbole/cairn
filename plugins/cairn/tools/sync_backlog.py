@@ -736,6 +736,61 @@ def _project_name(root: Path) -> str:
     return Path(root).name
 
 
+def _read_text(root: Path) -> str | None:
+    try:
+        return backlog_file.path(root).read_text(encoding="utf-8")
+    except OSError:
+        return None
+
+
+def _onto_disk(root: Path, read_at_start: str | None, items: list[dict],
+               issue_before: dict[int, int | None]) -> tuple[list[dict], list[str]]:
+    """The items to write: `items` as-is if BACKLOG.md is unchanged since the start-of-run read,
+    else THIS run's own changes re-applied to the file as it is now (B136).
+
+    The sync reads the file, spends minutes on host calls, then regenerates it. Anything written
+    to the file in between, by a parallel session or a `git pull`, was reverted by that write:
+    seen 2026-11-06, eight `closed` stamps merged by another session were un-closed. So when the
+    file moved, re-parse it and carry over only what this run did: an issue number it filed or
+    adopted, a closed item it closed on the host and dropped, and the issues it pulled in. Every
+    other line is the file's current text, untouched.
+
+    `issue_before` is each item's issue number at the start-of-run read, keyed by id.
+    """
+    if read_at_start is None or _read_text(root) == read_at_start:
+        return items, []
+    notes = ["  · BACKLOG.md changed on disk during this sync; this run's changes were "
+             "applied to the current file, not the copy read at the start (B136)"]
+    final = {it["n"]: it for it in items}
+    fresh = backlog_file.parse(root)
+    fresh_ids = {f["n"] for f in fresh}
+    out: list[dict] = []
+    for f in fresh:
+        n = f["n"]
+        mine = final.get(n)
+        if n in issue_before and mine is None and f.get("closed"):
+            continue                                    # closed on the host and dropped here
+        if n in issue_before and mine is None:
+            notes.append(f"  ! B{n} was closed on the host by this sync, but is open on disk "
+                         f"now; kept. Check whether it was reopened on purpose.")
+        gained = mine.get("issue") if mine and not issue_before.get(n) else None
+        if gained and not f.get("issue"):
+            f["issue"] = gained
+        out.append(f)
+    for n, it in final.items():
+        if n in issue_before and n not in fresh_ids and it.get("issue") \
+                and not issue_before.get(n):
+            notes.append(f"  ! #{it['issue']} was filed for B{n}, but B{n} is no longer in "
+                         f"BACKLOG.md; add `issue #{it['issue']}` by hand if it moved")
+    pulled = [it for it in items if it["n"] not in issue_before]
+    if pulled and out:
+        last = out[-1].get("text") or ""
+        closer = _fence_closer(last.splitlines())
+        if closer:
+            out[-1]["text"] = last.rstrip() + "\n" + closer
+    return out + pulled, notes
+
+
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse before ANYTHING else happens. `--help` and a bad flag must both exit here.
 
@@ -866,6 +921,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  · … {len(lossy) - 8} more")
         return 0
 
+    read_at_start = _read_text(root)
     items = backlog_file.parse(root)
 
     # B67, the third pre-flight refusal. Two `## Bn.` headings with the same n map to ONE
@@ -939,6 +995,7 @@ def main(argv: list[str] | None = None) -> int:
 
     just_closed: set[int] = set()
     ids_before = {it["n"] for it in items}
+    issue_before = {it["n"]: it.get("issue") for it in items}
     unfiled_before = {it["n"] for it in items if not it.get("issue")}
     if do_push:
         # B149: a sync outside a wrap (new repo, child merged, "sync them") never ran the
@@ -975,6 +1032,8 @@ def main(argv: list[str] | None = None) -> int:
         # heading is already there; only a brand-new file falls through to a name derived from
         # the real repo, never the checkout directory.
         project = _existing_heading_project(root) or _project_name(root)
+        items, notes = _onto_disk(root, read_at_start, items, issue_before)
+        log += notes
         backlog_file.write(root, items, project)
     except Exception as exc:
         print(f"backlog sync: {type(exc).__name__} writing BACKLOG.md — nothing was lost "

@@ -1139,5 +1139,44 @@ finally:
 _made21 = sorted({c[2] for c in _calls21 if c[:2] == ("label", "create")})
 check("push creates the four labels first", _made21, ["afk", "backlog", "displaced", "hitl"])
 
+print("\n22. B136: a write to BACKLOG.md DURING the sync's host calls is not reverted")
+# The sync reads the file, spends minutes on host calls, then rewrites it. Seen 2026-11-06:
+# another session's merge landed in between, and the rewrite un-closed eight items. Here the
+# other write lands during `issue create`: it closes B6 and adds B8.
+_f22 = "`Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-01`"
+fix22 = Path(tempfile.mkdtemp())
+(fix22 / "BACKLOG.md").write_text(
+    "# BACKLOG — fixture\n<!-- last-id: 7 -->\n\n"
+    f"## B5. Needs filing\n{_f22}\n\nfive\n\n"
+    f"## B6. Another session closes this mid-run\n{_f22} · issue `#60`\n\nsix\n\n"
+    f"## B7. Closed here\n{_f22} · issue `#70` · closed `2026-09-02`\n\nseven\n",
+    encoding="utf-8")
+_open22 = [{"number": n, "title": t, "body": "", "author": {"login": a}, "labels": []}
+           for n, t, a in ((60, "Another session closes this mid-run", "example-user"),
+                           (70, "Closed here", "example-user"),
+                           (80, "Filed by someone else", "a-stranger"))]
+_calls22 = []
+_base22 = fake_run_b13(_calls22, open_issues=_open22)
+
+
+def _run22(self, *args, **kw):
+    if args[:2] == ("issue", "create"):
+        p = fix22 / "BACKLOG.md"
+        text = p.read_text(encoding="utf-8").replace(
+            f"{_f22} · issue `#60`", f"{_f22} · issue `#60` · closed `2026-09-03`")
+        p.write_text(text + f"\n## B8. Added by the other session\n{_f22}\n\neight\n",
+                     encoding="utf-8")
+    return _base22(self, *args, **kw)
+
+
+rc22 = run_fixture(fix22, _run22)
+_by22 = {i["n"]: i for i in backlog_file.parse(fix22)}
+check("exit 0", rc22, 0)
+check("the other session's close of B6 survives", _by22.get(6, {}).get("closed"), "2026-09-03")
+check("the other session's B8 survives", 8 in _by22, True)
+check("this run's filing is written back", _by22.get(5, {}).get("issue"), 129)
+check("this run's close still drops B7", 7 in _by22, False)
+check("this run's pull lands after B8", (_by22.get(9) or {}).get("issue"), 80)
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)
