@@ -22,10 +22,8 @@ CLI so a scheduled task's own prompt can call this file directly, the same way a
 `wrap_receipt.py --check`: `sh "<root>/hooks/run.sh" scheduled_task_watch.py --start ...`
 (`$CLAUDE_PLUGIN_ROOT` is NOT set in the agent's shell; `rules/CLAUDE.md` defines `<root>`).
 `stalled_runs()` then answers the one question nothing could answer before: is a run in flight
-right now, and since when. **Wiring the actual `--start`/`--finish` calls into the scheduled
-task's own prompt template (`docs/running-a-batch.md` or wherever such a prompt is authored) is
-OUT OF SCOPE for this file** -- this lane owns `hooks/`, not `docs/`; see the dossier this
-change shipped with.
+right now, and since when. The calls themselves are written into the unattended section of
+`docs/running-a-batch.md` (B49); a task prompt that does not follow it has to carry its own.
 
 EXTENDED SCOPE, DELIBERATELY KEPT AS ONE ITEM: a reader of `~/.claude/scheduled-tasks/` (armed
 tasks) and a reader of `~/.claude/reentry-state/` (started-but-unfinished ones) are the SAME
@@ -401,6 +399,13 @@ def _cli(argv: list[str]) -> int:
         if not task_id:
             print(usage)
             return 2
+        # B49: the write below replaces the record, so say an unfinished one before it is gone.
+        for run in stalled_runs():
+            if run.get("task_id") == task_id:
+                at = run.get("started_at")
+                when = (datetime.fromtimestamp(at).strftime("%Y-%m-%d %H:%M")
+                        if isinstance(at, (int, float)) else "at an unrecorded time")
+                print(f"the previous run of `{task_id}`, started {when}, never finished")
         ok = record_start(task_id, sha=_opt("--sha"))
         print("heartbeat: started" if ok else "heartbeat: could not write (no writable state dir)")
         return 0 if ok else 1

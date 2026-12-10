@@ -258,6 +258,22 @@ push": every attended batch, every push that reaches `main` from anywhere, and t
 every session. A person saying "push it" in an attended batch is still a decision about work they
 have seen, and still covers only that work.
 
+**First act and last act: the heartbeat (B49).** A local firing that stalls on a permission prompt
+leaves the same disk state as one that found nothing to do. So the firing stamps itself, and
+session start reports any run that started and never finished. `<task-id>` is the task's folder
+name under `~/.claude/scheduled-tasks/`:
+
+```bash
+sh plugins/cairn/hooks/run.sh scheduled_task_watch.py --start --task-id <task-id>
+sh plugins/cairn/hooks/run.sh scheduled_task_watch.py --finish --task-id <task-id>
+```
+
+Run `--start` before anything else, even reading the repo. Run `--finish` last, including when
+nothing was eligible or the run stops early. If `--start` says the previous run never finished,
+put that line in the summary: this start has just replaced its record. Outside this checkout, call
+the installed plugin's `<root>/hooks/run.sh` instead. A cloud routine's stamp stays in its own
+container, so this only works for local tasks.
+
 **The shape:**
 
 - **One backlog item, one branch, one PR.** The branch is `afk/<YYYY-MM-DD>-<nn>-<Bnn>-<slug>`,
