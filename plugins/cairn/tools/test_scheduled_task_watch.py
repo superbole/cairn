@@ -317,5 +317,25 @@ check("exits 0", run_unrelated.returncode, 0)
 check("completely silent -- no NEXT.md means no opt-in, stalled run or not",
       run_unrelated.stdout.strip(), "")
 
+print("\n19. B49 -- a second --start says the unfinished run it is about to replace")
+
+again_cfg = fresh_cfg("cli-restart")
+first = cli("--start", "--task-id", "nightly", cfg=again_cfg)
+check("a first start says nothing about a previous run", "never finished" in first.stdout, False)
+second = cli("--start", "--task-id", "nightly", cfg=again_cfg)
+check("the second start reports the first never finished", "never finished" in second.stdout, True)
+cli("--finish", "--task-id", "nightly", cfg=again_cfg)
+third = cli("--start", "--task-id", "nightly", cfg=again_cfg)
+check("a start after a finish says nothing", "never finished" in third.stdout, False)
+
+print("\n20. B49 -- the unattended instructions tell a firing to call the heartbeat")
+
+doc = (ROOT.parent.parent / "docs" / "running-a-batch.md").read_text(**_TEXT)
+section = doc.split("## Unattended scheduled runs", 1)[-1].split("\n## ", 1)[0]
+for flag in ("--start", "--finish"):
+    check(f"the section has the {flag} command, in the shape the allow list approves",
+          f"sh plugins/cairn/hooks/run.sh scheduled_task_watch.py {flag} --task-id " in section,
+          True)
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)
