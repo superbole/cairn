@@ -1339,3 +1339,12 @@ files and runs the same `git` commands, so the same one-line rule sits ahead of 
 for `NEXT.md`, `INBOX.md` and `BACKLOG.md`, each `git` command its own plain call, never chained
 behind a `cd`. It contradicts nothing here: step 1 says only `git status`, and the explicit
 pathspec and diff-review rules in step 4 are about staging, not reading.
+
+## Step 8a — a dangling-citation warning was relayed as a heads-up (B71)
+
+A wrap's `sync_backlog.py` closed an item and warned that three references elsewhere still named
+it, with file, line and an obvious fix: repoint each to the `CHANGELOG.md` entry. The session
+reported it as something for later, and the user asked why it had not just been done. The tool
+only reports because it does not understand prose; the agent reading the report does. Rule: fix
+in the same wrap, and surface only a real ambiguity. Rejected: having the sync rewrite the
+references itself, for the reason it only reports in the first place.

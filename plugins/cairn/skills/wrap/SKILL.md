@@ -515,6 +515,12 @@ prompts for permission even when every part is read-only). (B8)
      **The other `REFUSED` is about the root:** the session's project is not the git repo the
      shell is standing in (a worktree, or a `cd`). Nothing was read or written. Re-run with the
      `--root` it names for the repo you mean; never re-run without one hoping it picks the other.
+
+     **If it warns that references `still name` an item it is dropping, fix them in this wrap, not
+     in a note** (B71). Find each by id (a `BACKLOG.md` line number is from before the rewrite) and
+     repoint it to the `CHANGELOG.md` entry that tells the story. Surface it instead only when the
+     fix is ambiguous (several plausible targets, or unclear meaning), and say what is ambiguous.
+     Commit the fixes with `BACKLOG.md` under steps 4 and 5; after a push, repeat 5b.
    - **Make the labels exist first** if this repo has never synced — idempotent, cheap:
 
      ```bash
