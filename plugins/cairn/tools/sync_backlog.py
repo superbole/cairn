@@ -418,6 +418,11 @@ def push(host, items: list[dict], root: Path, repo: str,
                                f"CHANGELOG.md, but no heading in it matches a dated entry "
                                f"(B83), so the record could NOT be verified (B45). "
                                f"Closing anyway; the item is about to exist nowhere.")
+                elif reason == "empty":
+                    log.append(f"  · B{it['n']} closed {it['closed']} — this project's "
+                               f"CHANGELOG.md has no entries yet, so the record could NOT be "
+                               f"verified (B45). Closing anyway; the item is about to exist "
+                               f"nowhere.")
                 else:
                     log.append(f"  · B{it['n']} closed {it['closed']} — this project has no "
                                f"CHANGELOG.md, so the record could NOT be verified (B45). "
