@@ -737,6 +737,17 @@ def steps(root: Path, base: dict | None, attrib: dict | None = None) -> dict:
                  "CHANGELOG.md written here this session",
                  "CHANGELOG.md untouched",
                  "no CHANGELOG.md, or no HEAD reflog above the baseline")
+    # B35: a blank CHANGELOG.md created this session (`ensure_project_files.py --create`)
+    # hashes as "written here", but it holds no entry, and the step is the entry.
+    if out["changelog"]["state"] == "ran":
+        try:
+            import backlog_file
+            empty = backlog_file._changelog_unreadable_reason(root) == "empty"
+        except Exception:
+            empty = False
+        if empty:
+            put("changelog", "skipped",
+                "CHANGELOG.md was written this session but holds no dated entry")
 
     # --- step 4: the commit --------------------------------------------------------------
     head = git(root, "rev-parse", "HEAD") or ""

@@ -593,6 +593,11 @@ check("missing CHANGELOG.md reads as 'missing', not 'unparseable'",
 fx14d = fixture("changelog-unparseable")
 (fx14d / "CHANGELOG.md").write_text(
     "# CHANGELOG\n\nNo dated heading anywhere in this file at all.\n", encoding="utf-8")
+# B35: a file with no `##`-`####` heading at all is a blank one, not a malformed one.
+check("a CHANGELOG.md with no entry heading at all reads as 'empty' (B35)",
+      backlog_file._changelog_unreadable_reason(fx14d), "empty")
+(fx14d / "CHANGELOG.md").write_text(
+    "# CHANGELOG\n\n### rev 12 - Sept fifth\n\nNo date in the heading.\n", encoding="utf-8")
 check("a real CHANGELOG.md with no parseable dated heading reads as 'unparseable'",
       backlog_file._changelog_unreadable_reason(fx14d), "unparseable")
 check("changelog_status() itself is unchanged: still the bare 'no-changelog' string either way",

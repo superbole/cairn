@@ -353,6 +353,7 @@ def undated_closed_items(items: list[dict]) -> list[dict]:
 # what its CHANGELOG actually recorded — see `_changelog_unreadable_reason()` below for why that
 # message was actively misleading, not merely imprecise.
 _CHANGELOG_DATE_RE = re.compile(r"(?m)^#{2,4}\s+.*?(\d{4}-\d{2}-\d{2})")
+_CHANGELOG_HEADING_RE = re.compile(r"(?m)^#{2,4}\s+\S")
 
 
 def _changelog_unreadable_reason(root: Path) -> str | None:
@@ -362,7 +363,10 @@ def _changelog_unreadable_reason(root: Path) -> str | None:
     tracked projects, per B45's own count), or it exists but is not UTF-8-readable.
     `"unparseable"` — the file exists and reads fine, but nothing in it matches
     `_CHANGELOG_DATE_RE` — a real file in an unrecognised heading shape (B83's `atlas` case),
-    NOT the same fact as "this project has no CHANGELOG.md". A caller printing a message should
+    NOT the same fact as "this project has no CHANGELOG.md".
+    `"empty"` — the file reads and has no `##`-to-`####` heading at all: a blank file with no
+    entries yet, which is what `tools/ensure_project_files.py` writes (B35). Calling that
+    `"unparseable"` would name a malformed file that is not there. A caller printing a message should
     say which one it is: naming a missing file when the real file is sitting there unparsed reads
     as "the tool is broken" and stops a reader from investigating further (B83, observed twice).
 
@@ -378,6 +382,8 @@ def _changelog_unreadable_reason(root: Path) -> str | None:
     text = "\n".join(_strip_fences(raw.splitlines()))
     if _CHANGELOG_DATE_RE.search(text):
         return None
+    if not _CHANGELOG_HEADING_RE.search(text):
+        return "empty"
     return "unparseable"
 
 
