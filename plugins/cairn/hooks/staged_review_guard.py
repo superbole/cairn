@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse(Bash): refuse `git commit` when the staged diff has not been read.
+"""PreToolUse(Bash|PowerShell): refuse `git commit` when the staged diff has not been read.
 
 WHY THIS EXISTS (2026-09-23, `workspace`)
 -----------------------------------------
@@ -89,7 +89,8 @@ def _repo_root(cwd):
 # separator. Without this the guard fires on any command that merely CONTAINS the
 # words, such as a heredoc, a grep pattern or a JSON payload literal, which made its
 # own test script unrunnable (2026-09-23).
-_AT_CMD = r"(?:^|[\n;|]|&&|\|\||\bthen\b|\bdo\b)\s*"
+# PowerShell adds `&` (call operator; also covers `&&`) and `-and` / `-or`.
+_AT_CMD = r"(?:^|[\n;|&]|\|\||-and\b|-or\b|\bthen\b|\bdo\b)\s*"
 RE_ADD = re.compile(_AT_CMD + r"git\s+(?:-C\s+\S+\s+)?add\b")
 RE_COMMIT = re.compile(_AT_CMD + r"git\s+(?:-C\s+\S+\s+)?commit\b")
 RE_DIFF = re.compile(_AT_CMD + r"git\s+(?:-C\s+\S+\s+)?diff\b")
@@ -158,7 +159,7 @@ def main() -> int:
     global _CURSOR
     _CURSOR = harness.is_cursor(payload)
 
-    if payload.get("tool_name") != "Bash":
+    if payload.get("tool_name") not in ("Bash", "PowerShell"):
         return ALLOW
     command = (payload.get("tool_input") or {}).get("command") or ""
     if "git" not in command:
