@@ -29,6 +29,8 @@ branch:
   Stop        warn ONLY when the state got worse than the last thing we warned about
               (a new dirty path appeared, or the unwrapped-commit count went up).
               Being told once is information; being told every turn is noise.
+              B43: also says "good point to stop" once when unwrapped work is all
+              committed and pushed -- the one phase boundary git can see.
   SessionEnd  leave a breadcrumb on disk. It CANNOT speak: the hooks reference is
               explicit that SessionEnd has no `systemMessage` support and its "output
               and exit code are largely ignored… useful for cleanup operations only".
@@ -51,7 +53,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import harness                                                    # noqa: E402
 from reentry_state import (                                    # noqa: E402
-    dirty_paths, last_commit_is_wrap_shaped, project_root, state_dir,
+    dirty_paths, git, last_commit_is_wrap_shaped, project_root, state_dir,
     unwrapped_commits, uses_wrap_ritual, wrap_command,
 )
 
@@ -110,10 +112,15 @@ def _handle_stop(root: Path, event: dict) -> str | None:
     # counts as new again.
     warned_paths = set(seen.get("paths") or [])
     warned_count = int(seen.get("unwrapped") or 0)
-    worse = bool(set(paths) - warned_paths) or unwrapped > warned_count
+    # B43: the one phase boundary git CAN see -- unwrapped work, all committed, all pushed.
+    # Said once per arrival in that state: a new unpushed commit re-arms it, nothing else does.
+    landed = not changes and unwrapped > 0 and git(root, "rev-list", "@{u}..HEAD") == ""
+    worse = (bool(set(paths) - warned_paths) or unwrapped > warned_count
+             or (landed and not seen.get("landed")))
 
     if statefile is not None:
-        _save(statefile, {"paths": paths, "unwrapped": unwrapped, "at": time.time()})
+        _save(statefile, {"paths": paths, "unwrapped": unwrapped, "landed": landed,
+                          "at": time.time()})
     if not worse:
         return None
     # No state directory at all means no memory between turns, and a hook with no memory
@@ -136,7 +143,14 @@ def _handle_stop(root: Path, event: dict) -> str | None:
         else:
             lines.append("Ask me to commit these before you close this session.")
 
-    if unwrapped:
+    if landed:
+        noun = "commit" if unwrapped == 1 else "commits"
+        lines.append(
+            f"Good point to stop: {unwrapped} {noun} since the last wrap, all committed and "
+            f"pushed. Run {wrap_command(root)} so the next session can pick this up, then "
+            f"start a fresh one."
+        )
+    elif unwrapped:
         if lines:
             lines.append("")
         noun = "commit" if unwrapped == 1 else "commits"
