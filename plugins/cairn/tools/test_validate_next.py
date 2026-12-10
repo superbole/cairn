@@ -732,6 +732,25 @@ finally:
         else:
             os.environ[k] = v
 
+print("\nB46. prose under `## Queue` that belongs to no item has a budget in check_next")
+
+
+def _prose_flagged(body):
+    return any("prose under" in ln for ln in vn.so.check_next(write(body))[1])
+
+
+_ITEM = "1. **Item** — Opus · high · AFK/Auto\n   Brief: none.\n   One sentence.\n"
+_TAIL = "\n## Decisions\n\nprose here is not the Queue's\n\n---\nfooter\nfooter\nfooter\nfooter\n"
+_HEAD = "# NEXT\n\npreamble\npreamble\npreamble\npreamble\n\n## Queue\n\n"
+check("at the budget: quiet (preamble, indented lines, comments, other sections not counted)",
+      _prose_flagged(_HEAD + _ITEM + "\n<!--\nc\nc\nc\nc\n-->\na\n\nb\nc\n" + _TAIL), False)
+check("one over the budget: flagged",
+      _prose_flagged(_HEAD + _ITEM + "\n_a_\n\n_b_\n\n_c_\n\n_d_\n" + _TAIL), True)
+check("an empty Queue holding narrative is flagged too",
+      _prose_flagged(_HEAD + "a\nb\nc\nd\n"), True)
+check("counted past the relay's MAX_NEXT_LINES truncation",
+      _prose_flagged(_HEAD + _ITEM + "   more\n" * 40 + "a\nb\nc\nd\n" + _TAIL), True)
+
 if _SAVED_CFG is None:
     os.environ.pop("CLAUDE_CONFIG_DIR", None)
 else:

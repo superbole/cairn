@@ -466,6 +466,28 @@ def _split_next(root: Path) -> tuple[list[str], list[list[str]], list[list[str]]
     return queue, decisions, watches, footer
 
 
+# B46: the footer has a budget and the Queue's own prose had none, so dated narrative piled up
+# under the items (measured: ~80 lines, several already false). Flagged by `check_next` at the
+# wrap, never truncated. 3 leaves room for a pointer line or two.
+MAX_QUEUE_PROSE_LINES = 3
+
+
+def _queue_prose_lines(root: Path) -> int:
+    """Non-blank lines under `## Queue` that belong to no item: not numbered and not indented.
+
+    ponytail: counts physical lines, so one very long unwrapped paragraph counts as 1, and
+    indented narrative passes as item continuation. Count characters if either shows up.
+    """
+    count, in_queue = 0, False
+    for ln in _read(root, "NEXT.md"):
+        stripped = ln.strip()
+        if stripped == "---" or stripped.startswith("## "):
+            in_queue = stripped.lower().startswith("## queue")
+        elif in_queue and stripped and not ln[0].isspace() and not _QUEUE_ITEM_RE.match(ln):
+            count += 1
+    return count
+
+
 def _watch_trigger(entry: list[str]) -> tuple[str, str]:
     """Return (kind, trigger) where kind is 'date' | 'event' | 'none'."""
     m = _CHECK_AFTER_RE.search(entry[0])
@@ -931,6 +953,13 @@ def check_next(root: Path) -> tuple[bool, list[str]]:
     if unmarked:
         verb = "queue item is" if unmarked == 1 else "queue items are"
         problems.append(f"{unmarked} {verb} missing AFK|HITL/mode.")
+
+    prose = _queue_prose_lines(root)
+    if prose > MAX_QUEUE_PROSE_LINES:
+        problems.append(f"{prose} lines of prose under `## Queue` belong to no item (budget "
+                        f"{MAX_QUEUE_PROSE_LINES}). Move history to CHANGELOG.md and reasons to "
+                        "the decisions record, or delete it; indent a line that is part of an "
+                        "item.")
 
     for entry in decisions:
         if _entry_age(entry) is None:
