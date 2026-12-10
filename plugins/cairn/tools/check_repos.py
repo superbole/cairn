@@ -270,6 +270,24 @@ def _labels(records: list[dict], project: str | None = None) -> list[str]:
             else r["name"] for r in records]
 
 
+def project_name(root: Path) -> str | None:
+    """The name a reader calls the session's project: the MAIN checkout's directory (B109).
+
+    `project_root().name` is the worktree's directory (`b19-xyz`) or a subdirectory
+    (`plugins`), so a lone row named `cairn` stayed bare -- B19's incident one level up.
+    `--git-common-dir` is the main checkout's `.git` from any worktree or subdirectory.
+    A submodule or separate git dir (common dir not named `.git`): the toplevel instead.
+    Not a repo at all: the old basename, never worse than before.
+    """
+    common = git(root, "rev-parse", "--git-common-dir")
+    if common:
+        p = (root / common).resolve()                       # absolute `common` wins the join
+        if p.name.lower() == ".git" and p.parent.name:
+            return p.parent.name
+    top = git(root, "rev-parse", "--show-toplevel")
+    return Path(top).name if top else (root.resolve().name or None)
+
+
 def own_project_footer(project: str) -> str:
     """B108: the session's own project is never a row; say so, so row counts reconcile."""
     return "  (this session's project %s is not checked here)" % project
@@ -422,7 +440,7 @@ def main() -> int:
             except Exception:
                 pass
         try:
-            project = project_root().resolve().name or None
+            project = project_name(project_root())          # B109: not the worktree's name
         except Exception:
             project = None
         print(render(records, project))

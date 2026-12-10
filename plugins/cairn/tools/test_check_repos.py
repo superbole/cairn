@@ -80,6 +80,27 @@ try:
                          capture_output=True, text=True, env=env).stdout
     check("main prints own-project footer", "project ownproj is not checked here" in out, True)
     check("main counts folded duplicate", "1 path(s) folded into a row already listed" in out, True)
+
+    # B109: the project is the MAIN checkout's name from a worktree or a subdirectory, so a
+    # lone row sharing that name (a private clone elsewhere) still gets its path printed.
+    proj = tmp / "cairn"
+    git(tmp, "clone", "-q", str(bare), str(proj))
+    (proj / "sub").mkdir()
+    wt = tmp / "b19-xyz"
+    git(proj, "worktree", "add", "-q", "-b", "b19", str(wt), "origin/main")
+    private = tmp / "private" / "cairn"
+    git(tmp, "clone", "-q", str(bare), str(private))
+    for label, root in (("worktree", wt), ("subdirectory", proj / "sub")):
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=str(root), CLAUDE_CONFIG_DIR=str(tmp / "cfg"))
+        out = subprocess.run((sys.executable, check_repos.__file__, str(private), "--no-recorded"),
+                             capture_output=True, text=True, env=env).stdout
+        check(f"lone same-name row gets its path, {label} session",
+              ("[ok] cairn (" in out, "[ok] cairn --" in out), (True, False))
+    for label, root in (("main checkout", proj), ("worktree", wt), ("subdirectory", proj / "sub")):
+        check(f"project_name from {label}", check_repos.project_name(root), "cairn")
+    plain = tmp / "plain"
+    plain.mkdir()
+    check("project_name outside git: basename", check_repos.project_name(plain), "plain")
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
