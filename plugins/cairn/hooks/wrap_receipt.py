@@ -143,7 +143,7 @@ except Exception:
     fence_scan = None                  # type: ignore[assignment]
 from reentry_state import (AUTHORED_HERE, REFLOG_SCAN,  # noqa: E402,F401
                            WRAP_MARKER_REL, _authored_here, dirty_paths, git,
-                           project_root, state_dir)
+                           project_root, state_dir, toplevel)
 
 SCHEMA = 1
 
@@ -1199,6 +1199,42 @@ def _orientation_line(root: Path) -> tuple[str | None, bool]:
 
 # --------------------------------------------------------------------------------- CLI
 
+def _common_dir(top: Path) -> Path | None:
+    out = git(top, "rev-parse", "--git-common-dir")
+    if not out:
+        return None
+    p = Path(out)
+    return (p if p.is_absolute() else top / p).resolve()
+
+
+def shell_worktree(root: Path, cwd: Path | None = None) -> Path:
+    """`root`, moved into the git WORKTREE the shell stands in when that is another worktree
+    of the same repository (B136). Otherwise `root` unchanged.
+
+    `project_root()` answers with the session's root, which for a session that started in the
+    main checkout and works in a worktree is the main checkout. HEAD, the reflog and
+    `.claude/.last_wrap` are per worktree, so the receipt then measured a checkout this session
+    did not commit in: the marker read SKIP after a correct stamp in the worktree, and the
+    steps were credited to the main checkout's `merge origin/main`.
+
+    Only a worktree of the SAME repository is followed. A shell in an unrelated repo keeps the
+    session's root: that is B2's foreign-root case, not this one. The session-start baseline
+    was stamped for the session's root, so a moved receipt usually has none and reads
+    `UNKNOWN`. That is the honest answer: a measurement of the wrong checkout read `OPEN`.
+    """
+    here = toplevel(cwd if cwd is not None else Path.cwd())
+    there = toplevel(root)
+    if here is None or there is None or here == there:
+        return root
+    mine, theirs = _common_dir(here), _common_dir(there)
+    if mine is None or mine != theirs:
+        return root
+    try:
+        return here / Path(root).resolve().relative_to(there)
+    except ValueError:
+        return here
+
+
 def _print_receipt(body: dict, root: Path | None = None) -> None:
     # Say it FIRST, not in a footnote. Three of the six REQUIRED steps are measured against a
     # baseline the SessionStart hook writes, keyed to the session id -- so a run without one
@@ -1284,7 +1320,11 @@ def main(argv: list[str] | None = None) -> int:
                                         # program's stdout as a side effect of import is
                                         # not this file's business.
     args = (argv if argv is not None else sys.argv[1:])
-    root = project_root()
+    session_root = project_root()
+    root = shell_worktree(session_root)
+    if root != session_root and args:
+        print(f"receipt root: {root} — the worktree this shell is in, not the session's "
+              f"{session_root} (B136)")
     if not args:
         print("usage: wrap_receipt.py --record [--held] | --check [--held] | "
               "--verify <id> | --stamp-baseline")

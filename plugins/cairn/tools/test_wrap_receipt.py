@@ -791,5 +791,32 @@ commit(r14, "book")
 check("booked this session is ran", sweep_step({"prs": [merged14]})["state"], "ran")
 
 
+print("\n15. B136: from a git worktree, the receipt measures the worktree, not the main checkout")
+r15 = new_repo("wt-main")
+wt15 = Path(tempfile.mkdtemp(prefix="cairn-wt-")) / "lane"
+run(r15, "git", "worktree", "add", "-q", "-b", "lane", str(wt15))
+(wt15 / ".claude").mkdir(exist_ok=True)
+(wt15 / "NEXT.md").write_text(NEXT_MD + "\nlane work\n", encoding="utf-8")
+commit(wt15, "lane work")
+stamp_marker(wt15)                           # a correct stamp, in the worktree
+(r15 / "CHANGELOG.md").write_text("# CHANGELOG\n\nmain moved\n", encoding="utf-8")
+commit(r15, "main moved")                    # main's own marker is now stale
+other15 = new_repo("wt-other")
+check("a shell in a worktree of the same repo moves the root there",
+      wrap_receipt.shell_worktree(r15, cwd=wt15).resolve(), wt15.resolve())
+check("a shell in the main checkout keeps it",
+      wrap_receipt.shell_worktree(r15, cwd=r15).resolve(), r15.resolve())
+check("a shell in an unrelated repo keeps the session's root (B2's case, not this one)",
+      wrap_receipt.shell_worktree(r15, cwd=other15).resolve(), r15.resolve())
+p15 = subprocess.run((sys.executable, str(HOOKS / "wrap_receipt.py"), "--check"), cwd=wt15,
+                     capture_output=True, text=True, encoding="utf-8", errors="replace",
+                     timeout=60, env=dict(os.environ, CLAUDE_PROJECT_DIR=str(r15)), **NW)
+out15 = p15.stdout + p15.stderr
+check("the CLI says which checkout it answers for", "receipt root:" in out15)
+check("and reads the worktree's marker against the worktree's HEAD",
+      f".last_wrap == HEAD ({head_of(wt15)[:8]})" in out15)
+check("not the main checkout's stale one", ".last_wrap is" not in out15)
+
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)
