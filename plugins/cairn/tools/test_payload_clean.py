@@ -270,6 +270,24 @@ def tracked_files():
                   if p.is_file() and not SKIP_DIRS & set(p.parts))
 
 
+def ignored_files():
+    """Files under the plugin root that `.gitignore` hides from tracked_files() (B20).
+
+    Running the tests writes `__pycache__/`, and every `.pyc` embeds its source's absolute path,
+    home directory included. This checker never fails on them, because they are ignored; the
+    guard is `.gitignore`, and main() says so out loud rather than letting it look like this tool.
+    """
+    try:
+        out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z",
+                              "--others", "--ignored", "--exclude-standard"],
+                             capture_output=True, text=True, timeout=30)
+        if out.returncode == 0:
+            return sorted(ROOT / name for name in out.stdout.split("\0") if name)
+    except Exception:
+        pass
+    return []
+
+
 def _strip_allowed(text):
     for literal, _why in ALLOWED:
         text = re.sub(re.escape(literal), "", text, flags=re.I)
@@ -351,6 +369,20 @@ def main():
 
     files, hits = report(tracked_files(), ROOT)
     print(f"{files} shipped file(s) scanned, {hits} personal reference(s) found")
+
+    # Counts and pattern names only, never the matched text or the file: this is a notice about
+    # where the guard lives, not a finding, so it never fails the run.
+    ignored = {}
+    for path in ignored_files():
+        for label in {label for _line, label, _text in scan(path)}:
+            ignored[label] = ignored.get(label, 0) + 1
+    if ignored:
+        print()
+        print("NOTE (not a failure): files hidden by .gitignore that match a banned pattern:")
+        for label, n in sorted(ignored.items()):
+            print(f"  {n} ignored file(s)  [{label}]")
+        print("  This tool never fails on ignored files. .gitignore is what keeps these out of a")
+        print("  commit, so its lines are load-bearing for disclosure (B20).")
 
     if REPO:
         print()

@@ -1,3 +1,6 @@
+# DISCLOSURE, not tidiness (B20): every .pyc embeds the absolute path of its source, home
+# directory and username included. test_payload_clean.py cannot see ignored files, so these two
+# lines are the only thing keeping that out of a commit. Do not remove them.
 __pycache__/
 *.pyc
 .claude/.last_wrap
