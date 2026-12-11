@@ -1,5 +1,5 @@
 # BACKLOG — cairn
-<!-- last-id: 169 -->
+<!-- last-id: 170 -->
 
 Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —
 the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.
@@ -7,6 +7,10 @@ the ordering that matters lives in the Queue, which is capped at 5 and refilled 
 Items marked `queued` are on the Queue right now and stay listed here until the work lands.
 Where the repo has GitHub Issues, `tools/sync_backlog.py` mirrors this file to them; the
 file is the writer and Issues is the copy that survives a lost machine.
+
+## B170. `staged_review_guard.py` still misses PowerShell's `if ($?) { git commit }`, `git.exe`, `& "git"` and `Set-Location`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-12-11`
+Follow-up to B158, which landed in #229 (`4c17716`). Measured 2026-12-11 by importing the regexes from `main`'s `plugins/cairn/hooks/staged_review_guard.py` and matching sample commands. **Caught:** `& git commit`, `Test-Path x -and git commit`, `cd C:\x; git commit`. **Missed by `RE_ADD`/`RE_COMMIT`:** `git.exe commit -m x`; `& "git" commit -m x`; `if ($?) { git commit -m x }` (the chaining form agents are told to use in PowerShell 5.1, which has no `&&`); `(git add x)`. **Missed by `RE_CD`:** `Set-Location C:\x; git commit`, `sl C:\x; git commit`, `pushd C:\x; git commit`, so the guard reads the staged diff of the wrong repo. A hand draft with regexes for all of these is parked on one machine only, local branch `wip/b158-hand-draft-2026-12` (`88d0b6d`, never pushed), so the patterns are copied here: `_AT_CMD = (?:^|[\n;|&{(]|\bthen\b|\bdo\b)\s*(?:&\s*["']?)?`, `_GIT = git(?:\.exe)?["']?\s+(?:-C\s+\S+\s+)?`, and `RE_CD` accepting `(?i:cd|sl|Set-Location|pushd|Push-Location)` with an optional `-Path`/`-LiteralPath` before the directory. That draft predates #229 and lacks its `-and`/`-or` separators and the `tool_name` check, so merge the ideas into `main`'s version, never copy the file. **Do:** extend the patterns, keep every case that passes today, add each missed shape above (and its no-false-positive twin: the same words inside a heredoc, a grep pattern or a string literal must not match) to `plugins/cairn/tools/test_staged_review_guard_shapes.py`, run the full suite. **Done when:** every missed shape is refused without a prior `git diff --cached`, the existing tests pass, and the attended pass deletes the parked branch on that machine.
 
 ## B165. Remove the old-path pointer stubs for `MISTAKES.md` and `CREDENTIALS.md` once every machine is on v1.81.0
 `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-12-01` · issue `#215`
