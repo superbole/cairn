@@ -136,9 +136,11 @@ def _blank_heredocs(s):
     return "".join(out)
 
 
-# A quoted argument to a shell's `-c` / `-Command` IS a command (`bash -c "git add x && git
-# commit"`), so it is unquoted, not blanked; the `;` puts its first word at command position.
-_SHELL_ARG = re.compile(r"(?i)(?:^|\s)-(?:l?c|command)\s*$")
+# A quoted argument to a shell's `-c` / `-Command` / `cmd /c`, or to `eval` / `iex` /
+# `Invoke-Expression`, IS a command (`bash -c "git add x && git commit"`), so it is unquoted,
+# not blanked; the `;` puts its first word at command position.
+_SHELL_ARG = re.compile(r"(?i)(?:(?:^|\s)(?:-(?:l?c|command)|/[ck])"
+                        r"|(?:^|[\s;|&{(])(?:eval|iex|Invoke-Expression))\s*$")
 
 
 def _code(command):

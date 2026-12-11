@@ -122,6 +122,9 @@ with tempfile.TemporaryDirectory(prefix="staged-guard-", ignore_cleanup_errors=T
           guard('bash -c "git add a.txt && git commit -m x"'), 2)
     check("powershell -Command '...; git commit' is still refused",
           guard("powershell -NoProfile -Command 'git commit -m x'"), 2)
+    check('cmd /c "git commit" is still refused', guard('cmd /c "git commit -m x"'), 2)
+    check('PS: iex "git commit" is still refused', ps('iex "git commit -m x"'), 2)
+    check("eval 'git commit' is still refused", guard("eval 'git commit -m x'"), 2)
     check("PS: if ($?) { git diff --cached } is a read: commit allowed",
           (ps("if ($?) { git diff --cached }"), ps("git commit -m x")), (0, 0))
 
