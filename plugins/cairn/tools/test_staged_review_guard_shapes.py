@@ -137,6 +137,14 @@ with tempfile.TemporaryDirectory(prefix="staged-guard-", ignore_cleanup_errors=T
     check('PS: Write-Output "$(git commit)" runs the commit: refused',
           ps('Write-Output "$(git commit -m x)"'), 2)
     check("a single-quoted '$(git commit)' does not run: allowed", guard("echo '$(git commit -m x)'"), 0)
+    # Scheduled review of b945d3d: an escaped quote shifted the pairing, and the command's tail
+    # was blanked as if it were a string. Main's hook caught this one through its `&&`.
+    check('bash -c "echo \\"hi\\" && git commit" is still refused',
+          guard('bash -c "echo \\"hi\\" && git commit -m x"'), 2)
+    check("PS: -Command with a backtick-escaped quote, then git commit, is still refused",
+          guard('powershell -Command "Write-Output `"hi`"; git commit -m x"'), 2)
+    check("a path ending in a backslash does not shift the next string: allowed",
+          ps('Write-Output "C:\\repo\\" "git commit later"'), 0)
     check("PS: if ($?) { git diff --cached } is a read: commit allowed",
           (ps("if ($?) { git diff --cached }"), ps("git commit -m x")), (0, 0))
 

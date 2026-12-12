@@ -163,6 +163,11 @@ def _code(command):
         # `echo "$(git commit -m x)"` is a commit; its `(` is a command position.
         if m.group(0)[0] == '"' and "$(" in inner:
             return " " + inner + " "
+        # An opening quote right after `\` or a backtick is an escaped quote, so the pairing
+        # has drifted: in `bash -c "echo \"hi\" && git commit"` this "string" is the tail of
+        # the command. Kept as code (fail-safe), never blanked (scheduled review of b945d3d).
+        if m.start() > 0 and s[m.start() - 1] in "\\`":
+            return " " + inner + " "
         return '""'
     return _QUOTED.sub(one, s)
 
