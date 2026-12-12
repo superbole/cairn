@@ -125,6 +125,18 @@ with tempfile.TemporaryDirectory(prefix="staged-guard-", ignore_cleanup_errors=T
     check('cmd /c "git commit" is still refused', guard('cmd /c "git commit -m x"'), 2)
     check('PS: iex "git commit" is still refused', ps('iex "git commit -m x"'), 2)
     check("eval 'git commit' is still refused", guard("eval 'git commit -m x'"), 2)
+    # Scheduled review of 7c89729: `-C` was still read with a lowercase `git` only, and a
+    # double-quoted `$(...)` (which runs) was blanked like plain text.
+    check("PS: git.exe -C <repo> commit from outside is refused",
+          ps(f'git.exe -C "{repo}" commit -m x', cwd=base), 2)
+    check("PS: GIT -C <repo> commit from outside is refused",
+          ps(f'GIT -C "{repo}" commit -m x', cwd=base), 2)
+    check('PS: & "git" -C <repo> commit from outside is refused',
+          ps(f'& "git" -C "{repo}" commit -m x', cwd=base), 2)
+    check('echo "$(git commit)" runs the commit: refused', guard('echo "$(git commit -m x)"'), 2)
+    check('PS: Write-Output "$(git commit)" runs the commit: refused',
+          ps('Write-Output "$(git commit -m x)"'), 2)
+    check("a single-quoted '$(git commit)' does not run: allowed", guard("echo '$(git commit -m x)'"), 0)
     check("PS: if ($?) { git diff --cached } is a read: commit allowed",
           (ps("if ($?) { git diff --cached }"), ps("git commit -m x")), (0, 0))
 

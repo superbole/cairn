@@ -105,7 +105,10 @@ RE_DIFF = re.compile(_AT_CMD + _GIT + r"diff\b")
 # `cd` and its PowerShell spellings, with PowerShell's optional `-Path` / `-LiteralPath` (B170).
 RE_CD = re.compile(_AT_CMD + r"(?i:cd|chdir|sl|Set-Location|pushd|Push-Location)\s+"
                    r"(?i:-(?:Literal)?Path\s+)?(\"[^\"]+\"|'[^']+'|[^\s;&|{}()]+)")
-RE_DASH_C = re.compile(r"git\s+(?:--\w[\w-]*\s+)*-C\s+(\"[^\"]+\"|'[^']+'|\S+)")
+# Same git spellings as `_GIT` (`git.exe`, any case, `& "git"`), or `git.exe -C <repo> commit`
+# is judged in the session's cwd instead of <repo>. `-C` itself stays case-sensitive: `-c` is
+# a different git flag.
+RE_DASH_C = re.compile(r"(?i:git(?:\.exe)?)[\"']?\s+(?:--\w[\w-]*\s+)*-C\s+(\"[^\"]+\"|'[^']+'|\S+)")
 
 # What `_code()` blanks before the verb patterns run, so the same words inside a string
 # literal, a heredoc body or a PowerShell here-string are not mistaken for commands (B170).
@@ -156,6 +159,10 @@ def _code(command):
             return "git"
         if _SHELL_ARG.search(s, 0, m.start()):
             return ";" + inner
+        # A double-quoted `$(...)` runs, in bash and in PowerShell alike, so
+        # `echo "$(git commit -m x)"` is a commit; its `(` is a command position.
+        if m.group(0)[0] == '"' and "$(" in inner:
+            return " " + inner + " "
         return '""'
     return _QUOTED.sub(one, s)
 
