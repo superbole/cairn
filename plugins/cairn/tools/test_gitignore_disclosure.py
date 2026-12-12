@@ -20,12 +20,18 @@ clone where it ignores `.pyc`, a missing repo line would pass here. CI clones ha
 Outside a git checkout (an installed copy of the plugin), the real-repo section prints SKIP and
 passes, as `test_settings_rules.py` does.
 """
+import os
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
+
+# An inherited GIT_DIR / GIT_WORK_TREE / GIT_INDEX_FILE (set when the suite runs inside a git
+# hook) outranks `-C`, so every fixture would be judged against the outer repo. Drop them.
+ENV = {k: v for k, v in os.environ.items()
+       if k not in {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"}}
 
 # Paths a test run can create. They need not exist: check-ignore judges the path, not the file.
 PROBES = [
@@ -47,7 +53,7 @@ def check(label, ok):
 def _git(repo, *args, empty_excludes):
     return subprocess.run(
         ["git", "-C", str(repo), "-c", f"core.excludesFile={empty_excludes}", *args],
-        capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
+        capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30, env=ENV)
 
 
 def not_ignored(repo, empty_excludes, probes=PROBES):
@@ -75,7 +81,7 @@ def tracked_pyc(repo):
     None when git cannot answer. A git pathspec `*` crosses `/`, so `*.pyc` finds nested ones."""
     try:
         r = subprocess.run(["git", "-C", str(repo), "ls-files", "--", "*.pyc"],
-                           capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30, env=ENV)
     except Exception:
         return None
     return r.stdout.split() if r.returncode == 0 else None
@@ -84,7 +90,7 @@ def tracked_pyc(repo):
 def _fixture(root, gitignore_text):
     root.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "init", "-q", str(root)], capture_output=True,
-                   stdin=subprocess.DEVNULL, timeout=30, check=True)
+                   stdin=subprocess.DEVNULL, timeout=30, check=True, env=ENV)
     if gitignore_text is not None:
         # Bytes, not text: a text-mode write on Windows turns the CRLF fixture's "\r\n" into
         # "\r\r\n", which tests a file nobody writes.
@@ -128,12 +134,12 @@ with tempfile.TemporaryDirectory(prefix="gitignore-disclosure-", ignore_cleanup_
     nested.mkdir(parents=True)
     (nested / "m.cpython-312.pyc").write_bytes(b"\x00")
     subprocess.run(["git", "-C", str(good), "add", "-f", "pkg/__pycache__/m.cpython-312.pyc"],
-                   capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
+                   capture_output=True, stdin=subprocess.DEVNULL, timeout=30, env=ENV)
     check("a force-added nested .pyc is found", tracked_pyc(good) == ["pkg/__pycache__/m.cpython-312.pyc"])
 
     print("\n2. this repo's .gitignore keeps compiled Python out of a commit")
     inside = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--is-inside-work-tree"],
-                            capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
+                            capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30, env=ENV)
     if inside.returncode != 0 or inside.stdout.strip() != "true" or not (REPO / ".gitignore").is_file():
         print("  SKIP not a repo checkout (an installed copy has no repo .gitignore)")
     else:
