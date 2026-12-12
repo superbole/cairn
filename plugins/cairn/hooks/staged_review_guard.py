@@ -45,7 +45,9 @@ if __name__ == "__main__":
         _RAW = sys.stdin.buffer.read()
     except Exception:
         sys.exit(0)
-    if b"git" not in _RAW or not (b"add" in _RAW or b"diff" in _RAW or b"commit" in _RAW):
+    # Lowered: PowerShell runs `GIT.EXE commit` as readily as `git commit` (B170).
+    _LOW = _RAW.lower()
+    if b"git" not in _LOW or not (b"add" in _LOW or b"diff" in _LOW or b"commit" in _LOW):
         sys.exit(0)
 
 import json
@@ -90,12 +92,84 @@ def _repo_root(cwd):
 # words, such as a heredoc, a grep pattern or a JSON payload literal, which made its
 # own test script unrunnable (2026-09-23).
 # PowerShell adds `&` (call operator; also covers `&&`) and `-and` / `-or`.
-_AT_CMD = r"(?:^|[\n;|&]|\|\||-and\b|-or\b|\bthen\b|\bdo\b)\s*"
-RE_ADD = re.compile(_AT_CMD + r"git\s+(?:-C\s+\S+\s+)?add\b")
-RE_COMMIT = re.compile(_AT_CMD + r"git\s+(?:-C\s+\S+\s+)?commit\b")
-RE_DIFF = re.compile(_AT_CMD + r"git\s+(?:-C\s+\S+\s+)?diff\b")
-RE_CD = re.compile(_AT_CMD + r"cd\s+(\"[^\"]+\"|'[^']+'|[^\s;&|]+)")
-RE_DASH_C = re.compile(r"git\s+(?:--\w[\w-]*\s+)*-C\s+(\"[^\"]+\"|'[^']+'|\S+)")
+# B170 adds `{` and `(`: PowerShell 5.1 has no `&&`, so agents chain with
+# `git add x; if ($?) { git commit }`, and `(git add x)` is a command too.
+_AT_CMD = r"(?:^|[\n;|&{(]|\|\||-and\b|-or\b|\bthen\b|\bdo\b)\s*"
+# The git executable: `git`, `git.exe`, any case (PowerShell does not care), optionally
+# path-qualified (`C:\Program Files\Git\cmd\git.exe`). A quoted form (`& "git"`) reaches
+# here unquoted, because `_code()` keeps a quoted string that names git (B170).
+_GIT = r"(?:[^\s;&|{}()\"']*[\\/])?(?i:git(?:\.exe)?)\s+(?:-C\s+\S+\s+)?"
+RE_ADD = re.compile(_AT_CMD + _GIT + r"add\b")
+RE_COMMIT = re.compile(_AT_CMD + _GIT + r"commit\b")
+RE_DIFF = re.compile(_AT_CMD + _GIT + r"diff\b")
+# `cd` and its PowerShell spellings, with PowerShell's optional `-Path` / `-LiteralPath` (B170).
+RE_CD = re.compile(_AT_CMD + r"(?i:cd|chdir|sl|Set-Location|pushd|Push-Location)\s+"
+                   r"(?i:-(?:Literal)?Path\s+)?(\"[^\"]+\"|'[^']+'|[^\s;&|{}()]+)")
+# Same git spellings as `_GIT` (`git.exe`, any case, `& "git"`), or `git.exe -C <repo> commit`
+# is judged in the session's cwd instead of <repo>. `-C` itself stays case-sensitive: `-c` is
+# a different git flag.
+RE_DASH_C = re.compile(r"(?i:git(?:\.exe)?)[\"']?\s+(?:--\w[\w-]*\s+)*-C\s+(\"[^\"]+\"|'[^']+'|\S+)")
+
+# What `_code()` blanks before the verb patterns run, so the same words inside a string
+# literal, a heredoc body or a PowerShell here-string are not mistaken for commands (B170).
+# Single-line quotes only: an apostrophe in a comment must not swallow the next real line.
+_HEREDOC_START = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_][\w-]*)\1")
+_HERESTRING = re.compile(r"@(['\"])[ \t]*\r?\n.*?\r?\n\1@", re.S)
+_QUOTED = re.compile(r"\"[^\"\n]*\"|'[^'\n]*'")
+_GIT_NAME = re.compile(r"(?i)(?:.*[\\/])?git(?:\.exe)?")
+
+
+def _blank_heredocs(s):
+    """Drop each heredoc's body, keeping its `<<EOF` line and its terminator line. A heredoc
+    with no terminator is left as it is: an unfinished one is not evidence of anything."""
+    out, pos = [], 0
+    while True:
+        m = _HEREDOC_START.search(s, pos)
+        if not m:
+            break
+        eol = s.find("\n", m.end())
+        if eol < 0:
+            break
+        end = re.compile(r"^[ \t]*" + re.escape(m.group(2)) + r"[ \t]*\r?$", re.M).search(s, eol + 1)
+        if not end:
+            break
+        out.append(s[pos:eol + 1])
+        pos = end.start()
+    out.append(s[pos:])
+    return "".join(out)
+
+
+# A quoted argument to a shell's `-c` / `-Command` / `cmd /c`, or to `eval` / `iex` /
+# `Invoke-Expression`, IS a command (`bash -c "git add x && git commit"`), so it is unquoted,
+# not blanked; the `;` puts its first word at command position.
+_SHELL_ARG = re.compile(r"(?i)(?:(?:^|\s)(?:-(?:l?c|command)|/[ck])"
+                        r"|(?:^|[\s;|&{(])(?:eval|iex|Invoke-Expression))\s*$")
+
+
+def _code(command):
+    """The command as code: heredoc bodies, here-strings and quoted strings blanked, except
+    a quoted string that is only the git executable (`& "git" commit`), which becomes `git`,
+    and a shell's `-c` / `-Command` argument, which is kept as code.
+    `cd` and `-C` paths are read from the raw command, not from this."""
+    s = _HERESTRING.sub('""', _blank_heredocs(command))
+
+    def one(m):
+        inner = m.group(0)[1:-1]
+        if _GIT_NAME.fullmatch(inner):
+            return "git"
+        if _SHELL_ARG.search(s, 0, m.start()):
+            return ";" + inner
+        # A double-quoted `$(...)` runs, in bash and in PowerShell alike, so
+        # `echo "$(git commit -m x)"` is a commit; its `(` is a command position.
+        if m.group(0)[0] == '"' and "$(" in inner:
+            return " " + inner + " "
+        # An opening quote right after `\` or a backtick is an escaped quote, so the pairing
+        # has drifted: in `bash -c "echo \"hi\" && git commit"` this "string" is the tail of
+        # the command. Kept as code (fail-safe), never blanked (scheduled review of b945d3d).
+        if m.start() > 0 and s[m.start() - 1] in "\\`":
+            return " " + inner + " "
+        return '""'
+    return _QUOTED.sub(one, s)
 
 
 def _cwd_for(command, hook_cwd):
@@ -162,11 +236,12 @@ def main() -> int:
     if payload.get("tool_name") not in ("Bash", "PowerShell"):
         return ALLOW
     command = (payload.get("tool_input") or {}).get("command") or ""
-    if "git" not in command:
+    if "git" not in command.lower():
         return ALLOW
+    code = _code(command)
     # Only add, diff and commit read or write this guard's state. `git status`, `git log` and
     # the rest answer here, before the `git rev-parse` spawn below (B137).
-    if not (RE_ADD.search(command) or RE_DIFF.search(command) or RE_COMMIT.search(command)):
+    if not (RE_ADD.search(code) or RE_DIFF.search(code) or RE_COMMIT.search(code)):
         return ALLOW
 
     hook_cwd = payload.get("cwd") or os.getcwd()
@@ -179,7 +254,7 @@ def main() -> int:
     # Checked BEFORE any state lookup: this shape is wrong on its face and needs no
     # history to judge. It also has to survive a state dir that cannot be read, which is
     # exactly when a guard is most likely to be quietly doing nothing.
-    if RE_ADD.search(command) and RE_COMMIT.search(command):
+    if RE_ADD.search(code) and RE_COMMIT.search(code):
         return _refuse(
             "This command stages and commits in one step, so nothing reads the diff in "
             "between. That is how six lines written by a scheduled task were committed "
@@ -194,9 +269,9 @@ def main() -> int:
 
     # A diff that shows staged content counts as the review. `git show` of a commit does
     # not -- that is reading history, not what is about to become history.
-    reads_staged_diff = RE_DIFF.search(command) and "--stat" not in command
-    stages = RE_ADD.search(command)
-    commits = RE_COMMIT.search(command)
+    reads_staged_diff = RE_DIFF.search(code) and "--stat" not in code
+    stages = RE_ADD.search(code)
+    commits = RE_COMMIT.search(code)
 
     if stages:
         state["staged_at"] = now
@@ -210,7 +285,7 @@ def main() -> int:
         return ALLOW
 
     if commits:
-        if "--amend" in command and not _run(["git", "diff", "--cached", "--name-only"], cwd).strip():
+        if "--amend" in code and not _run(["git", "diff", "--cached", "--name-only"], cwd).strip():
             return ALLOW
         staged = _run(["git", "diff", "--cached", "--name-only"], cwd).split()
         if not staged:
