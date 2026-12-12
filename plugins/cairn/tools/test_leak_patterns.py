@@ -101,7 +101,9 @@ check("bare row gets the default label", mod.PRIVATE[1][0], "a local private nam
 check("BANNED is generic + private", len(mod.BANNED), len(mod.GENERIC) + 2)
 check("note names the file", str(f) in mod.PRIVATE_NOTE, True)
 
-print("\n3. THE ONE THAT MATTERS: a planted private name FAILS the scan")
+# B169: this heading used to say the name "FAILS the scan", and a reader of a passing log took
+# that capitalised word for a failed check. Only a check that did not pass prints it.
+print("\n3. THE ONE THAT MATTERS: a planted private name is caught by the scan")
 check("planted name is caught", "a person's name" in scan_text(mod, "x = 'alphaperson'"), True)
 check("bare-pattern row also catches", "a local private name" in
       scan_text(mod, "see bare-pattern-no-label here"), True)

@@ -125,10 +125,20 @@ any later command from the same shell. (3) `subprocess.run(timeout=)` on Windows
 limit after the kill for the output pipes to close, and stdout to a pipe is block-buffered, so
 nothing at all was printed. Children now get DEVNULL, the post-kill drain is bounded, stdout is
 line-buffered, and each file is announced before it runs.
+
+A FAIL LINE IN A PASSING FILE IS A FAILURE (B169, 2026-12-12). The test files' `check()` helpers
+print a check that did not pass as a line starting `FAIL`, and each file decides its exit code
+from its own list of failures. A file that printed such a line and still exited 0 has a check
+its exit code does not count, which is a hidden failure. So `run_one` reports it as FAIL, with a
+note saying why. Matched as a whole word at the start of a line, so the `FAILED: [...]` verdict
+line and the word inside a heading or label do not count. B169 itself turned out to be headings
+and labels that used the word in capitals in passing runs; they were reworded, and no file in
+the suite printed a FAIL line while exiting 0 when this check was added.
 """
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -383,6 +393,10 @@ def _child_env(base=None):
     return env
 
 
+# A check line that did not pass: `FAIL` as the first word of a line (B169).
+_FAIL_LINE = re.compile(r"^[ \t]*FAIL\b", re.M)
+
+
 def run_one(path):
     """Run a single test file as a subprocess; never let it raise out of here.
 
@@ -415,7 +429,12 @@ def run_one(path):
             raise subprocess.TimeoutExpired(argv, TIMEOUT, stdout, stderr)
         elapsed = time.perf_counter() - start
         status = "ok" if proc.returncode == 0 else "FAIL"
-        return status, stdout + stderr, elapsed
+        output = stdout + stderr
+        if status == "ok" and _FAIL_LINE.search(output):      # B169, see the module docstring
+            status = "FAIL"
+            output += ("\n[run_tests] exited 0 but printed a line starting with FAIL: a check "
+                       "that did not pass is not counted in this file's exit code.\n")
+        return status, output, elapsed
     except subprocess.TimeoutExpired as exc:
         elapsed = time.perf_counter() - start
         out = (exc.stdout or "") + (exc.stderr or "")
