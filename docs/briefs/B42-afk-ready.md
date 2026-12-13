@@ -121,7 +121,10 @@ Fields line to paste into `BACKLOG.md` for stage 1: `Sonnet` · effort `medium` 
     the last warning (`:124-125`, the common case: a clean tree on an ordinary turn), and when
     there is no state directory (`:128-129`). A commitment line added among the existing lines
     would therefore never fire on a clean tree, which is most turns. Compute the commitment line
-    independently and join it with the tree lines, so either can speak alone.
+    independently and join it with the tree lines, so either can speak alone. Bypass only the
+    "no worse" gate. Keep the other two: with no repo there is no baseline to measure against,
+    and with no state directory there is no record, so the same reply would be flagged on every
+    turn, which is the wallpaper `:126-127` exists to prevent.
   - **The record is rewritten whole every turn.** `_save()` at `:122` writes a fresh dict of
     `paths`, `unwrapped`, `landed` and `at`, so a reply-hash key stored by the new check is
     dropped on the next turn. Carry the key forward in that same `_save()` call, and test that
