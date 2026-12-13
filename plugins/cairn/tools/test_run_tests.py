@@ -291,6 +291,32 @@ if worktrees:                          # only meaningful inside a git checkout (
     blamed, ignored = rt._classify_new_entries([rt._slug_for(own)], [], worktrees)
     check("the checkout's own slug is still ignored", (blamed, len(ignored)), ([], 1))
 
+# B169. A file that prints a FAIL check line and still exits 0 is reported as FAIL; ordinary
+# words in headings, labels and the FAILED verdict are not.
+print("\n13. B169 -- a FAIL check line in a file that exits 0 is a failure")
+
+
+def _probe(name, body):
+    p = TMP / name
+    p.write_text(body, encoding="utf-8")
+    return rt.run_one(p)
+
+
+status, output, _ = _probe("probe_hidden.py", "print('   ok   a')\nprint('   FAIL b')\n")
+check("a FAIL check line with exit 0 is FAIL", status, "FAIL")
+check("...and the output says why", "exited 0 but printed a line starting with FAIL" in output, True)
+status, _, _ = _probe("probe_hidden_crlf.py",
+                      "import sys\nsys.stdout.write('  FAIL b\\r\\n')\n")
+check("a FAIL line with a CRLF ending is caught too", status, "FAIL")
+status, output, _ = _probe("probe_words.py",
+                           "print('11. a failed sync status is reported')\n"
+                           "print('   ok   it carries the FAILED status word')\n"
+                           "print('FAILED: none')\nprint('   ok   FAILURE is a word')\n")
+check("headings, mid-line words and a FAILED verdict are not a FAIL line", status, "ok")
+status, output, _ = _probe("probe_real.py", "import sys\nprint('   FAIL b')\nsys.exit(1)\n")
+check("a real failure is still FAIL", status, "FAIL")
+check("...without the hidden-failure note", "exited 0 but" in output, False)
+
 # B168. A child must never inherit the runner's stdin: under an agent shell it is a pipe that
 # never closes, and a test that reads it blocks until the timeout. Hold such a pipe open as
 # this process's stdin and check that a reading child still sees EOF at once.

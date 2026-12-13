@@ -194,13 +194,15 @@ now_str = time.strftime("%Y-%m-%d %H:%M:%S")
 write_status(fresh_cfg_dir, f"{now_str} ok\n")
 check("fresh ok -> no alerts", stw.alerts(fresh_cfg_dir), [])
 
-print("\n11. B114 -- FAILED is reported and names the reason")
+# B169: no printed heading or label contains the word in capitals. A log reader scanning for it
+# must find only checks that did not pass, so the status word is spelled in lower case here.
+print("\n11. B114 -- a failed sync status is reported and names the reason")
 
 failed_cfg = fresh_cfg("sync-failed")
 write_status(failed_cfg, f"{now_str} FAILED: plugin,config\n")
 found_failed = stw.alerts(failed_cfg)
 check("one alert", len(found_failed), 1)
-check("it says FAILED", "FAILED" in found_failed[0], True)
+check("it carries the failed status word", "FAILED" in found_failed[0], True)
 check("it names what failed", "plugin,config" in found_failed[0], True)
 
 print("\n12. B114 -- a stale 'ok' (older than SYNC_STALE_DAYS) is reported even though it says ok")
@@ -211,7 +213,7 @@ old_ts = time.strftime("%Y-%m-%d %H:%M:%S",
 write_status(stale_cfg, f"{old_ts} ok\n")
 found_stale = stw.alerts(stale_cfg)
 check("one alert", len(found_stale), 1)
-check("it does not call a stale ok a FAILURE", "FAILED" in found_stale[0], False)
+check("it does not call a stale ok a failure", "FAILED" in found_stale[0], False)
 check("it says how long it has been", "day" in found_stale[0], True)
 
 print("\n13. B114 -- a real BOM-prefixed file (matches the actual file on this machine) parses")
