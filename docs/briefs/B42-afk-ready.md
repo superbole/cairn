@@ -103,12 +103,29 @@ Fields line to paste into `BACKLOG.md` for stage 1: `Sonnet` · effort `medium` 
   that wraps `_usable(baseline(...))` and `_changed()`. Returns None when not measurable.
   Open PR #238 also changes this file, so a firing will treat it as busy until #238 lands; the
   wrapper is small enough to rebase by hand if the reviewer wants stage 1 sooner.
+  `_changed()` compares content only, so a `NEXT.md` change that a pull or another concurrent
+  session brought in reads as "changed" and silences the detector for the rest of the session.
+  `_changed_by_session()` (`wrap_receipt.py:547`) already answers "did THIS session change it",
+  at the cost of an `attribution()` call (a reflog read and `git status`) per Stop. Either is
+  defensible: `_changed()` fails quiet (a missed line), `_changed_by_session()` is the precise
+  answer but costs git calls every turn. The build should pick one and say which in its PR;
+  `_changed()` is the cheaper default.
 - **`plugins/cairn/hooks/dirty_tree_warning.py`** `_handle_stop()`: when `NEXT.md` exists (Q3),
   the reply has commitments, and neither `NEXT.md` nor `BACKLOG.md` changed since start (both
   measurable; any None means stay silent, never guess), add one line naming at most three matched
   phrases and saying where they go (`NEXT.md` Watching for a dated or event trigger, `BACKLOG.md`
   otherwise). Record the reply's hash in the existing `stop-<session>.json` so the same reply is
   never flagged twice. Under Q1 (b), return the block form once, honouring `stop_hook_active`.
+  - **The check must not sit behind the tree-state gates.** `_handle_stop()` returns None before
+    building any line when the root is not a repo (`:95-96`), when the tree is no worse than at
+    the last warning (`:124-125`, the common case: a clean tree on an ordinary turn), and when
+    there is no state directory (`:128-129`). A commitment line added among the existing lines
+    would therefore never fire on a clean tree, which is most turns. Compute the commitment line
+    independently and join it with the tree lines, so either can speak alone.
+  - **The record is rewritten whole every turn.** `_save()` at `:122` writes a fresh dict of
+    `paths`, `unwrapped`, `landed` and `at`, so a reply-hash key stored by the new check is
+    dropped on the next turn. Carry the key forward in that same `_save()` call, and test that
+    it survives a turn with no commitment.
 - **Tests, fixtures only** (new `plugins/cairn/tools/test_commitment_scan.py` for the pure
   functions, and a section in `plugins/cairn/tools/test_stop_nudge.py`, which already drives
   `dirty_tree_warning.py`'s Stop branch, for the wiring):
