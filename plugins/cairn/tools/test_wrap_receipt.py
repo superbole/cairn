@@ -818,5 +818,36 @@ check("and reads the worktree's marker against the worktree's HEAD",
 check("not the main checkout's stale one", ".last_wrap is" not in out15)
 
 
+print("\n16. A blank CHANGELOG.md created in the wrap is not the changelog step (B35)")
+r16 = new_repo("b35-blank-changelog")
+(r16 / "CHANGELOG.md").unlink()
+commit(r16, "no changelog yet")
+stamp_marker(r16)
+wrap_receipt.stamp_baseline(r16)
+sys.path.insert(0, str(HOOKS.parent / "tools"))
+import ensure_project_files                                  # noqa: E402
+(r16 / "CHANGELOG.md").write_text(ensure_project_files.CHANGELOG, encoding="utf-8")
+commit(r16, "chore: blank set")
+st16 = states(r16)[0]["changelog"]
+check("the blank file is skipped, not ran", st16["state"], "skipped")
+check("and the detail says it holds no entry", "no dated entry" in st16["detail"])
+(r16 / "CHANGELOG.md").write_text(ensure_project_files.CHANGELOG
+                                  + "\n## 2026-12-10 — first\n\nDid a thing.\n", encoding="utf-8")
+commit(r16, "chore: wrap")
+check("a dated entry added: ran", states(r16)[0]["changelog"]["state"], "ran")
+
+
+print("\n17. A changelog in a shape the parser does not read is still a real write (B35 review)")
+for label17, body17 in (("H1 per entry", "# CHANGELOG\n\n# 2026-12-10 shipped x\n"),
+                        ("bullet log", "# CHANGELOG\n\n- 2026-12-10: shipped x\n")):
+    r17 = new_repo("b35-shape-" + label17.replace(" ", "-"))
+    stamp_marker(r17)
+    wrap_receipt.stamp_baseline(r17)
+    (r17 / "CHANGELOG.md").write_text(body17, encoding="utf-8")
+    commit(r17, "chore: wrap")
+    check(f"a {label17} written this session is ran, not skipped",
+          states(r17)[0]["changelog"]["state"], "ran")
+
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)
