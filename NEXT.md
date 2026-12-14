@@ -33,7 +33,7 @@ The full ranking behind this order, and what comes next, is [docs/backlog-triage
 
 ## Decisions
 
-**D66. Answer the open questions in the 10 groomed briefs (B11, B31, B32, B33, B34, B36, B38, B40, B45, B52)** — answer: `here` · added `2026-11-29` · → `docs/backlog-triage.md` (P3), each brief at `docs/briefs/Bn-afk-ready.md`
+**D66. Answer the open questions in the 12 groomed briefs (B11, B31, B32, B33, B34, B36, B38, B40, B41, B42, B45, B52)** — answer: `here` · added `2026-11-29` · → `docs/backlog-triage.md` (P3), each brief at `docs/briefs/Bn-afk-ready.md`
 
 ## Watching
 

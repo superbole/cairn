@@ -45,7 +45,8 @@ anything with a future trigger, including work you consider done.
 
 Natural breakpoints are easy to miss from inside a session. Say so plainly when a deploy lands
 cleanly, a phase completes, or the work is about to pivot — but only once re-entry is written to
-disk.
+disk. The `Stop` hook says it too, once, when unwrapped work is all committed and pushed; that
+line is a prompt to run the wrap, not a substitute for saying so.
 
 ### The WRAP VERDICT is a QUOTATION — you never compose one
 

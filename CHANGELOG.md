@@ -3,6 +3,24 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-12-14 — v1.83.0: fifteen merged PRs booked, from the 10 Dec merges and the weekend firings (B158, B167, B168, B71, B136, B20, B109, B49, B46, B43, B169, B170; B41 and B42 groomed)
+
+Squash-merged by Sheldon on 10 Dec (#229 to #239) and 13 Dec (#240 to #244); booked here by "do 0". Full suite 54/54 on the rebased #238 branch, which carries all of `main`.
+- **B158 closed.** #229: `staged_review_guard.py` also guards the PowerShell tool.
+- **B170 closed.** #240: it catches `git.exe`, quoted `& "git"`, `if ($?) { }` and `( )` blocks, `Set-Location`/`sl`/`pushd`, and no longer reads git verbs inside strings, heredocs or here-strings. Open from its reviews: `grep -c "git commit"` reads as a commit (fails safe). The parked local branch `wip/b158-hand-draft-2026-12` is kept until he says delete.
+- **B167 closed.** #230: the dangling review-file pointer in `incidents.md` is gone.
+- **B168 closed.** #231: tools and the test runner no longer hang on an inherited stdin.
+- **B169 closed.** #241: two test files no longer print capitalised FAIL in passing runs, and `run_tests.py` marks a file FAIL when it exits 0 but prints a `FAIL` check line.
+- **B71 closed.** #232: the wrap fixes `sync_backlog` dangling-citation warnings in the same wrap.
+- **B136 closed.** #233: the sync applies its own changes to the file as it is on disk after the host calls (D90), and the receipt measures the shell's worktree (D89).
+- **B20 closed.** #234 reports gitignored files that match a banned pattern; #243 fails the suite if `.gitignore` stops keeping compiled Python out of a commit.
+- **B109 closed.** #235: `check_repos.py`'s same-name guard uses the main checkout's name (D91).
+- **B49 closed.** #236: the scheduled-run heartbeat is on, and a run that never finished stays visible.
+- **B46 closed.** #237: the wrap check flags prose under the Queue that belongs to no item (D92).
+- **B43 closed.** #239: the Stop hook says "good point to stop" once unwrapped work is committed and pushed; one sentence added under "Say explicitly when it's a good time to stop" in `rules/CLAUDE.md`, Cursor rule rebuilt.
+- **B41, B42 groomed, not closed.** #242 and #244 added `docs/briefs/B41-afk-ready.md` and `docs/briefs/B42-afk-ready.md`; both wait on his answers (Decisions lines in `NEXT.md`). `branch_sweep.py --apply` marked both closed and B20 with the older date; fixed by hand and filed as **B171**.
+- **Still open:** #238 (B35), rebased onto `main` and force-pushed (`cbe2a7e`); it waits on his review. Its review finding on `"empty"` changelogs was checked: all 13 changelogs under `~/Projects` have dated `##` headings, so none would read as empty.
+
 ## 2026-12-03 — v1.82.0: ten AFK fixes from the second private AFK week (B67, B162, B156, B149, B146, B154, B108, B142, B126, B29)
 
 Built by the Wed 22:30, Thu 04:00 and Thu 09:30 AFK firings, reviewed in workspace's W16 week-2 pass, squash-merged by Sheldon. All nine of #216 to #224 merged together passed the full suite before merge (51/51, no state-dir leak); CI green on `main`.
