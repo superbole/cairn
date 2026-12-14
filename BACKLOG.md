@@ -1,5 +1,5 @@
 # BACKLOG — cairn
-<!-- last-id: 171 -->
+<!-- last-id: 172 -->
 
 Everything worth doing that is NOT in `NEXT.md`'s Queue. Unbounded and unordered —
 the ordering that matters lives in the Queue, which is capped at 5 and refilled from here.
@@ -7,6 +7,10 @@ the ordering that matters lives in the Queue, which is capped at 5 and refilled 
 Items marked `queued` are on the Queue right now and stay listed here until the work lands.
 Where the repo has GitHub Issues, `tools/sync_backlog.py` mirrors this file to them; the
 file is the writer and Issues is the copy that survives a lost machine.
+
+## B172. `test_repo_recorder.py` failed once in a full suite run and passed alone and on re-run
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-12-14`
+Seen 2026-12-14 during the v1.84.0 booking: `run_tests.py --timeout=300` reported 53/54 with only `test_repo_recorder.py` failing. The tree held only docs, version and generated-rule changes, nothing the recorder reads. The same file then passed on its own (all 16 sections) and the full suite passed 54/54 on the next run. **The failing output was not captured** (the run was piped through `tail`), so which section failed is unknown. It takes about 11 s in the suite and uses git repos in temp dirs, so timing or a concurrent session's hooks writing the shared state dir are the first suspects, not proven. **Do:** run the file in a loop (say 30 times, `</dev/null`), and under the full suite a few times, saving full output; find the failing check, then make it deterministic. **Done when:** the cause is named with the failing output, fixed, and 30 consecutive runs pass.
 
 ## B171. `branch_sweep.py --apply` closes the item a merged GROOM PR named, and keeps the oldest close date
 `Sonnet` · effort `medium` · `AFK/Auto` · added `2026-12-14` · issue `#245`
@@ -304,7 +308,7 @@ an unpushed append is invisible on the other machine; say so in chat if it fails
 **Build:** (1) `tools/inbox_post.py --project <name|path> --note "..."` — append atomically, commit
 with an explicit pathspec, push, one-line report, `--issue` fallback; (2) a rule: `MISTAKES.md` is a
 pattern log, not a delivery mechanism — log AND post; (3) a wrap step cross-referencing touched repos
-against posts made. **Depends on** B35 (every project has an `INBOX.md`) and B56 (verified writes). **Waits (D62) until B35 stage 1 has landed and the member repos are backfilled.** Its own questions are still open. Groom brief: `docs/briefs/B32-afk-ready.md`.
+against posts made. **Depends on** B35 (every project has an `INBOX.md`) and B56 (verified writes). **Waits (D62) only on the member-repo backfill now (B35 stage 1 landed in #238).** Its own questions are still open. Groom brief: `docs/briefs/B32-afk-ready.md`.
 
 ## B33. Several sessions at once — the concurrency rules are implicit
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-04` · issue `#31`
@@ -354,7 +358,8 @@ the allocation, not only the bytes. **Why a hash, not a lock:** no lifetime, no 
 **Groomed 2026-11-08 (#165): [brief](docs/briefs/B34-afk-ready.md).** Its Q1 (measure the harness first) is answered by D57 above. Q2 and Q3 are still open; if Q3 is A, B87 also covers part (3).
 
 ## B35. Every tracked project gets the FULL file set, blank if need be — not just `NEXT.md`
-`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-04` · issue `#33`
+`Sonnet` · effort `medium` · `HITL/Auto` · added `2026-09-04` · issue `#33`
+**Stage 1 landed 2026-12-14 (#238, v1.84.0):** `tools/ensure_project_files.py`, wrap step 1c, the rules paragraph. **What is left is the backfill:** run `ensure_project_files.py` (report mode) in each member repo on each machine, and `--create` on his yes, one repo at a time, explicit pathspecs (D59 also lets each member get its set at its own next wrap). Stops at each repo's yes. B32, B37 and the INBOX half of B99 wait only on this (D62). **Follow-up from #238, not done:** `wrap_receipt._rationale_record()` knows only `docs/decisions.md`, `docs/DECISIONS.md` and `DECISIONS.md`, so its conditional `decisions` step misses `docs/adr/` and `references/incidents.md`, and a blank `docs/decisions.md` created in a wrap can tick it as `ran`.
 **2026-11-28 triage: re-tiered `AFK/Auto` for stage 1,** because D59 to D62 answered all four questions. It unblocks B32, B37 and the INBOX half of B99.
 Was `agent-reentry` B57 (migrated 2026-09-23). Operator: *"All projects should get all the .md files
 necessary for the plugin to work! Even if those files are blank."* Only `NEXT.md` is guaranteed; the
@@ -392,7 +397,7 @@ one repo on Windows, in WSL and on a server is three rows (B40 is why).
 ## B37. Nothing ever walks the other projects' `INBOX.md` files
 `Sonnet 5` · effort `medium` · `AFK/Auto` · added `2026-09-04` · issue `#35`
 Was `agent-reentry` B60 (migrated 2026-09-23). Orientation counts *this* project's inbox; the morning
-ask is "reconcile all the inboxes". **Blocked on B35 (D62).** Stays blocked until B35 stage 1 has landed and the member repos are backfilled. Measured 2026-09-04, 1 of 18 repos had an `INBOX.md`. After the backfill, a missing `INBOX.md` in a member means it was never backfilled. Report counts and due-looking bullets per project; **read-only** — a foreign session
+ask is "reconcile all the inboxes". **Blocked on B35 (D62).** B35 stage 1 landed in #238; this waits only on the member-repo backfill. Measured 2026-09-04, 1 of 18 repos had an `INBOX.md`. After the backfill, a missing `INBOX.md` in a member means it was never backfilled. Report counts and due-looking bullets per project; **read-only** — a foreign session
 appends and the owner triages (B32).
 
 ## B38. Evening wrap is per-session; there is no driver over the machine

@@ -260,6 +260,11 @@ its own; nothing is tracked from a hub on another project's behalf. Otherwise si
 *not in the system* or *tracked somewhere you have to remember* — and you find out which by opening
 a project and getting a correct, useless answer. An almost-empty `NEXT.md` costs nothing to carry.
 
+**A member carries the full file set, blank if need be** (v1.84.0): `NEXT.md`, `INBOX.md`,
+`BACKLOG.md`, `CHANGELOG.md` and a rationale record. A new member gets the set when its `NEXT.md` is
+written; an existing one gets the missing files at its next wrap, after one question.
+`tools/ensure_project_files.py` reports the set, and `--create` writes only what is missing.
+
 ```markdown
 # NEXT — <project>
 

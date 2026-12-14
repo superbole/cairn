@@ -3,6 +3,14 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-12-14 — v1.84.0: every member project gets the full file set, blank if need be (B35 stage 1)
+
+**#238 merged** (`f161ea2`), built by the 10 Dec AFK firing from `docs/briefs/B35-afk-ready.md` and D59 to D62. B35 stays open, narrowed to the member-repo backfill.
+- New `tools/ensure_project_files.py`: reports `INBOX.md`, `BACKLOG.md`, `CHANGELOG.md` and the rationale record in a project that has `NEXT.md`; `--create` writes only the missing ones, blank, and prints the `git add` line. Wrap step 1c asks once per wrap; the rules and README say a new `NEXT.md` gets the set in the same commit.
+- A blank `CHANGELOG.md` reads as `"empty"`: the receipt marks a changelog write `skipped` when it holds no dated entry, and the sync says "has no entries yet". Fixed before merge after review: a file with dates in a shape the parser does not read (an H1 per entry, a dated bullet log) is `"unparseable"`, never `"empty"`, so a real write stays `ran`. Tests for both shapes.
+- Rebased twice onto `main` here; the only conflicts were a test section number and the generated Cursor rule. Full suite 54/54; CI green on `63d280b`. On `main` after this booking: one run 53/54 (`test_repo_recorder.py`, passed alone), the next 54/54; filed as **B172**.
+- **Not done:** the backfill of member repos (B35), and `wrap_receipt._rationale_record()` still knows only three names (noted in B35). Deleted the parked local branch `wip/b158-hand-draft-2026-12` on his yes; B170 covers it.
+
 ## 2026-12-14 — v1.83.0: fifteen merged PRs booked, from the 10 Dec merges and the weekend firings (B158, B167, B168, B71, B136, B20, B109, B49, B46, B43, B169, B170; B41 and B42 groomed)
 
 Squash-merged by Sheldon on 10 Dec (#229 to #239) and 13 Dec (#240 to #244); booked here by "do 0". Full suite 54/54 on the rebased #238 branch, which carries all of `main`.
