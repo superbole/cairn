@@ -600,6 +600,24 @@ check("a CHANGELOG.md with no entry heading at all reads as 'empty' (B35)",
     "# CHANGELOG\n\n### rev 12 - Sept fifth\n\nNo date in the heading.\n", encoding="utf-8")
 check("a real CHANGELOG.md with no parseable dated heading reads as 'unparseable'",
       backlog_file._changelog_unreadable_reason(fx14d), "unparseable")
+# B35 review finding 2: dated entries in a shape the parser does not read are entries, not blank.
+(fx14d / "CHANGELOG.md").write_text(
+    "# CHANGELOG\n\n# 2026-12-10 shipped x\n\nDid a thing.\n", encoding="utf-8")
+check("an H1 per dated entry reads as 'unparseable', never 'empty'",
+      backlog_file._changelog_unreadable_reason(fx14d), "unparseable")
+(fx14d / "CHANGELOG.md").write_text(
+    "# CHANGELOG\n\n- 2026-12-10: shipped x\n- 2026-12-11: shipped y\n", encoding="utf-8")
+check("a bullet log with dates and no headings reads as 'unparseable', never 'empty'",
+      backlog_file._changelog_unreadable_reason(fx14d), "unparseable")
+(fx14d / "CHANGELOG.md").write_text(
+    "# CHANGELOG\r\n\r\n- 2026-12-10: shipped x\r\n", encoding="utf-8")
+check("the bullet log with CRLF endings is still 'unparseable'",
+      backlog_file._changelog_unreadable_reason(fx14d), "unparseable")
+(fx14d / "CHANGELOG.md").write_text(
+    "# CHANGELOG\n\nBlank so far.\n\n```\n- 2026-12-10: an example inside a fence\n```\n",
+    encoding="utf-8")
+check("a date only inside a fenced example still reads as 'empty'",
+      backlog_file._changelog_unreadable_reason(fx14d), "empty")
 check("changelog_status() itself is unchanged: still the bare 'no-changelog' string either way",
       backlog_file.changelog_status(fx14d, {"n": 1, "title": "x", "closed": "2026-09-05"}),
       "no-changelog")

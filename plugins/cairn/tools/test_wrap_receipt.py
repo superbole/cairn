@@ -837,5 +837,17 @@ commit(r16, "chore: wrap")
 check("a dated entry added: ran", states(r16)[0]["changelog"]["state"], "ran")
 
 
+print("\n17. A changelog in a shape the parser does not read is still a real write (B35 review)")
+for label17, body17 in (("H1 per entry", "# CHANGELOG\n\n# 2026-12-10 shipped x\n"),
+                        ("bullet log", "# CHANGELOG\n\n- 2026-12-10: shipped x\n")):
+    r17 = new_repo("b35-shape-" + label17.replace(" ", "-"))
+    stamp_marker(r17)
+    wrap_receipt.stamp_baseline(r17)
+    (r17 / "CHANGELOG.md").write_text(body17, encoding="utf-8")
+    commit(r17, "chore: wrap")
+    check(f"a {label17} written this session is ran, not skipped",
+          states(r17)[0]["changelog"]["state"], "ran")
+
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)

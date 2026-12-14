@@ -354,6 +354,7 @@ def undated_closed_items(items: list[dict]) -> list[dict]:
 # message was actively misleading, not merely imprecise.
 _CHANGELOG_DATE_RE = re.compile(r"(?m)^#{2,4}\s+.*?(\d{4}-\d{2}-\d{2})")
 _CHANGELOG_HEADING_RE = re.compile(r"(?m)^#{2,4}\s+\S")
+_ANY_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 def _changelog_unreadable_reason(root: Path) -> str | None:
@@ -364,8 +365,10 @@ def _changelog_unreadable_reason(root: Path) -> str | None:
     `"unparseable"` — the file exists and reads fine, but nothing in it matches
     `_CHANGELOG_DATE_RE` — a real file in an unrecognised heading shape (B83's `atlas` case),
     NOT the same fact as "this project has no CHANGELOG.md".
-    `"empty"` — the file reads and has no `##`-to-`####` heading at all: a blank file with no
-    entries yet, which is what `tools/ensure_project_files.py` writes (B35). Calling that
+    `"empty"` — the file reads, has no `##`-to-`####` heading, AND holds no `YYYY-MM-DD` date
+    anywhere: a blank file with no entries yet, which is what `tools/ensure_project_files.py`
+    writes (B35). A date anywhere (an H1 per entry, a bullet log) means entries exist in a shape
+    this parser does not read, which is `"unparseable"`, never `"empty"`. Calling a blank file
     `"unparseable"` would name a malformed file that is not there. A caller printing a message should
     say which one it is: naming a missing file when the real file is sitting there unparsed reads
     as "the tool is broken" and stops a reader from investigating further (B83, observed twice).
@@ -382,7 +385,7 @@ def _changelog_unreadable_reason(root: Path) -> str | None:
     text = "\n".join(_strip_fences(raw.splitlines()))
     if _CHANGELOG_DATE_RE.search(text):
         return None
-    if not _CHANGELOG_HEADING_RE.search(text):
+    if not _CHANGELOG_HEADING_RE.search(text) and not _ANY_DATE_RE.search(text):
         return "empty"
     return "unparseable"
 
