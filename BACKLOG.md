@@ -9,7 +9,7 @@ Where the repo has GitHub Issues, `tools/sync_backlog.py` mirrors this file to t
 file is the writer and Issues is the copy that survives a lost machine.
 
 ## B172. `test_repo_recorder.py` failed once in a full suite run and passed alone and on re-run
-`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-12-14`
+`Sonnet` · effort `medium` · `AFK/Auto` · added `2026-12-14` · issue `#246`
 Seen 2026-12-14 during the v1.84.0 booking: `run_tests.py --timeout=300` reported 53/54 with only `test_repo_recorder.py` failing. The tree held only docs, version and generated-rule changes, nothing the recorder reads. The same file then passed on its own (all 16 sections) and the full suite passed 54/54 on the next run. **The failing output was not captured** (the run was piped through `tail`), so which section failed is unknown. It takes about 11 s in the suite and uses git repos in temp dirs, so timing or a concurrent session's hooks writing the shared state dir are the first suspects, not proven. **Do:** run the file in a loop (say 30 times, `</dev/null`), and under the full suite a few times, saving full output; find the failing check, then make it deterministic. **Done when:** the cause is named with the failing output, fixed, and 30 consecutive runs pass.
 
 ## B171. `branch_sweep.py --apply` closes the item a merged GROOM PR named, and keeps the oldest close date
