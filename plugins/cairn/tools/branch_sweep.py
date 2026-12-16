@@ -91,11 +91,21 @@ def dossiers(repo, w):
     return [(f, folder / "archive" / f.name) for f in sorted(found) if f.is_file()]
 
 
+def groom(pr):
+    """A groom PR writes a brief for an item; the item stays open."""
+    return "-groom-" in (pr.get("headRefName") or "")
+
+
 def closes(root, owed):
-    """[(item number, merge date)] for unbooked PRs whose branch names an open backlog item."""
+    """[(item number, merge date)] for unbooked PRs whose branch names an open backlog item.
+    A groom PR closes nothing; with two PRs on one item the newest merge date wins."""
     still_open = {i["n"] for i in backlog_file.open_items(root)}
-    return [(prs_mod.bnn(d["pr"]), d["pr"]["mergedAt"][:10]) for d in owed
-            if d["book"] and prs_mod.bnn(d["pr"]) in still_open]
+    newest = {}
+    for d in owed:
+        n = prs_mod.bnn(d["pr"])
+        if d["book"] and n in still_open and not groom(d["pr"]):
+            newest[n] = max(newest.get(n, ""), d["pr"]["mergedAt"][:10])
+    return list(newest.items())
 
 
 def apply(root, remove, delete, marks):
@@ -170,8 +180,9 @@ def report(root, prs, applied, owed, remove, delete, marks, kept):
         print(f"  #{pr['number']} ({item}) {pr.get('title', '')}\n    {pr.get('url', '')}")
         print(f"    - CHANGELOG.md: an entry dated {pr['mergedAt'][:10]} or later citing "
               f"#{pr['number']} and saying "
-              + (f"**{item} closed.**" if prs_mod.bnn(pr) else f"`#{pr['number']} merged`"))
-        if prs_mod.bnn(pr):
+              + ("a groomed note and a `## Decisions` line (the item stays open)" if groom(pr)
+                 else f"**{item} closed.**" if prs_mod.bnn(pr) else f"`#{pr['number']} merged`"))
+        if prs_mod.bnn(pr) and not groom(pr):
             print(f"    - NEXT.md: drop {item}, renumber, fix any `blocked by` / 'after' naming it")
         print("    - add any decision rows the PR body proposes")
         if (root / "plugins/cairn/tools/build_cursor.py").is_file():
