@@ -153,6 +153,9 @@ check("groom B42 not closed; B20 gets the newer date", got, [(20, "2026-12-13")]
 check("groom() matches the branch name only",
       (branch_sweep.groom(pr(1, "afk/d-01-groom-B4-x", "")), branch_sweep.groom(pr(1, "afk/d-B4-x", ""))),
       (True, False))
+# Grok on #247: this PR's own branch has "groom" in its slug and must still close B171
+check("a fix whose slug says groom is not a groom PR",
+      branch_sweep.groom(pr(247, "afk/2026-12-16-01-B171-groom-sweep", "")), False)
 
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)

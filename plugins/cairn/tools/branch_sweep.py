@@ -92,8 +92,10 @@ def dossiers(repo, w):
 
 
 def groom(pr):
-    """A groom PR writes a brief for an item; the item stays open."""
-    return "-groom-" in (pr.get("headRefName") or "")
+    """A groom PR writes a brief for an item; the item stays open. Its branch has the groom
+    slot right before the item id (`afk/<date>-01-groom-B42-x`), so a fix branch whose slug
+    merely contains "groom" (`afk/<date>-01-B171-groom-sweep`) is not one."""
+    return "-groom-B" in (pr.get("headRefName") or "")
 
 
 def closes(root, owed):
