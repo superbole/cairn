@@ -994,37 +994,6 @@ whether a `#watching` anchor opens at the heading in the desktop app's file pane
 hook can print `NEXT.md:<line of the heading>`, computed at print time.
 **Ruled out:** asking agents to write links by hand. That is the rule that failed here.
 
-## B99. Rule gap: nothing says where a finding for ANOTHER repo goes
-`Opus 5` · effort `high` · `AFK/Auto` · added `2026-09-30` · issue `#110` · closed `2026-12-17`
-**Triaged from INBOX.md at the 2026-10-01 wrap.** Captured verbatim:
-
-(2026-09-30, Sheldon agreed) **Rule gap: nothing says where a finding for ANOTHER repo goes.** `rules/CLAUDE.md` says no project is tracked from a hub on another's behalf, but not how to file a cross-repo finding, so the item above got parked in workspace's own backlog. Proposed rule for `rules/CLAUDE.md` (mechanism, not profile: identical on every machine): a finding that belongs to another repo goes into THAT repo's `INBOX.md` (commit + push there, explicit pathspec), never the current repo's backlog. The profile's machine-gated rule (watch goes to the machine's workspace hub) stays as the one exception. Prefer INBOX over filing an issue directly, because INBOX gets triaged into a full item; see next bullet.
-
-**Absorbed B71 part 2 (#69) at the 2026-11-29 triage.** It proposed `gh issue create` for a cross-repo finding, which conflicts with the INBOX rule above. B32's design settles it: append to the target's `INBOX.md`, and file an issue only when that repo is not cloned here. Its text, verbatim:
-
-**2.** Cross-repo backlog additions should go through gh/glab, not a local edit
-
-The above surfaced a broader question: when a session working in project A notices something
-that belongs in project B's (e.g. cairn's own) `BACKLOG.md`, editing B's file locally means a
-checkout, a commit, and a push from a session that has no other reason to be in that repo —
-and risks exactly the concurrent-edit collision the whole system exists to prevent, just
-against the *tooling's own* repo instead of a project repo. This is live right now: cairn is
-being edited on NB1 while this finding came from a DeepThought session in ai-coach.
-
-`sync_backlog.py` already has the reconciliation path for this — an issue that exists on the
-host but isn't yet in `BACKLOG.md` is pulled in and marked `inbound` on that repo's own next
-wrap. So the round-trip already exists; it's just not named as the default.
-
-**Proposed fix:** document in `rules/CLAUDE.md` or `skills/wrap/SKILL.md`: when a session
-notices a backlog-worthy item for a DIFFERENT project (including cairn itself) than the one
-it is working in, file it via `gh issue create` / `glab issue create` against that repo,
-never by editing its `BACKLOG.md`/`NEXT.md` locally. Local edits to a project's own re-entry
-files stay reserved for sessions actually working in that project (or, for cairn specifically,
-actual plugin development — editing rules/skills/hooks, which needs a real checkout anyway).
-
-This issue itself was filed this way, from the ai-coach session that found it, as a live
-instance of the proposed rule.
-
 ## B101. Unattended runs: three command shapes the allow list misses, and approvals don't carry over
 `Opus 5` · effort `high` · `HITL/Plan` · added `2026-09-30` · issue `#112`
 **Triaged from INBOX.md at the 2026-10-01 wrap.** Captured verbatim:
