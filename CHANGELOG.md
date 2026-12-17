@@ -3,6 +3,13 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-12-17 — v1.86.0: `branch_sweep` no longer closes items named by groom PRs, and stamps the newest close date (B171, narrowed)
+
+**#247 merged** (`2b1c409`, squash-merged), from the 16 Dec AFK firing, with Grok's fix `1679c4b` (match `-groom-B`, so the PR's own `…-groom-sweep` branch is not a groom branch). CI green.
+- `closes()` skips groom branches, and `apply()` keeps the newest merge date when two PRs name one item.
+- **B171 stays open, narrowed** to its third defect (a PR that is only part of an item still closes it, as with B172 and B35) and the `session_orientation --check` naming hole traced in #247's body.
+- Booked by hand, not by `branch_sweep.py --apply`, for that third reason. The merged worktree and local branch were removed; GitHub had already deleted the remote branch.
+
 ## 2026-12-17 — v1.85.0: a finding for another repo goes to its `INBOX.md` (B99); recorder test hardened (B172)
 
 Two of the three PRs from the 16 Dec AFK firing, reviewed here, then reviewed again and squash-merged by Grok. CI green on `f24c92c`.
