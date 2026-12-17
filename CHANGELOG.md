@@ -3,6 +3,14 @@
 Finished work, newest first, one entry per plugin version. `NEXT.md` is the queue and holds no
 history; this file holds the history and no queue.
 
+## 2026-12-17 — v1.85.0: a finding for another repo goes to its `INBOX.md` (B99); recorder test hardened (B172)
+
+Two of the three PRs from the 16 Dec AFK firing, reviewed here, then reviewed again and squash-merged by Grok. CI green on `f24c92c`.
+- **B99 closed.** #249 (`f24c92c`): a paragraph in the `INBOX.md` section of `rules/CLAUDE.md` says where a cross-repo finding goes, and the side-quest bullet points to it. About 200 tokens added to the always-loaded rules. B32 Q3 answered A: the rule ships here, and B32 stays the `inbox_post.py` tool (**D93**). Cursor rule rebuilt.
+- **B172 stays open.** #248 (`b2a0e00`), test only: the wrap marker's mtime is pinned instead of racing the clock. The flake was never reproduced, so the cause is not proven.
+- **#247 (B171) not merged yet.** Grok found that matching `-groom-` anywhere also hit #247's own branch (`…-B171-groom-sweep`), so B171 would never close. Fixed on the branch as `1679c4b` (`-groom-B`, plus a test for that branch). Waits on CI and a merge.
+- **Not booked by `branch_sweep.py --apply`:** it would also have closed B172 and B35, which stay open. Closed B99 by hand.
+
 ## 2026-12-14 — v1.84.0: every member project gets the full file set, blank if need be (B35 stage 1)
 
 **#238 merged** (`f161ea2`), built by the 10 Dec AFK firing from `docs/briefs/B35-afk-ready.md` and D59 to D62. B35 stays open, narrowed to the member-repo backfill.
