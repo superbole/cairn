@@ -1,2 +1,3 @@
 # INBOX
 - [from workspace · 2026-12-17] docs/running-a-batch.md line ~308 (`gh pr list --state open --search "<Bnn>"  # an open PR naming it means taken`) counts any PR whose body mentions the id as taking it; recommend adding `--json number,title,headRefName` and counting only a PR whose title or head branch names the id (`gh` search also matches bodies) → tv-photo-rotator B6 skipped on 2026-11-26 because PR #14 said "B6's job" in its body
+- [from workspace · 2026-12-17] B73 is tagged `AFK/Auto`, but the 17 Dec 04:00 firing skipped it as needing a design call. Recommend re-tiering it `HITL/Plan` (or answering its design question) so the AFK list reflects real work → workspace INBOX, AFK Thu 17 Dec 04:00 note.
