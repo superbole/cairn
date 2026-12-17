@@ -119,8 +119,13 @@ check("recorded via notebook_path", repos(since=0), ["sibling", "second", "third
 print("\n7. the wrap marker sets the window -- a wrap hides what came before it")
 (root / ".claude").mkdir(exist_ok=True)
 (root / ".claude" / ".last_wrap").write_text("deadbeef\n", encoding="utf-8")
+# B172: the marker's mtime (filesystem clock) is compared with the records' time.time(); the two
+# clocks can disagree by a few ms on Windows, so a marker written right after the last record could
+# land BEFORE it and not hide it. Pin the marker 1 s after the newest record instead of racing.
+_newest = max(float(r["at"]) for r in touched_repos.read_records(root))
+os.utime(root / ".claude" / ".last_wrap", (_newest + 1, _newest + 1))
 check("everything recorded before the wrap drops out", repos(), [])
-time.sleep(0.05)
+time.sleep(max(0.05, _newest + 1.1 - time.time()))      # B172: the write must land after the pinned marker
 fire(sibling / "after.txt", session="s3")
 check("a write after the wrap is reported", repos(), ["sibling"])
 
