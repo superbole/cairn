@@ -138,5 +138,24 @@ check("B2 closed too: its PR merged, dirt or not", items[2]["closed"], "2026-12-
 (root / "CHANGELOG.md").write_text("# C\n\n## 2026-12-02\n\n#9 #10 #11\n", encoding="utf-8")
 check("booked and cleaned: nothing is due", prs.due(root, LIST, FLOOR), [])
 
+print("\n5. closes(): groom PRs close nothing, the newest merge date wins")
+cl = top / "closes"
+cl.mkdir()
+(cl / "BACKLOG.md").write_text(
+    "# BACKLOG\n\n## B20. Twenty\nadded `2026-11-01`\n\n## B42. Forty-two\nadded `2026-11-01`\n",
+    encoding="utf-8")
+owe = lambda n, br, at: {"book": True, "pr": pr(n, br, "5" * 40, at=at)}
+got = branch_sweep.closes(cl, [
+    owe(243, "afk/2026-12-13-01-B20-x", "2026-12-13T10:00:00Z"),      # newest first, as gh lists
+    owe(244, "afk/2026-12-13-01-groom-B42-x", "2026-12-13T10:00:00Z"),
+    owe(234, "afk/2026-12-10-01-B20-x", "2026-12-10T10:00:00Z")])
+check("groom B42 not closed; B20 gets the newer date", got, [(20, "2026-12-13")])
+check("groom() matches the branch name only",
+      (branch_sweep.groom(pr(1, "afk/d-01-groom-B4-x", "")), branch_sweep.groom(pr(1, "afk/d-B4-x", ""))),
+      (True, False))
+# Grok on #247: this PR's own branch has "groom" in its slug and must still close B171
+check("a fix whose slug says groom is not a groom PR",
+      branch_sweep.groom(pr(247, "afk/2026-12-16-01-B171-groom-sweep", "")), False)
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)
