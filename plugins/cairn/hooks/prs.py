@@ -51,14 +51,17 @@ def cites(text: str, number: int) -> bool:
 def booked(text: str, pr: dict) -> bool:
     """A mention written while the PR was still open must not count (D77). So: an entry dated
     AFTER the merge day citing `#n`, or one ON that day that also says `Bnn closed` (`#n merged`
-    when the branch names no item). A CHANGELOG with no dated heading falls back to any citation,
+    when the branch names no item). A PR that was only part of its item is booked the same day
+    as `Bnn stays open` or `Bnn narrowed` (B171); `stays open until` is a pre-merge note, not a
+    booking. A CHANGELOG with no dated heading falls back to any citation,
     so an unrecognised shape never blocks a wrap for good (as B45/B83)."""
     clean = "\n".join(backlog_file._strip_fences((text or "").splitlines()))
     heads = list(backlog_file._CHANGELOG_DATE_RE.finditer(clean))
     if not heads:
         return cites(clean, pr["number"])
     day = (pr.get("mergedAt") or "")[:10]
-    done = (r"(?<![\w-])B%d closed" % bnn(pr)) if bnn(pr) else (r"#%d merged" % pr["number"])
+    done = (r"(?<![\w-])B%d (?:closed|stays open(?! until)|narrowed)" % bnn(pr)) \
+        if bnn(pr) else (r"#%d merged" % pr["number"])
     for i, h in enumerate(heads):
         entry = clean[h.start():heads[i + 1].start() if i + 1 < len(heads) else len(clean)]
         if cites(entry, pr["number"]) and (
