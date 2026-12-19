@@ -60,7 +60,7 @@ def booked(text: str, pr: dict) -> bool:
     if not heads:
         return cites(clean, pr["number"])
     day = (pr.get("mergedAt") or "")[:10]
-    done = (r"(?<![\w-])B%d (?:closed|stays open(?! until)|narrowed)" % bnn(pr)) \
+    done = (r"(?<![\w-])B%d (?:closed|stays open(?!,? until)|narrowed)" % bnn(pr)) \
         if bnn(pr) else (r"#%d merged" % pr["number"])
     for i, h in enumerate(heads):
         entry = clean[h.start():heads[i + 1].start() if i + 1 < len(heads) else len(clean)]

@@ -109,6 +109,8 @@ check("same day, `Bnn stays open, narrowed` does", books("2026-12-01", "#20 B5 s
 check("same day, `Bnn narrowed` does", books("2026-12-01", "#20 B5 narrowed (D57)"))
 check("same day, `stays open until the merge` is a pre-merge note, not a booking",
       books("2026-12-01", "#20 in the PR body. B5 stays open until the merge"), False)
+check("same day, `stays open, until the merge` is a pre-merge note too",
+      books("2026-12-01", "#20 in the PR body. B5 stays open, until the merge"), False)
 check("another item staying open does not book this one",
       books("2026-12-01", "#20 B51 stays open"), False)
 check("same day, `B5 stays open` without citing #20 does not book it",
@@ -221,10 +223,12 @@ with contextlib.redirect_stdout(io.StringIO()):
 items = {i["n"]: i for i in backlog_file.parse(kp)}
 check("--apply --keep-open B7: exit 0", rc, 0)
 check("B7 stays open, B8 is closed", (items[7]["closed"], items[8]["closed"]), (None, "2026-12-14"))
+before = (kp / "BACKLOG.md").read_bytes()  # B7 still open: an apply that ran would close it
 err = io.StringIO()
 with contextlib.redirect_stderr(err):
     rc = branch_sweep.main(["--root", str(kp), "--apply", "--keep-open", "7x"], prs=KP, floor=FLOOR)
-check("a bad --keep-open refuses before touching anything", (rc, "refused" in err.getvalue()), (1, True))
+check("a bad --keep-open refuses before touching anything",
+      (rc, "refused" in err.getvalue(), (kp / "BACKLOG.md").read_bytes() == before), (1, True, True))
 (kp / "CHANGELOG.md").write_text(
     "# C\n\n## 2026-12-14\n\n- **B7 stays open.** #30, part one\n- **B8 closed.** #31\n",
     encoding="utf-8")
