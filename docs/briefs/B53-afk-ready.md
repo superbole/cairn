@@ -109,11 +109,19 @@ decides its fate).
    attended]], "users": [times]}]}`, ISO local times with offset. The FULL id (a UUID, no text),
    because `collect()` dedupes on `path.stem` (`:253`), and an 8-character id could never match a
    local transcript. **Never** `title`, prompt text, `cwd`, or any path. Reuses `collect()` and
-   `intervals()` unchanged, then **coalesces** each session's touching intervals that share the same
-   `attended` flag (one ends where the next starts) before writing. `intervals()` emits one stretch
-   per gap, and an agent run is thousands of sub-second gaps, so an uncoalesced export of a long
-   session runs to thousands of rows. Coalescing changes no total: `_segments()` sweeps the same
-   union.
+   `intervals()` unchanged, then **coalesces** each session's touching intervals before writing.
+   `intervals()` emits one stretch per gap, and an agent run is thousands of sub-second gaps, so an
+   uncoalesced export of a long session runs to thousands of rows. Merge two touching intervals (one
+   ends where the next starts) only when ALL of these hold, because each boundary that fails one of
+   them can change the report:
+   - the same `attended` flag;
+   - both start on the same local date: `attribute()` books a segment to the day it STARTS in, so
+     merging across midnight moves the after-midnight part to the previous day;
+   - the shared boundary is not one of that session's user-message times: `exclusive` attribution
+     picks a winner per segment from the nearest user message before the segment starts
+     (`_nearest_user()` `:332`), so removing that edge can hand a stretch to the wrong project.
+   With those three rules the union, the overlap and both attributions are unchanged; test 2's round
+   trip and test 8 pin it.
 2. `--from-export PATH` (repeatable): load exported files as sessions, deduped by id across files and
    against the local transcripts, then run `attribute()` and the normal report unchanged. Each
    loaded session is rebuilt into the dict `read_session()` returns (`:196-199`): `key` from
@@ -140,8 +148,10 @@ import, as it already does; never the real `~/.claude`):
 5. The same session id in an export and in the local transcripts is counted once.
 6. A `version: 2` file and a non-JSON file are each skipped with one stderr line; exit code 0.
 7. An export whose newest interval is ten days old prints its age on stderr.
-8. A fixture session of 200 sub-second agent gaps exports as one interval, and its report total is
-   unchanged by the coalescing.
+8. Coalescing: a fixture run of 200 sub-second agent gaps exports as one interval; a run that
+   crosses midnight exports as two, split at the first interval of the new day; and with two
+   overlapping sessions, each with user messages inside the overlap, the `--attribution exclusive`
+   report from the export equals the one from the transcripts.
 
 Done: those tests pass, `python plugins/cairn/tools/run_tests.py --timeout=300` passes with no leak
 reported. Wiring the export into each machine's summary task, and the Friday review's read of it, are
