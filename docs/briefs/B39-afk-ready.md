@@ -76,7 +76,10 @@ that list cannot show a watch in a project nobody opened, which is the whole of 
   plus `known_roots()`, deduplicated by resolved path, each kept only if it still has its own
   `NEXT.md`. Reads `NEXT.md` only and runs no `git`, so the git-config boundary in
   `sibling_repos()`'s docstring is not crossed for `known_roots()` entries; the `NEXT.md` gate is
-  kept anyway, since it is what "in the system" means.
+  kept anyway, since it is what "in the system" means. A project that WAS opened today is not
+  subtracted: its watch surfaced as `DUE NOW` at that session start, but surfacing is not handling,
+  and a watch still due in the evening is still owed. Only the current project is left out, and
+  only because the caller shows its own watches.
 - **B. Siblings only** (`sibling_repos()`), as B31 stage 1. Misses a tracked project outside the
   parent folder (D63 records that a Windows neighbour list already misses one tier 1 project).
 - **C. The B38 list (exit records in the window).** Shown here because it is what the B38 brief
