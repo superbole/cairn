@@ -12,7 +12,9 @@ origin/main (it has no work of its own, so it cannot be told from one that just 
 Everything else is listed under "stays" for his yes.
 
 ALSO: moves a removed worktree's dossier to `.afk-worktrees/archive/`, and marks the `Bnn` in an
-unbooked PR's branch name `closed` in BACKLOG.md. REMOTE branches are only reported (D74).
+unbooked PR's branch name `closed` in BACKLOG.md, except a groom PR's item and any item named by
+`--keep-open B<n>[,B<n>]` (a PR that was only part of it, B171). REMOTE branches are only
+reported (D74).
 It prints the prose half per PR for the agent to write. It never commits and never syncs.
 """
 import argparse
@@ -98,14 +100,31 @@ def groom(pr):
     return "-groom-B" in (pr.get("headRefName") or "")
 
 
-def closes(root, owed):
+def keep_numbers(values):
+    """`--keep-open B172,35 --keep-open B35` -> {172, 35}. Raises Refused on anything else, so a
+    typo never quietly closes the item it meant to keep."""
+    out = set()
+    for value in values or []:
+        for part in value.split(","):
+            part = part.strip()
+            if not part:
+                continue
+            digits = part[1:] if part[:1] in "Bb" else part
+            if not digits.isdigit():
+                raise Refused(f"--keep-open {part!r} is not an item id like B172")
+            out.add(int(digits))
+    return out
+
+
+def closes(root, owed, keep=()):
     """[(item number, merge date)] for unbooked PRs whose branch names an open backlog item.
-    A groom PR closes nothing; with two PRs on one item the newest merge date wins."""
+    A groom PR closes nothing, nor does an item in `keep` (a PR that was only part of it, B171);
+    with two PRs on one item the newest merge date wins."""
     still_open = {i["n"] for i in backlog_file.open_items(root)}
     newest = {}
     for d in owed:
         n = prs_mod.bnn(d["pr"])
-        if d["book"] and n in still_open and not groom(d["pr"]):
+        if d["book"] and n in still_open and not groom(d["pr"]) and n not in keep:
             newest[n] = max(newest.get(n, ""), d["pr"]["mergedAt"][:10])
     return list(newest.items())
 
@@ -156,7 +175,7 @@ def remote_report(root, prs):
     return lines
 
 
-def report(root, prs, applied, owed, remove, delete, marks, kept):
+def report(root, prs, applied, owed, remove, delete, marks, kept, keep=frozenset()):
     done = (lambda past, would: past if applied else would)
     print(f"merged PRs that owe something: {len(owed)}")
     print(f"{done('removed', 'would remove')}: {len(remove)} worktree(s)")
@@ -167,6 +186,13 @@ def report(root, prs, applied, owed, remove, delete, marks, kept):
         print(f"  {name}")
     print(f"{done('marked closed', 'would mark closed')} in BACKLOG.md: "
           + (", ".join(f"B{n} ({day})" for n, day in marks) or "none"))
+    named = {prs_mod.bnn(d["pr"]) for d in owed if d["book"]}
+    if keep:
+        print("kept open (--keep-open): " + ", ".join(
+            f"B{n}" + ("" if n in named else " (no unbooked PR names it)") for n in sorted(keep)))
+    if marks and not applied:
+        print("  Read each of those PRs' bodies first. An item the PR only partly did stays open:"
+              " re-run with --keep-open B<n>[,B<n>] (B171).")
     print(f"stays, delete only on his yes: {len(kept)}")
     for line in kept:
         print(f"  {line}")
@@ -179,12 +205,16 @@ def report(root, prs, applied, owed, remove, delete, marks, kept):
         print("\nPROSE HALF, yours to write (from each PR body):")
     for pr in unbooked:
         item = f"B{prs_mod.bnn(pr)}" if prs_mod.bnn(pr) else "no Bnn in the branch name"
+        partial = prs_mod.bnn(pr) in keep
         print(f"  #{pr['number']} ({item}) {pr.get('title', '')}\n    {pr.get('url', '')}")
         print(f"    - CHANGELOG.md: an entry dated {pr['mergedAt'][:10]} or later citing "
               f"#{pr['number']} and saying "
               + ("a groomed note and a `## Decisions` line (the item stays open)" if groom(pr)
+                 else f"**{item} stays open.** and what is left of it" if partial
                  else f"**{item} closed.**" if prs_mod.bnn(pr) else f"`#{pr['number']} merged`"))
-        if prs_mod.bnn(pr) and not groom(pr):
+        if partial:
+            print(f"    - BACKLOG.md: a dated line on {item} saying what landed and what is left")
+        elif prs_mod.bnn(pr) and not groom(pr):
             print(f"    - NEXT.md: drop {item}, renumber, fix any `blocked by` / 'after' naming it")
         print("    - add any decision rows the PR body proposes")
         if (root / "plugins/cairn/tools/build_cursor.py").is_file():
@@ -199,10 +229,13 @@ def main(argv=None, prs=None, floor=prs_mod.FLOOR):
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true")
     mode.add_argument("--dry-run", action="store_true", help="the default")
+    ap.add_argument("--keep-open", action="append", metavar="B<n>[,B<n>]",
+                    help="items a merged PR only partly did: never marked closed (B171)")
     a = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:
+        keep = keep_numbers(a.keep_open)
         root = Path(run(a.root, "rev-parse", "--show-toplevel"))
         if prs is None:                      # live; `prs` is only passed by the test
             host, err = issue_host.detect(root)
@@ -216,14 +249,14 @@ def main(argv=None, prs=None, floor=prs_mod.FLOOR):
                     return 0
                 raise Refused(err)
         owed, remove, delete, kept = plan(root, prs, floor)
-        marks = closes(root, owed)
+        marks = closes(root, owed, keep)
         if a.apply:
             apply(root, remove, delete, marks)
     except Refused as e:
         print(f"branch_sweep: refused - {e}", file=sys.stderr)
         return 1
     print(f"branch_sweep: {root}")
-    report(root, prs, a.apply, owed, remove, delete, marks, kept)
+    report(root, prs, a.apply, owed, remove, delete, marks, kept, keep)
     if not a.apply:
         print("dry run: nothing changed. Re-run with --apply.")
     return 0

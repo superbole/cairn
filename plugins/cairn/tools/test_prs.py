@@ -102,6 +102,19 @@ check("same day, `can be merged` does not book it", books("2026-12-01", "#20 can
 check("same day with `Bnn closed` does", books("2026-12-01", "#20 **B5 closed.**"))
 check("same day, no item, `#n merged` does", books("2026-12-01", "#20 merged", "chore"))
 check("a later-dated citation does", books("2026-12-02", "see #20"))
+# B171: a PR that was only part of its item is booked on the merge day as "stays open"
+check("same day, `Bnn stays open` books a partial PR",
+      books("2026-12-01", "- **B5 stays open.** #20 (`b2a0e00`), test only"))
+check("same day, `Bnn stays open, narrowed` does", books("2026-12-01", "#20 B5 stays open, narrowed"))
+check("same day, `Bnn narrowed` does", books("2026-12-01", "#20 B5 narrowed (D57)"))
+check("same day, `stays open until the merge` is a pre-merge note, not a booking",
+      books("2026-12-01", "#20 in the PR body. B5 stays open until the merge"), False)
+check("same day, `stays open, until the merge` is a pre-merge note too",
+      books("2026-12-01", "#20 in the PR body. B5 stays open, until the merge"), False)
+check("another item staying open does not book this one",
+      books("2026-12-01", "#20 B51 stays open"), False)
+check("same day, `B5 stays open` without citing #20 does not book it",
+      books("2026-12-01", "B5 stays open"), False)
 check("no dated heading falls back to a citation",
       prs.booked("# C\n#20\n", pr(20, "chore", "4" * 40)))
 moved = [pr(13, "wip/unlanded", "2" * 40)]
@@ -156,6 +169,70 @@ check("groom() matches the branch name only",
 # Grok on #247: this PR's own branch has "groom" in its slug and must still close B171
 check("a fix whose slug says groom is not a groom PR",
       branch_sweep.groom(pr(247, "afk/2026-12-16-01-B171-groom-sweep", "")), False)
+
+print("\n6. --keep-open: a PR that was only part of its item closes nothing (B171)")
+got = branch_sweep.closes(cl, [
+    owe(243, "afk/2026-12-13-01-B20-x", "2026-12-13T10:00:00Z"),
+    owe(248, "afk/2026-12-14-01-B42-x", "2026-12-14T10:00:00Z")], keep={42})
+check("kept B42 not closed; B20 still is", got, [(20, "2026-12-13")])
+check("ids parse with or without B, comma-separated and repeated",
+      branch_sweep.keep_numbers(["B172,35", " b9 ", "B35"]), {172, 35, 9})
+for bad in (["B17x"], ["#172"], ["B"]):
+    try:
+        branch_sweep.keep_numbers(bad)
+        check(f"--keep-open {bad} is refused", False)
+    except branch_sweep.Refused:
+        check(f"--keep-open {bad} is refused", True)
+check("no --keep-open keeps nothing", branch_sweep.keep_numbers(None), set())
+
+kp = top / "keep"
+kp.mkdir()
+git(kp, "init", "-q", "-b", "main")
+git(kp, "config", "user.email", "t@example.com")
+git(kp, "config", "user.name", "T")
+(kp / "CHANGELOG.md").write_text("# C\n\n## 2026-12-01\n\nnothing yet\n", encoding="utf-8")
+(kp / "BACKLOG.md").write_text(
+    "# BACKLOG\n\n## B7. Seven\nadded `2026-11-01`\n\n## B8. Eight\nadded `2026-11-01`\n",
+    encoding="utf-8")
+git(kp, "add", "-A")
+git(kp, "commit", "-qm", "base")
+git(kp, "update-ref", "refs/remotes/origin/main", "HEAD")
+KP = [pr(30, "afk/x-B7-part", "6" * 40, at="2026-12-14T10:00:00Z"),
+      pr(31, "afk/x-B8-whole", "7" * 40, at="2026-12-14T10:00:00Z")]
+import contextlib  # noqa: E402
+import io  # noqa: E402
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    rc = branch_sweep.main(["--root", str(kp), "--keep-open", "B7,B99"], prs=KP, floor=FLOOR)
+text = out.getvalue()
+check("dry run with --keep-open exits 0", rc, 0)
+check("it would close only B8", "would mark closed in BACKLOG.md: B8 (2026-12-14)" in text)
+check("it says B7 is kept and B99 names no unbooked PR",
+      "kept open (--keep-open): B7, B99 (no unbooked PR names it)" in text)
+check("the prose half says B7 stays open, not closed",
+      "**B7 stays open.**" in text and "**B7 closed.**" not in text)
+check("and does not tell it to drop B7 from NEXT.md", "drop B7" not in text)
+check("B8's prose half is unchanged", "**B8 closed.**" in text and "drop B8" in text)
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    branch_sweep.main(["--root", str(kp)], prs=KP, floor=FLOOR)
+check("without --keep-open the dry run points at it",
+      "re-run with --keep-open" in out.getvalue())
+with contextlib.redirect_stdout(io.StringIO()):
+    rc = branch_sweep.main(["--root", str(kp), "--apply", "--keep-open", "B7"], prs=KP, floor=FLOOR)
+items = {i["n"]: i for i in backlog_file.parse(kp)}
+check("--apply --keep-open B7: exit 0", rc, 0)
+check("B7 stays open, B8 is closed", (items[7]["closed"], items[8]["closed"]), (None, "2026-12-14"))
+before = (kp / "BACKLOG.md").read_bytes()  # B7 still open: an apply that ran would close it
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    rc = branch_sweep.main(["--root", str(kp), "--apply", "--keep-open", "7x"], prs=KP, floor=FLOOR)
+check("a bad --keep-open refuses before touching anything",
+      (rc, "refused" in err.getvalue(), (kp / "BACKLOG.md").read_bytes() == before), (1, True, True))
+(kp / "CHANGELOG.md").write_text(
+    "# C\n\n## 2026-12-14\n\n- **B7 stays open.** #30, part one\n- **B8 closed.** #31\n",
+    encoding="utf-8")
+check("booked as `stays open` / `closed`: nothing is due", prs.due(kp, KP, FLOOR), [])
 
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)
