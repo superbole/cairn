@@ -2,7 +2,7 @@
 
 # B56: prove the GitLab writes (update, label, label create, note)
 
-Groomed 2026-12-26 by the scheduled firing. Nothing here was run against any server.
+Groomed 2026-12-26 by the scheduled firing. Nothing here was run against a GitLab server.
 
 ## Question for the reviewer
 
