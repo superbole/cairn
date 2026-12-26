@@ -35,7 +35,7 @@ The design below assumes A, A, A.
 
 - **Marker:** `.cairn-reviewed` at the repo root, one line: `<sha> <YYYY-MM-DD>`. Committed. Not under `state_dir()` and not under `.claude/`.
 - `--check`: lines = added plus deleted from `git diff --numstat <sha>` (marker to the working tree, so the change about to be committed counts), skipping excluded files, `-` binary rows and the marker file itself (it is not Markdown, so it would otherwise count as source). Untracked files are not in that diff: count the lines of those listed by `git ls-files --others --exclude-standard`. The commit count is `<sha>..HEAD`. Known limit: another session's uncommitted edits in the tree are counted too.
-- `--mark`: write `HEAD` and today. Run only after a whole-range review, in the commit that follows it.
+- `--mark`: write `HEAD` and today. Run only after a whole-range review **and after the reviewed change is committed**; then commit the marker on its own. Marked before that commit, `HEAD` does not contain the reviewed lines and they would be counted again. `--mark` refuses, and says why, while uncommitted or untracked source lines exist.
 
 **Output, four distinct states:**
 
@@ -52,7 +52,7 @@ The entry's example says "across 12 sessions". Git does not record sessions, so 
 
 **Wiring:** `plugins/cairn/skills/wrap/SKILL.md` step 4: before committing, run `--check`; if it prints a count, offer review / skip (skip is first-class, the number keeps growing). When the change includes source, run `/verify` first without asking. Record the reason in `skills/wrap/references/incidents.md`. The wrap receipt is not touched. Limit: this covers only the wrap's commit step, so commits made mid-session show up in the count at the next wrap, not when they are made.
 
-**Tests** (`plugins/cairn/tools/test_review_debt.py`, temp git repos, no real `~/.claude/`): no marker; count across two commits; uncommitted and untracked lines included; Markdown and binary excluded; unknown sha says "cannot count"; `--mark` then zero (the marker itself not counted); CRLF marker file; security line fires on `gh issue` and not on "through ".
+**Tests** (`plugins/cairn/tools/test_review_debt.py`, temp git repos, no real `~/.claude/`): no marker; count across two commits; uncommitted and untracked lines included; Markdown and binary excluded; unknown sha says "cannot count"; commit then `--mark` then zero (the marker itself not counted); `--mark` refuses with uncommitted source; CRLF marker file; security line fires on `gh issue` and not on "through ".
 
 **Done when:** those cases pass and `run_tests.py --timeout=300` passes. README line and version bump belong to the attended pass.
 
