@@ -180,5 +180,24 @@ check("B4 waits; B5 answered; B6's item is gone",
 check("a Decisions line naming B4 clears it",
       so.open_question_briefs(r9, "**D3. Answer B4's questions** — answer: `here`"), [])
 
+# B171: only the bold title, or the brief's file name, names a brief
+B4 = ["docs/briefs/B4-afk-ready.md"]
+check("B4 in the link field is a passing mention",
+      so.open_question_briefs(r9, "**D3. Pick a host** — answer: `here` · → `BACKLOG.md` B4"), B4)
+check("B4 on a continuation line is a passing mention",
+      so.open_question_briefs(r9, "**D3. Pick a host** — answer: `here`\n  blocks B4"), B4)
+check("the brief's file name anywhere clears it",
+      so.open_question_briefs(
+          r9, "**D3. Pick** — answer: `here` · → `docs/briefs/B4-afk-ready.md`"), [])
+check("a title in a later entry clears it",
+      so.open_question_briefs(
+          r9, "**D2. Pick** — answer: `here`\n**D3. Answer (B1, B4)** — answer: `here`"), [])
+check("a title wrapped over two lines still names it",
+      so.open_question_briefs(r9, "**D3. Answer the questions in\n  B4** — answer: `here`"), [])
+check("bold on the id only: the first line is the subject",
+      so.open_question_briefs(r9, "**D3.** Answer B4's questions — answer: `here`"), [])
+check("B40 in a title does not name B4",
+      so.open_question_briefs(r9, "**D3. Answer B40's questions** — answer: `here`"), B4)
+
 print("\n%s" % ("ALL PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)

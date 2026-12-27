@@ -495,6 +495,8 @@ prompts for permission even when every part is read-only). (B8)
    - **A groom that ends in questions needs a `## Decisions` line** naming its brief, written by
      the attended pass that books the groom (an unattended PR may not touch `NEXT.md`). The
      step 7 `--check` lists any brief whose `Qn.` questions are open with no line naming it.
+     Put the `Bnn` in the line's bold title, or the brief's file name anywhere in the line; a
+     `Bnn` mentioned elsewhere does not count.
    - **File every item displaced from the Queue, automatically. Do not ask first** — displacement
      happens at the exact moment they are stopping. One `## Bn.` section: title, a fields line
      (model · effort · `AFK/Mode` · `added` · `issue` · `queued`), the brief link, and one line on

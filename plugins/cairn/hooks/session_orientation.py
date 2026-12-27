@@ -887,6 +887,22 @@ _Q_HEADING_RE = re.compile(r"^#{2,4}\s+Q(\d+)\.", re.M)
 _Q_ANSWERED_RE = re.compile(r"\bQ(\d+)(?:\s+to\s+Q(\d+))?\s+(?:are\s+|is\s+)?answered(?=\s+\d{4}-|\.)", re.I)
 
 
+def _decision_subjects(decisions_text: str) -> str:
+    """The bold title of each Decisions entry, i.e. what the line is ABOUT (B171).
+
+    A `Bnn` in the answer field, the link or a continuation line is a passing mention. An
+    entry whose bold span is only its id (`**D3.** Answer …`) keeps its whole first line.
+    """
+    subjects = []
+    for entry in re.split(r"(?m)^[ \t]*(?=\*\*D\d)", decisions_text):
+        m = re.match(r"\*\*(D\d+.*?)\*\*", entry, re.S)
+        if not m:
+            continue
+        span = m.group(1)
+        subjects.append(entry.splitlines()[0] if re.fullmatch(r"D\d+\W*", span) else span)
+    return "\n".join(subjects)
+
+
 def open_question_briefs(root: Path, decisions_text: str) -> list[str]:
     """Briefs whose `Qn.` questions are not all answered and that no Decisions line names (B100).
 
@@ -894,8 +910,10 @@ def open_question_briefs(root: Path, decisions_text: str) -> list[str]:
     groom itself runs unattended and may not touch `NEXT.md`, so this is the check that
     catches the bookkeeping that forgot. "Answered" is the convention the briefs already
     use: `Q1 answered …` or `Q1 to Q4 are answered`. A brief whose backlog item is closed
-    or gone is history, not a question.
+    or gone is history, not a question. "Names" means the brief's file name anywhere in the
+    section, or its `Bnn` in an entry's bold title (B171).
     """
+    subjects = _decision_subjects(decisions_text)
     open_ns = None
     if backlog_file is not None and backlog_file.exists(root):
         open_ns = {i["n"] for i in backlog_file.open_items(root)}
@@ -919,7 +937,7 @@ def open_question_briefs(root: Path, decisions_text: str) -> list[str]:
             if n is not None and open_ns is not None and n not in open_ns:
                 continue
             if f.name in decisions_text or (n is not None
-                                            and re.search(rf"\bB{n}\b", decisions_text)):
+                                            and re.search(rf"\bB{n}\b", subjects)):
                 continue
             out.append(f"{d}/{f.name}")
     return out
