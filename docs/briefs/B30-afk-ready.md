@@ -45,19 +45,19 @@ B30 already rules out telling people to run these in bash.
 **Files:** `hooks/session_orientation.py`, `hooks/staged_review_guard.py`, one new module `hooks/stray_private.py` that both import, and a new `tools/test_stray_private.py`.
 
 1. `stray_home(root)`: true when `<root>/~` is a folder. One file-system check. Do not ask git: in a repo that ignores `~/`, as this one does, git hides the folder.
-2. Session start: when it is true, print one line with a warning sign that names the folder, says a command probably passed `~` to a program in PowerShell, and says to look inside before deleting, because it may hold the only copy. Only in a project with a `NEXT.md`. An empty Queue takes a separate path in `main()`, so add the line to both, as B71 did for the divergence banner.
+2. Session start: when it is true, print one line with a warning sign that names the folder, says a command probably passed `~` to a program in PowerShell, and says to look inside before deleting, because it may hold the only copy. Only in a project with a `NEXT.md`. An empty Queue takes a separate path in `main()`, so add the line to both, as B71 did for the divergence banner. Also count it in `urgent`. Otherwise a project with nothing else due tells the agent `STAY QUIET`, and the warning never reaches the person.
 3. `private_staged(root, paths)`: the staged paths that either
    - start with `~/`, which also covers a nested repo; or
    - have the same content as the real profile or names file. Find the real files through `REENTRY_PROFILE_SOURCE`, `REENTRY_PRIVATE_NAMES` and the two default paths in the config folder. Compare the staged content (`git show :<path>`) with line endings made equal, since git may store a Windows file differently, and only for paths whose file name matches one of the real files or the two default names.
 4. **Exempt the private store itself.** When a real file lives inside the repo being committed, skip the content check for it. Otherwise nobody could commit a change to their own profile.
 5. Commit guard: call it in the `commits` branch, after the empty check and before the "was it read" check, because reading the diff does not make this safe. Say which path and why, and that `git restore --staged <path>` takes it out of the commit without deleting it. Any error allows the commit, as everywhere in that hook.
 
-The guard splits the staged list on whitespace today, so a path with a space comes apart. Use `git diff --cached --name-only -z` for the new call.
+The guard splits the staged list on whitespace today, so a path with a space comes apart. Use `git diff --cached --name-only -z --diff-filter=d` for the new call. The filter leaves out staged deletions. Without it the guard would refuse the commit that takes a private file back out of the repo.
 
 **Tests** (temp repos and a temp `CLAUDE_CONFIG_DIR`, never the real one):
 
 1. No `~` folder: silent at session start, commit allowed.
-2. A `~` folder, not ignored: one line at session start.
+2. A `~` folder, not ignored: one line at session start, and the relay line is `RELAY FIRST`, not `STAY QUIET`.
 3. A `~` folder that `.gitignore` hides: still one line.
 4. The same with an empty Queue: still one line. With no `NEXT.md`: silent.
 5. A file staged under `~/`: refused, even after the diff was read.
@@ -66,6 +66,7 @@ The guard splits the staged list on whitespace today, so a path with a space com
 8. The real profile's own repo: allowed.
 9. A file called `a~/b.md` or `docs/~notes.md`: allowed.
 10. Neither setting present and no private files on the machine: allowed, no error.
+11. A file under `~/` that was committed earlier, now staged as a deletion: allowed.
 
 **Known misses, accepted:** a copy under another name, a copy that was edited, and `git commit -a`, where nothing is staged when the guard looks.
 
