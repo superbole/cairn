@@ -52,6 +52,7 @@ The design below assumes A, A, A.
 |---|---|---|
 | project is a member | `NEXT.md` exists | missing |
 | tree clean and pushed | `inspect(root)` in `tools/check_repos.py` (`dirty`, `unpushed`, `note`) | dirty, ahead, or unknown |
+| tree not behind | `git rev-list --count HEAD..origin/<default branch>`; `inspect()` does not look at this | more than 0: `NEXT.md` and `BACKLOG.md` are read from the working tree, so the item list would be old |
 | permission file is live | `.claude/settings.json` read from origin's default branch, not from the working tree | missing, or its `allow` list has no `git push origin afk/*` rule |
 | the rules are there | `docs/running-a-batch.md` on the same ref | missing |
 | there is work | `open_items(root)` in `hooks/backlog_file.py`, keeping `attend == "AFK"` | none |
@@ -71,12 +72,13 @@ Notes for whoever builds it:
 
 1. everything right: exit 0, and the "cannot check" list is still printed;
 2. each refusal alone, with the line naming its own cause;
-3. settings file present in the working tree but not on origin: refuse;
+3. settings file present in the working tree but not on origin: refuse, and assert on the permission-file line itself, since an uncommitted file also trips the clean-tree check;
 4. settings file on origin without the `afk/` push rule: refuse;
 5. no `origin` remote: exit 2, not 0 or 1;
 6. only `HITL` or closed items: refuse; a bare `AFK` with no mode counts as work;
 7. another task's unfinished heartbeat does not refuse this one;
-8. the repo tree is unchanged after a run. The config folder may change in one known way: `stalled_runs()` creates its heartbeat folder and deletes finished records older than 30 days.
+8. the repo tree is unchanged after a run. The config folder may change in one known way: `stalled_runs()` creates its heartbeat folder and deletes finished records older than 30 days;
+9. a clean checkout one commit behind origin: refuse, naming "behind".
 
 **Done when:** those pass and `python plugins/cairn/tools/run_tests.py --timeout=300` passes.
 
